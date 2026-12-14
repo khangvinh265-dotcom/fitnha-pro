@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitNhà Pro — Chuẩn hóa Form tập Calisthenics &amp; Gym với AI 3D + Camera</title>
+<meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập 4 tuần.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav aria-label="Điều hướng chính">
+  <div class="nv">
+    <a class="logo" href="#bai-tap" aria-label="FitNhà Pro">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M4 16 17 5l13 11" fill="none" stroke="var(--co)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="6.5" y="18.5" width="5" height="11" rx="1.8" fill="var(--red)"/><rect x="22.5" y="18.5" width="5" height="11" rx="1.8" fill="var(--red)"/><rect x="11" y="22.6" width="12" height="2.8" fill="var(--ink)"/></svg>
+      FitNhà <small>PRO</small>
+    </a>
+    <div class="nl">
+      <a href="#bai-tap">Thư viện 3D</a>
+      <a href="#ban-do-co">Bản đồ cơ</a>
+      <a href="#ai-camera">Soi form AI <span class="badge">AI</span></a>
+      <a href="#bmi">BMI &amp; Calo</a>
+      <a href="#lich">Lịch 4 tuần</a>
+    </div>
+    <div class="nv-act">
+      <button id="themeBtn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng Tối">◐</button>
+      <button id="today">Tập <span class="lg">buổi </span>hôm nay</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ==================== 1. THƯ VIỆN 3D & CHUẨN HÓA FORM ==================== -->
+<section id="bai-tap">
+  <div class="lh">
+    <div class="wrap">
+      <div>
+        <h1>Chuẩn hóa Form Calisthenics &amp; Gym</h1>
+        <p>35 bài tập chi tiết trên mô hình AI 3D giải phẫu kèm dụng cụ thật (tạ đòn, tạ đơn, xà đơn, xà kép, ghế, cáp). <b>Bấm trực tiếp vào bất kỳ nhóm cơ nào trên cơ thể 3D</b> để xem ngay gợi ý bài tập cho nhóm cơ đó.</p>
+      </div>
+      <div class="lh-tools">
+        <div class="seg" id="libModeSeg" role="group" aria-label="Phân loại Calisthenics hoặc Gym">
+          <button data-m="all" aria-pressed="true">Tất cả (<span id="cntAll">35</span>)</button>
+          <button data-m="calisthenics" aria-pressed="false">Calisthenics (<span id="cntCali">21</span>)</button>
+          <button data-m="gym" aria-pressed="false">Gym (<span id="cntGym">14</span>)</button>
+        </div>
+        <input class="search-in" id="exSearch" type="search" placeholder="Tìm bài tập, nhóm cơ, dụng cụ…">
+      </div>
+    </div>
+  </div>
+
+  <div class="lm">
+    <div id="stageHome">
+      <div class="stage" id="stage">
+        <canvas id="cv" aria-label="Mô hình AI 3D minh họa kỹ thuật bài tập. Kéo để xoay, bấm vào cơ để gợi ý bài tập."></canvas>
+        <svg class="lines" id="lines" aria-hidden="true"></svg>
+        <div class="labs" id="labs" aria-hidden="true"></div>
+        <div class="m-tip" id="mTooltip" hidden></div>
+        <p class="load" id="load">Đang khởi tạo mô hình AI 3D…</p>
+        <div class="vw" id="vw" role="group" aria-label="Góc nhìn 3D">
+          <button class="sb" data-v="def" aria-pressed="true">Góc chuẩn</button>
+          <button class="sb" data-v="front" aria-pressed="false">Trước</button>
+          <button class="sb" data-v="side" aria-pressed="false">Bên</button>
+          <button class="sb" data-v="back" aria-pressed="false">Sau</button>
+          <button class="sb" data-v="top" aria-pressed="false">Trên</button>
+        </div>
+        <div class="zm">
+          <button class="sb" id="zin" aria-label="Phóng to">+</button>
+          <button class="sb" id="zout" aria-label="Thu nhỏ">−</button>
+        </div>
+        <p class="cue" id="cue"></p>
+        <div class="ct">
+          <button class="sb" id="play">Tạm dừng</button>
+          <div class="sg" id="spd" role="group" aria-label="Tốc độ">
+            <button class="sb" data-s="0.5" aria-pressed="false">0,5×</button>
+            <button class="sb" data-s="1" aria-pressed="true">1×</button>
+            <button class="sb" data-s="1.5" aria-pressed="false">1,5×</button>
+          </div>
+          <button class="sb" id="lab" aria-pressed="true">Nhãn cơ</button>
+          <span class="hint">Kéo xoay 360° · Bấm vào cơ để gợi ý bài tập</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="info">
+      <div class="fl" id="fl" role="group" aria-label="Lọc theo nhóm cơ"></div>
+      <div class="cards" id="cards" role="group" aria-label="Chọn bài tập"></div>
+
+      <div class="meta-row">
+        <span class="m-pill calisthenics" id="iModePill">CALISTHENICS</span>
+        <span id="iMeta"></span>
+        <span class="tempo-pill" id="iTempo">Tempo: 3-1-1-0</span>
+      </div>
+      <h2 id="iName">Squat cơ bản</h2>
+      <p class="en" id="iEn"></p>
+
+      <div class="i-cta">
+        <button class="pri" id="tryAiBtn">Soi form bài này bằng Camera AI</button>
+        <a href="#ban-do-co" style="text-decoration:none"><button type="button">Bản đồ cơ gợi ý</button></a>
+      </div>
+
+      <div class="mus" id="iMus"></div>
+
+      <h3>Checklist 4 điểm khóa Form</h3>
+      <div class="check-grid" id="iChecks"></div>
+
+      <h3>Quy trình thực hiện đúng</h3>
+      <ol id="iSteps"></ol>
+
+      <h3>Lỗi sai thường gặp &amp; Cách khắc phục</h3>
+      <div class="err-cards" id="iErr"></div>
+
+      <h3>Nhịp thở chuẩn</h3>
+      <p class="br" id="iBr"></p>
+
+      <h3>Liều lượng gợi ý theo trình độ</h3>
+      <div class="dose" id="iDose"></div>
+
+      <div class="vr">
+        <p><b>Biến thể dễ hơn (Regression)</b><span id="iEasy"></span></p>
+        <p><b>Biến thể khó hơn (Progression)</b><span id="iHard"></span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 2. BẢN ĐỒ NHÓM CƠ TƯƠNG TÁC ==================== -->
+<section id="ban-do-co" class="band">
+  <div class="wrap">
+    <h2>Bản đồ cơ tương tác &amp; Gợi ý bài tập</h2>
+    <p class="sub">Bấm vào từng vùng cơ trên cơ thể 2 mặt (hoặc bấm trực tiếp trên mô hình AI 3D ở trên). Hệ thống tự động đề xuất các bài chuẩn hóa form tốt nhất cho cả <b>Calisthenics</b> lẫn <b>Gym</b>.</p>
+
+    <div class="map-grid">
+      <div class="svg-stage">
+        <div class="svg-pair">
+          <!-- Mặt trước -->
+          <div class="svg-col">
+            <small>Mặt trước (Anterior)</small>
+            <svg class="body-svg" viewBox="0 0 200 410" role="img" aria-label="Sơ đồ cơ mặt trước">
+              <!-- Đầu & khung cơ thể -->
+              <circle class="base-sil" cx="100" cy="34" r="21"/>
+              <rect class="base-sil" x="90" y="54" width="20" height="16" rx="6"/>
+              <path class="base-sil" d="M62 72 L138 72 L132 195 L68 195 Z"/>
+              <rect class="base-sil" x="34" y="138" width="17" height="72" rx="8"/>
+              <rect class="base-sil" x="149" y="138" width="17" height="72" rx="8"/>
+              <rect class="base-sil" x="68" y="315" width="24" height="82" rx="10"/>
+              <rect class="base-sil" x="108" y="315" width="24" height="82" rx="10"/>
+
+              <!-- Vai -->
+              <ellipse class="mz" data-mk="shoulders" cx="55" cy="88" rx="17" ry="18"/>
+              <ellipse class="mz" data-mk="shoulders" cx="145" cy="88" rx="17" ry="18"/>
+              <!-- Ngực -->
+              <path class="mz" data-mk="chest" d="M66 78 Q82 74 98 84 L98 118 Q76 122 65 106 Z"/>
+              <path class="mz" data-mk="chest" d="M134 78 Q118 74 102 84 L102 118 Q124 122 135 106 Z"/>
+              <!-- Tay trước -->
+              <ellipse class="mz" data-mk="biceps" cx="46" cy="126" rx="11" ry="24"/>
+              <ellipse class="mz" data-mk="biceps" cx="154" cy="126" rx="11" ry="24"/>
+              <!-- Cơ bụng 6 múi -->
+              <rect class="mz" data-mk="abs" x="84" y="124" width="14" height="18" rx="4"/>
+              <rect class="mz" data-mk="abs" x="102" y="124" width="14" height="18" rx="4"/>
+              <rect class="mz" data-mk="abs" x="84" y="146" width="14" height="18" rx="4"/>
+              <rect class="mz" data-mk="abs" x="102" y="146" width="14" height="18" rx="4"/>
+              <rect class="mz" data-mk="abs" x="85" y="168" width="13" height="20" rx="4"/>
+              <rect class="mz" data-mk="abs" x="102" y="168" width="13" height="20" rx="4"/>
+              <!-- Bụng chéo -->
+              <path class="mz" data-mk="obliques" d="M68 122 L80 124 L80 186 L69 178 Z"/>
+              <path class="mz" data-mk="obliques" d="M132 122 L120 124 L120 186 L131 178 Z"/>
+              <!-- Đùi trước -->
+              <path class="mz" data-mk="quads" d="M67 204 Q82 198 96 208 L94 312 Q76 318 66 296 Z"/>
+              <path class="mz" data-mk="quads" d="M133 204 Q118 198 104 208 L106 312 Q124 318 134 296 Z"/>
+              <!-- Bắp chân (mặt trước rìa) -->
+              <ellipse class="mz" data-mk="calves" cx="70" cy="348" rx="8" ry="24"/>
+              <ellipse class="mz" data-mk="calves" cx="130" cy="348" rx="8" ry="24"/>
+            </svg>
+          </div>
+
+          <!-- Mặt sau -->
+          <div class="svg-col">
+            <small>Mặt sau (Posterior)</small>
+            <svg class="body-svg" viewBox="0 0 200 410" role="img" aria-label="Sơ đồ cơ mặt sau">
+              <circle class="base-sil" cx="100" cy="34" r="21"/>
+              <rect class="base-sil" x="90" y="54" width="20" height="16" rx="6"/>
+              <path class="base-sil" d="M62 72 L138 72 L132 195 L68 195 Z"/>
+              <rect class="base-sil" x="34" y="138" width="17" height="72" rx="8"/>
+              <rect class="base-sil" x="149" y="138" width="17" height="72" rx="8"/>
+              <rect class="base-sil" x="68" y="315" width="24" height="82" rx="10"/>
+              <rect class="base-sil" x="108" y="315" width="24" height="82" rx="10"/>
+
+              <!-- Vai sau -->
+              <ellipse class="mz" data-mk="shoulders" cx="55" cy="88" rx="16" ry="17"/>
+              <ellipse class="mz" data-mk="shoulders" cx="145" cy="88" rx="16" ry="17"/>
+              <!-- Lưng xô & Cầu vai -->
+              <path class="mz" data-mk="back" d="M65 76 L100 66 L135 76 L128 144 L100 132 L72 144 Z"/>
+              <!-- Tay sau -->
+              <ellipse class="mz" data-mk="triceps" cx="46" cy="126" rx="11" ry="25"/>
+              <ellipse class="mz" data-mk="triceps" cx="154" cy="126" rx="11" ry="25"/>
+              <!-- Lưng dưới -->
+              <rect class="mz" data-mk="lowback" x="78" y="144" width="44" height="36" rx="10"/>
+              <!-- Mông -->
+              <ellipse class="mz" data-mk="glutes" cx="82" cy="208" rx="20" ry="24"/>
+              <ellipse class="mz" data-mk="glutes" cx="118" cy="208" rx="20" ry="24"/>
+              <!-- Đùi sau -->
+              <path class="mz" data-mk="hams" d="M66 236 L96 236 L94 312 L68 308 Z"/>
+              <path class="mz" data-mk="hams" d="M104 236 L134 236 L132 308 L106 312 Z"/>
+              <!-- Bắp chân -->
+              <ellipse class="mz" data-mk="calves" cx="80" cy="348" rx="13" ry="28"/>
+              <ellipse class="mz" data-mk="calves" cx="120" cy="348" rx="13" ry="28"/>
+            </svg>
+          </div>
+        </div>
+        <div class="muscle-pills" id="musclePills" role="group" aria-label="Chọn nhanh 12 nhóm cơ"></div>
+      </div>
+
+      <div class="rec-box">
+        <div class="rec-top">
+          <h3 id="recTitle">Nhóm cơ: Ngực</h3>
+          <button type="button" id="recFilterBtn">Lọc bài trên Thư viện 3D</button>
+        </div>
+        <p id="recRole" style="margin:0;color:var(--mut);font-size:15px"></p>
+        <div class="golden-box">
+          <b>Nguyên tắc vàng chuẩn hóa form</b>
+          <span id="recGold"></span>
+        </div>
+
+        <div class="rec-split">
+          <div class="rec-col">
+            <h4><span class="m-pill calisthenics">CALISTHENICS</span> Gợi ý hàng đầu</h4>
+            <div class="rec-list" id="recCali"></div>
+          </div>
+          <div class="rec-col">
+            <h4><span class="m-pill gym">GYM</span> Gợi ý hàng đầu</h4>
+            <div class="rec-list" id="recGym"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 3. AI CAMERA SOI FORM ==================== -->
+<section id="ai-camera" class="band">
+  <div class="wrap">
+    <div class="hd-row">
+      <div>
+        <h2>Soi form bằng Camera AI (35 bài)</h2>
+        <p class="sub">Hỗ trợ cả <b>Calisthenics</b> và <b>Gym</b> theo 10 mô hình phân tích sinh cơ học. AI đo góc khớp trực tiếp, đếm số lần thật, nhắc lỗi bằng giọng nói, <b>chụp lại ảnh khoảnh khắc sai tư thế</b> và tổng kết Ưu – Nhược điểm sau mỗi hiệp.</p>
+      </div>
+      <span class="priv-pill"><i></i> Xử lý 100% trên trình duyệt · Không tải video lên mạng</span>
+    </div>
+
+    <div class="ai-grid">
+      <div>
+        <div class="cam-box mir" id="camBox">
+          <video id="aiVid" playsinline muted></video>
+          <canvas id="aiCv"></canvas>
+
+          <div class="cam-empty" id="camEmpty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <h3>PT AI sẵn sàng soi kỹ thuật</h3>
+            <p>Chọn bất kỳ bài tập Calisthenics hoặc Gym nào bên cạnh. Nhấn “Bật Camera” để soi thực tế hoặc dùng “Chạy mô phỏng thử” để xem AI chấm điểm và bắt lỗi ngay lập tức.</p>
+          </div>
+
+          <div class="cam-hud-top" id="camHudTop" hidden>
+            <span class="status-pill" id="aiStatus"><span class="dot"></span><span id="aiStatusTxt">Đang khởi động AI…</span></span>
+            <div class="cam-mini-btns">
+              <button id="aiVoiceBtn" aria-pressed="true">Giọng nói: Bật</button>
+              <button id="aiFlipBtn">Đổi cam</button>
+            </div>
+          </div>
+
+          <div class="cam-hud-bot" id="camHudBot" hidden>
+            <div class="live-cue" id="liveCue">
+              <small id="liveCueTag">HƯỚNG DẪN</small>
+              <b id="liveCueTxt">Vào khung hình để bắt đầu phân tích…</b>
+            </div>
+            <div class="live-cnt">
+              <b id="liveCnt">0</b>
+              <span id="liveCntLbl">LẦN TẬP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="m-box"><span id="m1Lbl">Góc gối</span><b id="m1Val">—</b><small id="m1Hint">Chuẩn: ≤ 95°</small></div>
+          <div class="m-box"><span id="m2Lbl">Độ nghiêng lưng</span><b id="m2Val">—</b><small id="m2Hint">Chuẩn: &lt; 42°</small></div>
+          <div class="m-box"><span>Tỷ lệ form chuẩn</span><b id="m3Val">—</b><small>Cập nhật trực tiếp</small></div>
+        </div>
+      </div>
+
+      <div class="ai-panel">
+        <div class="ai-card">
+          <h3>1. Chọn bài muốn soi form</h3>
+          <div class="seg" id="aiModeSeg" role="group" aria-label="Lọc bài Camera AI">
+            <button data-m="all" aria-pressed="true">Tất cả</button>
+            <button data-m="calisthenics" aria-pressed="false">Calisthenics</button>
+            <button data-m="gym" aria-pressed="false">Gym</button>
+          </div>
+          <div class="ai-ex-list" id="aiExList" role="group" aria-label="Chọn nhanh bài tập AI"></div>
+          <select class="ai-sel" id="aiExSelect" aria-label="Chọn tất cả 35 bài tập"></select>
+          <p class="angle-tip" id="aiAngleTip"></p>
+          <div class="ai-actions">
+            <button class="pri" id="aiStartBtn">Bật Camera &amp; Bắt đầu</button>
+            <button id="aiDemoBtn">Chạy mô phỏng thử</button>
+          </div>
+        </div>
+
+        <div class="ai-card" id="aiReportCard">
+          <h3>2. Báo cáo Ưu &amp; Nhược điểm</h3>
+          <div id="aiReportEmpty" style="color:var(--mut);font-size:14px">
+            Tập ít nhất 1 lần (hoặc giữ Plank vài giây) rồi bấm <b>Dừng &amp; Xem báo cáo</b>. AI sẽ chấm điểm form, liệt kê ưu điểm, lỗi cần sửa và ảnh khoảnh khắc sai tư thế.
+          </div>
+          <div id="aiReportBody" hidden>
+            <div class="rep-head">
+              <div class="score-ring"><b id="repScore">88</b><span>/ 100 điểm form</span></div>
+              <span class="grade-tag good" id="repGrade">Xuất sắc</span>
+            </div>
+            <p id="repSummary" style="margin:0 0 12px;font-size:14px;color:var(--mut)"></p>
+            <div class="fb-cols">
+              <div class="fb-box pros">
+                <h4>✓ Ưu điểm bạn làm tốt</h4>
+                <ul id="repPros"></ul>
+              </div>
+              <div class="fb-box cons">
+                <h4>✕ Lỗi sai cần điều chỉnh</h4>
+                <ul id="repCons"></ul>
+              </div>
+            </div>
+            <div class="snap-wrap" id="repSnaps" hidden></div>
+          </div>
+        </div>
+
+        <div class="ai-card" id="aiHistCard" hidden>
+          <h3>Lịch sử soi form gần đây</h3>
+          <div class="hist-list" id="aiHistList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 4. CHỈ SỐ CƠ THỂ BMI / TDEE ==================== -->
+<section id="bmi" class="band">
+  <div class="wrap">
+    <div>
+      <h2>Chỉ số cơ thể &amp; Dinh dưỡng</h2>
+      <p class="sub">BMI chuẩn Châu Á cho người Việt, năng lượng BMR/TDEE và lượng đạm cần thiết cho mục tiêu tăng cơ hoặc giảm mỡ.</p>
+      <form class="fm" id="bmiF" novalidate>
+        <div class="fd full"><span>Giới tính</span><div class="seg" id="sex" role="group" aria-label="Giới tính"><button type="button" data-v="m">Nam</button><button type="button" data-v="f">Nữ</button></div></div>
+        <label>Tuổi<input id="age" type="number" inputmode="numeric" min="13" max="90"></label>
+        <label>Chiều cao (cm)<input id="hgt" type="number" inputmode="decimal" min="120" max="230"></label>
+        <label>Cân nặng (kg)<input id="wgt" type="number" inputmode="decimal" min="30" max="250" step="0.1"></label>
+        <label>Vòng eo (cm, tùy chọn)<input id="waist" type="number" inputmode="decimal" min="40" max="200"></label>
+        <label class="full">Mức vận động hiện tại
+          <select id="act">
+            <option value="1.2">Ít vận động: ngồi nhiều, chưa tập</option>
+            <option value="1.375">Nhẹ: tập 1–3 buổi mỗi tuần</option>
+            <option value="1.55">Vừa: tập 3–5 buổi mỗi tuần</option>
+            <option value="1.725">Nhiều: tập 6–7 buổi mỗi tuần</option>
+            <option value="1.9">Rất nhiều: lao động nặng hoặc tập 2 lần/ngày</option>
+          </select>
+        </label>
+        <div class="fd full"><span>Chuẩn phân loại BMI</span><div class="seg" id="std" role="group" aria-label="Chuẩn BMI"><button type="button" data-v="asia">Châu Á (người Việt)</button><button type="button" data-v="who">Quốc tế WHO</button></div></div>
+      </form>
+      <p class="smp" id="smp">Đang hiển thị số liệu mẫu. Nhập số đo của bạn để tính lại.</p>
+    </div>
+    <div>
+      <p class="lb">Chỉ số BMI</p>
+      <div class="bt"><span class="bv" id="bVal">—</span><span class="bc" id="bCat"></span></div>
+      <div class="ga"><div class="gb" id="gb"></div><span class="gm" id="gm"></span><div class="gt" id="gt"></div></div>
+      <div class="kf" id="kf"></div>
+      <p class="adv" id="adv"></p>
+      <button class="pri" id="useGoal">Áp dụng mục tiêu này cho lịch tập</button>
+      <p class="note">BMI không phân biệt mỡ và cơ. Năng lượng tính theo công thức Mifflin–St Jeor (sai số ±10%).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 5. LỊCH TẬP 4 TUẦN (CALI / GYM / HYBRID) ==================== -->
+<section id="lich" class="band">
+  <div class="wrap">
+    <h2>Lịch tập 4 tuần (Calisthenics &amp; Gym)</h2>
+    <p class="sub">Tùy chọn tập Calisthenics tại nhà, Gym tại phòng tập hoặc Kết hợp (Hybrid). Lịch tự chia Push / Pull / Legs theo số ngày rảnh, tăng tải dần 3 tuần rồi giảm tải phục hồi ở tuần 4.</p>
+    <div class="pc">
+      <fieldset><legend>Phong cách tập</legend><div class="seg" id="planMode"><button data-v="calisthenics">Calisthenics</button><button data-v="gym">Gym</button><button data-v="hybrid">Kết hợp</button></div></fieldset>
+      <fieldset><legend>Mục tiêu</legend><div class="seg" id="goal"><button data-v="mus">Tăng cơ, chuẩn form</button><button data-v="fat">Giảm mỡ</button><button data-v="end">Sức bền</button></div></fieldset>
+      <fieldset><legend>Trình độ</legend><div class="seg" id="lvl"><button data-v="0">Mới bắt đầu</button><button data-v="1">Trung bình</button><button data-v="2">Nâng cao</button></div></fieldset>
+      <fieldset><legend>Ngày tập</legend><div class="seg" id="days"><button data-v="0">T2</button><button data-v="1">T3</button><button data-v="2">T4</button><button data-v="3">T5</button><button data-v="4">T6</button><button data-v="5">T7</button><button data-v="6">CN</button></div></fieldset>
+      <fieldset><legend>Mỗi buổi</legend><div class="seg" id="mins"><button data-v="20">20p</button><button data-v="30">30p</button><button data-v="45">45p</button><button data-v="60">60p</button></div></fieldset>
+    </div>
+    <div class="sm">
+      <div class="st"><span>Tuần này đã tập</span><b id="stDone">0/0</b><i class="pg"><u id="stBar"></u></i></div>
+      <div class="st"><span>Năng lượng tiêu hao</span><b id="stK">0</b><small>kcal/tuần, ước tính theo MET</small></div>
+      <div class="st"><span>Thời gian tập</span><b id="stM">0</b><small>phút mỗi tuần</small></div>
+    </div>
+    <h3 class="h3">Chu kỳ 4 tuần</h3>
+    <div class="ws" id="ws" role="group" aria-label="Xem tuần trong chu kỳ"></div>
+    <p class="rpe">RPE là mức gắng sức (thang 1–10): 7 còn dư ~3 rep, 8 còn 2 rep, 9 còn 1 rep. Bấm tên bài để xem 3D &amp; checklist form, bấm mũi tên để đổi sang bài cùng nhóm chuyển động.</p>
+    <div class="rows" id="rows"></div>
+    <div class="pa"><button id="undo">Hoàn tác đổi bài</button><button id="restart">Bắt đầu lại từ tuần 1</button></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <div>
+      <h2>Nguyên tắc tập an toàn</h2>
+      <ul>
+        <li>Luôn ưu tiên <b>kỹ thuật chuẩn (Form)</b> trước khi tăng mức tạ hoặc tốc độ.</li>
+        <li>Khởi động xoay khớp 3–5 phút và thực hiện 1–2 hiệp nhẹ trước bài tạ nặng (Squat, Bench, Deadlift).</li>
+        <li>Mỏi cơ là bình thường; đau nhói ở khớp, tê lưng dưới hoặc chóng mặt là dấu hiệu phải dừng lại ngay.</li>
+        <li>Ngủ đủ 7–9 tiếng và bổ sung đủ nước, đạm để cơ bắp phục hồi.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="bn">FitNhà Pro</p>
+      <p>Nền tảng chuẩn hóa form tập Calisthenics &amp; Gym dành cho mọi người — kết hợp mô hình AI 3D tương tác, bản đồ cơ thông minh và Camera AI nhận diện tư thế 100% cục bộ.</p>
+      <p>Thông tin và chấm điểm AI mang tính hỗ trợ tập luyện, không thay thế bác sĩ hay chuyên gia y tế.</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Modal Chạy buổi tập -->
+<div class="pl" id="pl" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div id="plSt"></div>
+  <div class="ps" id="ps">
+    <div class="pt"><span class="pph" id="plPh">Khởi động</span><span class="pel" id="plEl">0:00</span><button id="plSnd" aria-pressed="true">Âm thanh</button><button id="plX">Thoát</button></div>
+    <div class="pbar"><i id="plPr"></i></div>
+    <h2 id="plT">Sẵn sàng</h2>
+    <p class="pset" id="plSet"></p>
+    <div class="pbig" id="plBig">0:00</div>
+    <p class="psub" id="plSub"></p>
+    <div class="pb">
+      <button id="plPrev">Lùi lại</button>
+      <button id="plPause">Tạm dừng</button>
+      <button id="plNext" class="pri">Xong hiệp</button>
+    </div>
+    <div class="pb"><button id="plAiBtn">Soi form bài này bằng Camera AI</button></div>
+    <p class="pnx" id="plNx"></p>
+  </div>
+  <div class="pdn" id="plDn" hidden>
+    <h2>Hoàn thành buổi tập</h2>
+    <div class="pdk" id="plDk"></div>
+    <h3>Giãn cơ 3 phút</h3>
+    <ul id="plCool"></ul>
+    <div class="pb"><button class="pri" id="plSave">Đánh dấu đã tập</button><button id="plClose">Đóng</button></div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="data/exercises.js"></script>
+<script src="js/mannequin3d.js"></script>
+<script src="js/ai-coach.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -33,8 +33,8 @@
 
   let deepseekUrl = DEFAULT_DEEPSEEK_WORKER_URL;
   try {
-    const savedUrl = localStorage.getItem(WORKER_STORE);
-    if (savedUrl && savedUrl.trim()) deepseekUrl = savedUrl.trim();
+    const savedUrl = (localStorage.getItem(WORKER_STORE) || '').trim();
+    if (/^https?:\/\//i.test(savedUrl)) deepseekUrl = savedUrl;
   } catch (e) {}
   const saveWorkerUrl = u => {
     deepseekUrl = (u || '').trim() || DEFAULT_DEEPSEEK_WORKER_URL;
@@ -110,21 +110,30 @@
     dead_bug: ['dead bug']
   };
 
+  const STOP_WORDS = new Set([
+    'may', 'hom', 'nay', 'thu', 'ngay', 'gio', 'cho', 'voi', 'cua', 'nhu', 'the', 'nao',
+    'lam', 'sao', 'bao', 'nhieu', 'toi', 'ban', 'minh', 'khong', 'duoc', 'can', 'nen',
+    'hay', 'mot', 'hai', 'cac', 'bai', 'tap', 'don', 'doi', 'tren', 'duoi', 'trong',
+    'ngoai', 'truoc', 'sau', 'khi', 'thi', 'voi', 'tai', 'nha', 'phong', 'nhung', 'nguoi', 'moi'
+  ]);
+
   function findExercises(qNorm, EX, MUS) {
-    const tokens = qNorm.split(' ').filter(t => t.length >= 2);
+    const tokens = qNorm.split(' ').filter(t => t.length >= 2 && !STOP_WORDS.has(t));
     return EX.map(e => {
       let score = 0;
       const nName = norm(e.name), nEn = norm(e.en), nCat = norm(e.cat);
       if (qNorm.includes(nName) || (nEn.length > 3 && qNorm.includes(nEn))) score += 16;
       const als = ALIASES[e.id] || [];
       for (const a of als) if (qNorm.includes(a)) score += 10;
+      const nameWords = new Set(nName.split(' ')), enWords = new Set(nEn.split(' '));
       for (const tk of tokens) {
-        if (nName.includes(tk) || nEn.includes(tk)) score += 3;
-        if (nCat.includes(tk)) score += 1.5;
-        if (e.pri.some(m => norm(MUS[m]).includes(tk))) score += 2;
+        if (nameWords.has(tk) || enWords.has(tk)) score += 4;
+        else if (tk.length >= 4 && (nName.includes(tk) || nEn.includes(tk))) score += 2.5;
+        if (tk.length >= 4 && nCat.includes(tk)) score += 1.5;
+        if (e.pri.some(m => norm(MUS[m]) === tk)) score += 2.5;
       }
       return { e, score };
-    }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score);
+    }).filter(x => x.score >= 6).sort((a, b) => b.score - a.score);
   }
 
   /* Trích xuất chiều cao & cân nặng nhanh từ câu chat (VD: "cao 170 nặng 65", "1m72 68kg") */
@@ -149,7 +158,16 @@
     const q = norm(question);
     const actions = [];
 
-    // 0A. Chào hỏi, cảm ơn, tạm biệt, giới thiệu
+    // 0A. Ngày giờ hôm nay + Chào hỏi, cảm ơn, tạm biệt, giới thiệu
+    if (/(hom nay thu may|thu may|ngay bao nhieu|may gio)/.test(q)) {
+      const now = new Date();
+      const thu = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][now.getDay()];
+      const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+      return {
+        text: `Hôm nay là **${thu}, ngày ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}** (hiện tại ${hh}:${mm}). Bạn có muốn xem lịch tập hôm nay không?`,
+        actions: [{ label: 'Xem Lịch tập hôm nay', type: 'nav', target: '#lich' }]
+      };
+    }
     if (/^(xin chao|chao|hello|hi|hey|alo|chao ban|chao pt|chao bot|yo)(\s|$)/.test(q)) {
       const hr = new Date().getHours();
       const buoi = hr < 11 ? 'buổi sáng' : hr < 14 ? 'buổi trưa' : hr < 18 ? 'buổi chiều' : 'buổi tối';
@@ -508,7 +526,11 @@
       let ans;
       if (deepseekUrl) {
         try { ans = await answerWithDeepSeek(text); }
-        catch (err) { console.warn('DeepSeek fallback to local RAG:', err); ans = answerLocal(text); }
+        catch (err) {
+          console.warn('Gemini Worker fallback to local RAG:', err);
+          ans = answerLocal(text);
+          ans.text += `\n\n*⚠️ Không gọi được Gemini Worker (${err.message}) — đang dùng chế độ nội bộ.*`;
+        }
       } else {
         ans = answerLocal(text);
       }

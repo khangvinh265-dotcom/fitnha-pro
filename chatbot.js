@@ -1,8 +1,10 @@
-/* KKP Fitness — Trợ lý PT AI (Hybrid RAG: Dữ liệu 58 bài tập + Chỉ số cá nhân + Tự dạy kiến thức + Tùy chọn Gemini API) */
+/* KKP Fitness — Trợ lý PT AI (DeepSeek qua Cloudflare Worker + RAG 58 bài tập + Chỉ số cá nhân + Tự dạy kiến thức) */
 (() => {
   'use strict';
   const KB_KEY = 'kkp.chatbot.kb.v1';
-  const API_KEY_STORE = 'kkp.chatbot.geminikey.v1';
+  const WORKER_STORE = 'kkp.chatbot.deepseek_url.v1';
+  /* URL Cloudflare Worker cầu nối DeepSeek (an toàn 100% vì API Key nằm kín trên Cloudflare) */
+  const DEFAULT_DEEPSEEK_WORKER_URL = 'https://kkp-deepseek.khangvinh265.workers.dev';
 
   /* Chuẩn hóa tiếng Việt không dấu để tìm kiếm chính xác cả có dấu & không dấu */
   const norm = s => String(s || '')
@@ -29,9 +31,16 @@
   } catch (e) { userKB = [...DEFAULT_KB]; }
   const saveKB = () => { try { localStorage.setItem(KB_KEY, JSON.stringify(userKB)); } catch (e) {} };
 
-  let geminiKey = '';
-  try { geminiKey = localStorage.getItem(API_KEY_STORE) || ''; } catch (e) {}
-  const saveKey = k => { geminiKey = (k || '').trim(); try { localStorage.setItem(API_KEY_STORE, geminiKey); } catch (e) {} };
+  let deepseekUrl = DEFAULT_DEEPSEEK_WORKER_URL;
+  try {
+    const savedUrl = localStorage.getItem(WORKER_STORE);
+    if (savedUrl && savedUrl.trim()) deepseekUrl = savedUrl.trim();
+  } catch (e) {}
+  const saveWorkerUrl = u => {
+    deepseekUrl = (u || '').trim() || DEFAULT_DEEPSEEK_WORKER_URL;
+    try { localStorage.setItem(WORKER_STORE, (u || '').trim()); } catch (e) {}
+  };
+  const chatHistory = []; // Giữ ngữ cảnh hội thoại nhiều lượt cho DeepSeek
 
   /* Đọc dữ liệu trực tiếp từ web KKP Fitness */
   function getCtx() {
@@ -335,40 +344,45 @@
     };
   }
 
-  /* Gọi Gemini API (nếu người dùng nhập API key) kèm toàn bộ ngữ cảnh RAG từ web + kho tự dạy */
-  async function answerWithGemini(question) {
+  /* Gọi DeepSeek API qua Cloudflare Worker kèm toàn bộ ngữ cảnh RAG từ web + kho tự dạy */
+  async function answerWithDeepSeek(question) {
     const { D, S, stats } = getCtx();
     const q = norm(question);
     const exHits = findExercises(q, D.EX, D.MUS).slice(0, 3);
     const kbHits = searchUserKB(q).slice(0, 3);
 
-    const ragParts = [
-      `Bạn là Trợ lý PT AI của ứng dụng KKP Fitness (trả lời tiếng Việt ngắn gọn, rõ ràng, có gạch đầu dòng, ưu tiên an toàn khớp và chuẩn form; nhớ nguyên tắc xuống nhẹ êm, lên nặng có độ chậm vẫn là 1 rep đúng).`,
-      `Hồ sơ người dùng hiện tại trên web: ${stats.w}kg, ${stats.h}cm, ${stats.age} tuổi, BMI ${stats.bmi.toFixed(1)}, TDEE ${stats.tdee} kcal/ngày, giảm mỡ ${stats.cut} kcal, tăng cơ ${stats.gain} kcal, đạm ${stats.proLow}-${stats.proHigh}g/ngày, lịch tập ${S.plan.mode} (${(S.plan.days || []).length} buổi/tuần).`
+    const sysParts = [
+      'Bạn là Trợ lý PT AI của ứng dụng web KKP Fitness. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn, thân thiện, dùng gạch đầu dòng dễ đọc.',
+      'Nguyên tắc chuyên môn: ưu tiên an toàn khớp và chuẩn form; pha hạ xuống (eccentric) êm gọn, pha đẩy/kéo lên (concentric) nặng nên có độ chậm vẫn được tính là 1 rep chuẩn kỹ thuật.',
+      `Hồ sơ người dùng hiện tại trên web: ${stats.w}kg, ${stats.h}cm, ${stats.age} tuổi, BMI ${stats.bmi.toFixed(1)}, TDEE ~${stats.tdee} kcal/ngày, giảm mỡ ~${stats.cut} kcal, tăng cơ ~${stats.gain} kcal, đạm ${stats.proLow}-${stats.proHigh}g/ngày, nước ${stats.water} lít/ngày, lịch tập ${S.plan.mode} (${(S.plan.days || []).length} buổi/tuần).`
     ];
     if (exHits.length) {
-      ragParts.push('Dữ liệu bài tập liên quan trên web:\n' + exHits.map(({ e }) => `- ${e.name} (${e.en}): Tempo ${e.tempo}. Checklist: ${Object.values(e.checks).join('; ')}. Lỗi sai: ${e.err.map(x => x.e + ' -> ' + x.f).join('; ')}. Thở: ${e.breath}`).join('\n'));
+      sysParts.push('Dữ liệu bài tập liên quan trên web:\n' + exHits.map(({ e }) => `- ${e.name} (${e.en}): Tempo ${e.tempo}. Checklist: ${Object.values(e.checks).join('; ')}. Lỗi sai: ${e.err.map(x => x.e + ' -> ' + x.f).join('; ')}. Thở: ${e.breath}`).join('\n'));
     }
     if (kbHits.length) {
-      ragParts.push('Kiến thức riêng do quản trị viên/người dùng đã dạy thêm (ƯU TIÊN DÙNG):\n' + kbHits.map(({ item }) => `- [${item.title}]: ${item.content}`).join('\n'));
+      sysParts.push('Kiến thức riêng do chủ web/người dùng đã dạy thêm (ƯU TIÊN DÙNG):\n' + kbHits.map(({ item }) => `- [${item.title}]: ${item.content}`).join('\n'));
     }
 
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+    const messages = [
+      { role: 'system', content: sysParts.join('\n\n') },
+      ...chatHistory.slice(-6),
+      { role: 'user', content: question }
+    ];
+
+    const res = await fetch(deepseekUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: ragParts.join('\n\n') + '\n\nCâu hỏi của người dùng: ' + question }] }]
-      })
+      body: JSON.stringify({ messages })
     });
-    if (!res.ok) throw new Error('Gemini API error ' + res.status);
     const data = await res.json();
-    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!txt) throw new Error('Empty Gemini response');
+    if (!res.ok || !data.reply) throw new Error(data?.error || 'DeepSeek Worker error ' + res.status);
+
+    chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: data.reply });
     const actions = exHits[0] ? [
       { label: `Xem 3D: ${exHits[0].e.name}`, type: 'open3d', exId: exHits[0].e.id },
       { label: 'Quét Camera AI', type: 'openCam', exId: exHits[0].e.id }
     ] : [];
-    return { text: txt, actions };
+    return { text: data.reply, actions };
   }
 
   /* Render markdown nhẹ (**bold**, *italic*, `code`, xuống dòng) */
@@ -429,10 +443,10 @@
         </form>
         <div class="cb-kblist" id="cbKbList"></div>
         <div class="cb-api">
-          <label>Tùy chọn nâng cao: Gemini API Key (để bot nói chuyện tự nhiên hơn)</label>
+          <label>Kết nối Gemini AI (URL Cloudflare Worker — API Key nằm kín trên Cloudflare)</label>
           <div class="cb-trow">
-            <input id="cbKeyIn" type="password" placeholder="Dán Gemini API key (để trống = chạy 100% nội bộ)">
-            <button type="button" id="cbKeySave">Lưu Key</button>
+            <input id="cbKeyIn" type="url" placeholder="https://kkp-deepseek.<ten>.workers.dev">
+            <button type="button" id="cbKeySave">Lưu URL</button>
           </div>
         </div>
       </div>
@@ -445,8 +459,8 @@
 
   function updateModeLabel() {
     $('#cbKbCnt').textContent = userKB.length;
-    $('#cbModeLbl').textContent = geminiKey
-      ? `Chế độ Gemini AI + 58 bài + ${userKB.length} mục tự dạy`
+    $('#cbModeLbl').textContent = deepseekUrl
+      ? `Gemini AI · 58 bài + ${userKB.length} mục tự dạy`
       : `Chế độ nội bộ · 58 bài + ${userKB.length} mục tự dạy`;
   }
 
@@ -482,12 +496,19 @@
   async function ask(q) {
     const text = q.trim(); if (!text) return;
     addMsg('user', text);
-    const thinking = addMsg('bot', 'Đang tra cứu dữ liệu…');
+    const qn = norm(text);
+    // Tác vụ giao diện trực tiếp (đổi nền sáng/tối, đổi chất liệu 3D) thực thi tức thì
+    if (/(nen toi|che do toi|dark mode|giao dien toi|nen sang|che do sang|light mode|giao dien sang|doi mau dong|tuong dong|chat lieu dong|chat lieu carbon|su titan)/.test(qn)) {
+      const ans = answerLocal(text);
+      addMsg('bot', ans.text, ans.actions);
+      return;
+    }
+    const thinking = addMsg('bot', deepseekUrl ? 'Gemini AI đang suy nghĩ…' : 'Đang tra cứu dữ liệu…');
     try {
       let ans;
-      if (geminiKey) {
-        try { ans = await answerWithGemini(text); }
-        catch (err) { console.warn('Fallback to local RAG:', err); ans = answerLocal(text); }
+      if (deepseekUrl) {
+        try { ans = await answerWithDeepSeek(text); }
+        catch (err) { console.warn('DeepSeek fallback to local RAG:', err); ans = answerLocal(text); }
       } else {
         ans = answerLocal(text);
       }
@@ -566,12 +587,12 @@
     r.readAsText(f);
   });
 
-  $('#cbKeyIn').value = geminiKey;
+  $('#cbKeyIn').value = deepseekUrl;
   $('#cbKeySave').onclick = () => {
-    saveKey($('#cbKeyIn').value);
+    saveWorkerUrl($('#cbKeyIn').value);
     updateModeLabel();
     $('#cbKeySave').textContent = 'Đã lưu ✓';
-    setTimeout(() => { $('#cbKeySave').textContent = 'Lưu Key'; }, 1600);
+    setTimeout(() => { $('#cbKeySave').textContent = 'Lưu URL'; }, 1600);
   };
 
   renderKB();

@@ -1118,35 +1118,75 @@ footer h2, footer .bn { color: #F1F2EE; }
   .mod { min-height: 196px; padding: 22px 22px 20px; }
   .kbd-hint { display: inline-flex; align-items: center; gap: 6px; }
 
-  /* Luyện tập: Bố cục 2 cột chuẩn máy tính (Sidebar chọn bài bên trái + Chi tiết/3D/Camera bên phải) */
-  #bai-tap { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; max-width: 1440px; margin-inline: auto; min-height: calc(100vh - 68px); }
-  .lt-head { position: sticky; top: 64px; height: calc(100vh - 64px); overflow: hidden; display: flex; flex-direction: column; border-bottom: 0; border-right: 1px solid var(--line); padding: 18px 16px 14px; background: var(--card); }
-  .lt-head .wrap { display: flex; flex-direction: column; gap: 10px; height: 100%; max-width: none; margin: 0; }
-  .lt-top { display: grid; gap: 10px; }
-  .lt-top h2 { font-size: 24px; line-height: 1.15; }
+  /* Luyện tập: Tối ưu PC gọn gàng — chỉ hiện ô tìm kiếm, ẩn danh sách bài & nhóm cơ cho tới khi search/mở lọc */
+  #bai-tap { display: block; max-width: 1200px; margin-inline: auto; min-height: calc(100vh - 68px); }
+  .lt-head { position: relative; z-index: 20; border-bottom: 1px solid var(--line); padding: 16px 32px; background: var(--bg); }
+  .lt-head .wrap { display: grid; gap: 12px; max-width: 1080px; margin-inline: auto; }
+  .lt-top { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 18px; }
+  .lt-top > div:first-child { flex: none; }
+  .lt-top h2 { font-size: 24px; line-height: 1.15; white-space: nowrap; }
   .lt-top p.eyebrow, .lt-top p:not(.eyebrow) { display: none; }
-  .lh-tools { display: grid; gap: 8px; }
-  .lh-tools .seg { width: 100%; justify-content: space-between; padding: 3px; }
-  .lh-tools .seg button { flex: 1; padding: 0 6px; min-height: 34px; font-size: 12.5px; white-space: nowrap; }
-  .search-in { width: 100%; min-height: 38px; font-size: 13.5px; background: var(--bg); }
-  .lt-head .fl { gap: 4px; padding-bottom: 2px; max-height: 76px; overflow-y: auto; }
-  .lt-head .chip { min-height: 28px; padding: 0 9px; font-size: 12px; }
+  .lh-tools { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 10px; max-width: 680px; min-width: 0; }
+  .search-in { flex: 1; width: auto; min-width: 240px; min-height: 42px; font-size: 14px; background: var(--card); border-radius: 999px; padding: 0 18px; }
+  .lt-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; font-size: 13.5px; border-radius: 999px; white-space: nowrap; flex: none; background: var(--bg); border: 1.5px solid var(--line); }
+  .lt-filter-toggle[aria-expanded=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  /* Khung thả xuống (ẨN mặc định, hiện khi search hoặc bấm nút Bộ lọc) */
+  .lt-drawer { display: none; gap: 12px; padding: 16px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .28); animation: vIn .18s ease both; }
+  .lt-head.search-open .lt-drawer { display: grid; }
+  .lt-drawer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  .lt-drawer .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--bg); padding: 4px; border: 1px solid var(--line); border-radius: 999px; }
+  .lt-drawer .seg button { flex: none; min-height: 34px; padding: 0 14px; font-size: 13px; white-space: nowrap; border-radius: 999px; }
+  .lt-drawer .fl { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; max-height: none; overflow: visible; }
+  .lt-drawer .chip { min-height: 32px; padding: 0 12px; font-size: 12.5px; }
   #cardsLayoutBtn { display: none; }
-  .lt-head .cards { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr; align-content: start; gap: 6px; overflow-y: auto; overflow-x: hidden; padding: 4px 4px 12px 0; margin: 0; border: 0; }
-  .lt-head .card { width: 100%; min-height: 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
-  .lt-head .card:hover { border-color: var(--co); }
-  .lt-head .card b { font-size: 17px; padding-right: 0; }
-  .lt-body { padding: 24px 32px 56px; }
-  .lt-body .wrap { max-width: 980px; margin: 0; gap: 18px; }
+  .lt-drawer .cards-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .lt-close-drawer { min-height: 32px; padding: 0 12px; font-size: 12.5px; border-radius: 999px; }
+  .lt-drawer .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); grid-auto-rows: auto; align-content: start; gap: 10px; max-height: 380px; overflow-y: auto; overflow-x: hidden; padding: 4px 4px 8px 0; margin: 0; border: 0; }
+  .lt-drawer .card { width: auto; height: auto; min-height: 92px; padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); align-content: start; gap: 4px; }
+  .lt-drawer .card:hover { border-color: var(--co); }
+  .lt-drawer .card b { font-size: 17px; line-height: 1.2; padding-right: 0; }
+  .lt-drawer .card span { font-size: 12px; }
+  .lt-drawer .card i { font-size: 12px; }
+
+  .lt-body { padding: 28px 32px 64px; }
+  .lt-body .wrap { max-width: 1080px; margin-inline: auto; gap: 22px; }
   .form-sheet { max-width: none; }
   #panel3d .stage { height: clamp(460px, 60vh, 620px); }
 }
+
+.lt-filter-toggle { display: none; }
+.lt-close-drawer { display: none; }
+@media (min-width: 1024px) {
+  .lt-filter-toggle { display: inline-flex; }
+  .lt-close-drawer { display: inline-flex; align-items: center; }
+}
+
+/* ===== Tạo lịch tập cá nhân hóa bằng Trợ lí DK AI ===== */
+.ai-plan-btn { min-height: 42px; padding: 0 15px; font-size: 13.5px; font-weight: 600; border-radius: 999px; white-space: nowrap; flex: none; background: var(--green); border: 1px solid var(--gold); color: var(--gold-hi); display: inline-flex; align-items: center; gap: 6px; }
+.ai-plan-btn:hover { background: var(--green-2); color: #fff; }
+.ai-plan-drawer { margin-top: 12px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); display: grid; gap: 14px; animation: vIn .2s ease both; }
+.ai-plan-drawer[hidden] { display: none; }
+.ai-plan-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-plan-hd b { font: 600 20px/1.2 var(--serif); }
+.ai-plan-stats { font-size: 13px; color: var(--mut); background: var(--bg); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
+.ai-plan-stats b { color: var(--ink); }
+.ai-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+.ai-plan-grid label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--mut); }
+.ai-plan-grid select, .ai-plan-grid input { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 0 12px; font: inherit; font-size: 13.5px; color: var(--ink); }
+.ai-plan-preview { font-size: 13.5px; color: var(--ink); padding: 9px 12px; border-radius: 8px; background: var(--bg); border-left: 3px solid var(--gold); }
+.ai-plan-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-plan-result { padding: 16px 18px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 14.5px; line-height: 1.65; display: grid; gap: 12px; }
+.ai-plan-result[hidden] { display: none; }
+.ai-plan-result .res-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* ===== Chế độ chọn thiết bị (PC / Điện thoại) & Đăng nhập Google ===== */
 :root[data-device=mobile] #bai-tap { display: block !important; max-width: 560px !important; margin-inline: auto; }
 :root[data-device=mobile] .lt-head { position: static !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--line) !important; background: var(--bg) !important; padding: 18px 16px !important; }
 :root[data-device=mobile] .lt-top p.eyebrow, :root[data-device=mobile] .lt-top p:not(.eyebrow) { display: block !important; }
-:root[data-device=mobile] .lt-head .cards { display: flex !important; overflow-x: auto !important; overflow-y: hidden !important; flex-direction: row !important; gap: 8px !important; padding: 10px 0 12px !important; }
+:root[data-device=mobile] .lt-filter-toggle, :root[data-device=mobile] .lt-close-drawer { display: none !important; }
+:root[data-device=mobile] .lt-drawer { display: grid !important; gap: 10px; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+:root[data-device=mobile] .lt-head .cards { display: flex !important; overflow-x: auto !important; overflow-y: hidden !important; flex-direction: row !important; gap: 8px !important; padding: 10px 0 12px !important; max-height: none !important; }
 :root[data-device=mobile] .lt-head .card { flex: none !important; width: 168px !important; }
 :root[data-device=mobile] .lt-body { padding: 16px 16px 56px !important; }
 :root[data-device=mobile] .wrap { max-width: 560px !important; }
@@ -1302,7 +1342,7 @@ footer h2, footer .bn { color: #F1F2EE; }
 <!-- ==================== LUYỆN TẬP (THU GỌN CHỨC NĂNG CHÍNH) ==================== -->
 <div class="view" id="luyen-tap">
 <section id="bai-tap">
-  <div class="lt-head">
+  <div class="lt-head" id="ltHead">
     <div class="wrap">
       <div class="lt-top">
         <div>
@@ -1311,21 +1351,93 @@ footer h2, footer .bn { color: #F1F2EE; }
           <p>58 bài tập Calisthenics &amp; Gym (có riêng nhóm <b>Người mới</b> dễ bắt đầu). Chọn bài để xem hướng dẫn form, chỉ mở <b>Mô hình 3D</b> hoặc <b>Quét Camera AI</b> khi bạn cần.</p>
         </div>
         <div class="lh-tools">
+          <input class="search-in" id="exSearch" type="search" placeholder="Tìm bài tập, nhóm cơ, dụng cụ… (phím /)" autocomplete="off">
+          <button type="button" class="lt-filter-toggle" id="ltFilterBtn" aria-expanded="false" aria-controls="ltDrawer">Bộ lọc &amp; danh sách (58)</button>
+          <button type="button" class="ai-plan-btn" id="aiPlanToggleBtn" aria-expanded="false" aria-controls="aiPlanDrawer">✨ Tạo lịch AI</button>
+        </div>
+      </div>
+      <div class="ai-plan-drawer" id="aiPlanDrawer" hidden>
+        <div class="ai-plan-hd">
+          <div>
+            <b>Trợ lí DK · Tạo lịch tập cá nhân hóa</b>
+            <div class="ai-plan-stats" id="aiPlanProfileTxt">Đang đọc thể trạng từ hồ sơ…</div>
+          </div>
+          <button type="button" class="lt-close-drawer" id="aiPlanCloseBtn" style="display:inline-flex">Đóng ✕</button>
+        </div>
+        <div class="ai-plan-grid">
+          <label>Phong cách tập
+            <select id="apMode">
+              <option value="calisthenics">Calisthenics (tại nhà)</option>
+              <option value="gym">Gym (phòng tập)</option>
+              <option value="hybrid">Kết hợp (Hybrid)</option>
+            </select>
+          </label>
+          <label>Mục tiêu chính
+            <select id="apGoal">
+              <option value="mus">Tăng cơ, chuẩn form</option>
+              <option value="fat">Giảm mỡ giữ cơ</option>
+              <option value="end">Sức bền &amp; dẻo dai</option>
+            </select>
+          </label>
+          <label>Trình độ hiện tại
+            <select id="apLvl">
+              <option value="0">Mới bắt đầu</option>
+              <option value="1">Trung bình</option>
+              <option value="2">Nâng cao</option>
+            </select>
+          </label>
+          <label>Số buổi / tuần
+            <select id="apDays">
+              <option value="1">1 buổi / tuần</option>
+              <option value="2">2 buổi / tuần</option>
+              <option value="3" selected>3 buổi / tuần</option>
+              <option value="4">4 buổi / tuần</option>
+              <option value="5">5 buổi / tuần</option>
+              <option value="6">6 buổi / tuần</option>
+            </select>
+          </label>
+          <label>Thời lượng mỗi buổi
+            <select id="apMins">
+              <option value="20">20 phút</option>
+              <option value="30" selected>30 phút</option>
+              <option value="45">45 phút</option>
+              <option value="60">60 phút</option>
+            </select>
+          </label>
+          <label>Tình trạng sức khỏe / lưu ý
+            <input id="apNote" type="text" placeholder="VD: đau gối nhẹ, tránh nhảy, ưu tiên vai giữa…">
+          </label>
+        </div>
+        <div class="ai-plan-preview" id="aiPlanPreview">Cấu trúc tuần: <b>Full Body · Bụng, Cardio · Full Body</b></div>
+        <div class="ai-plan-acts">
+          <button type="button" class="pri" id="aiPlanGenBtn">✨ Tạo lịch tập bằng Trợ lí DK</button>
+          <a href="#bmi" style="font-size:13px;color:var(--co)">Cập nhật chiều cao / cân nặng ↗</a>
+        </div>
+        <div class="ai-plan-result" id="aiPlanResult" hidden>
+          <div id="aiPlanOutput"></div>
+          <div class="res-acts">
+            <button type="button" class="pri" id="aiPlanApplyBtn">Áp dụng vào Lịch tập 4 tuần</button>
+            <button type="button" id="aiPlanRegenBtn">Tạo phương án khác</button>
+          </div>
+        </div>
+      </div>
+      <div class="lt-drawer" id="ltDrawer">
+        <div class="lt-drawer-top">
           <div class="seg" id="libModeSeg" role="group" aria-label="Phân loại bài tập">
             <button data-m="all" aria-pressed="true">Tất cả (<span id="cntAll">58</span>)</button>
             <button data-m="beginner" aria-pressed="false">Người mới (<span id="cntBeg">0</span>)</button>
             <button data-m="calisthenics" aria-pressed="false">Calisthenics (<span id="cntCali">0</span>)</button>
             <button data-m="gym" aria-pressed="false">Gym (<span id="cntGym">0</span>)</button>
           </div>
-          <input class="search-in" id="exSearch" type="search" placeholder="Tìm bài tập, nhóm cơ, dụng cụ…">
+          <button type="button" class="lt-close-drawer" id="ltCloseDrawer">Đóng ✕</button>
         </div>
+        <div class="fl" id="fl" role="group" aria-label="Lọc theo nhóm cơ"></div>
+        <div class="cards-bar">
+          <span id="cardsCount">Hiển thị 58 bài tập</span>
+          <button type="button" id="cardsLayoutBtn" aria-pressed="false">Xem dạng lưới</button>
+        </div>
+        <div class="cards" id="cards" role="group" aria-label="Chọn bài tập" style="margin-bottom:0;border-bottom:0;padding-bottom:4px"></div>
       </div>
-      <div class="fl" id="fl" role="group" aria-label="Lọc theo nhóm cơ"></div>
-      <div class="cards-bar">
-        <span id="cardsCount">Hiển thị 58 bài tập</span>
-        <button type="button" id="cardsLayoutBtn" aria-pressed="false">Xem dạng lưới</button>
-      </div>
-      <div class="cards" id="cards" role="group" aria-label="Chọn bài tập" style="margin-bottom:0;border-bottom:0;padding-bottom:4px"></div>
     </div>
   </div>
 
@@ -1605,6 +1717,20 @@ footer h2, footer .bn { color: #F1F2EE; }
       <fieldset><legend>Trình độ</legend><div class="seg" id="lvl"><button data-v="0">Mới bắt đầu</button><button data-v="1">Trung bình</button><button data-v="2">Nâng cao</button></div></fieldset>
       <fieldset><legend>Ngày tập</legend><div class="seg" id="days"><button data-v="0">T2</button><button data-v="1">T3</button><button data-v="2">T4</button><button data-v="3">T5</button><button data-v="4">T6</button><button data-v="5">T7</button><button data-v="6">CN</button></div></fieldset>
       <fieldset><legend>Mỗi buổi</legend><div class="seg" id="mins"><button data-v="20">20p</button><button data-v="30">30p</button><button data-v="45">45p</button><button data-v="60">60p</button></div></fieldset>
+    </div>
+    <div id="splitSuggest" style="margin:12px 0 4px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+      <div style="font-size:14px">
+        <span style="color:var(--mut)">Gợi ý lịch chuẩn:</span>
+        <b id="splitLabel" style="margin-left:6px;color:var(--co)">Push · Pull · Legs · Upper · Lower</b>
+      </div>
+      <div class="seg" id="splitPresets" role="group" aria-label="Chọn nhanh số buổi tập mỗi tuần">
+        <button type="button" data-n="1">1 buổi</button>
+        <button type="button" data-n="2">2 buổi</button>
+        <button type="button" data-n="3">3 buổi</button>
+        <button type="button" data-n="4">4 buổi</button>
+        <button type="button" data-n="5">5 buổi</button>
+        <button type="button" data-n="6">6 buổi</button>
+      </div>
     </div>
     <div class="sm">
       <div class="st"><span>Tuần này đã tập</span><b id="stDone">0/0</b><i class="pg"><u id="stBar"></u></i></div>
@@ -1924,10 +2050,10 @@ footer h2, footer .bn { color: #F1F2EE; }
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=20261218b"></script>
-<script src="mannequin3d-pro.js?v=20261218b"></script>
-<script src="ai-coach.js?v=20261218b"></script>
-<script src="app.js?v=20261218b"></script>
-<script src="chatbot.js?v=20261218b"></script>
+<script src="data.js?v=20261219"></script>
+<script src="mannequin3d-pro.js?v=20261219"></script>
+<script src="ai-coach.js?v=20261219"></script>
+<script src="app.js?v=20261219d"></script>
+<script src="chatbot.js?v=20261219d"></script>
 </body>
 </html>

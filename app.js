@@ -196,10 +196,40 @@
     if (c) { const box = $('#cards'); box.scrollTo({ left: c.offsetLeft - box.offsetLeft - 8, behavior: 'smooth' }); }
   }
 
+  /* Bật/tắt khung tìm kiếm, bộ lọc nhóm cơ & danh sách bài tập trên PC */
+  const ltHead = $('#ltHead'), ltFilterBtn = $('#ltFilterBtn'), ltCloseDrawer = $('#ltCloseDrawer');
+  function setSearchOpen(open) {
+    if (!ltHead) return;
+    ltHead.classList.toggle('search-open', !!open);
+    if (ltFilterBtn) ltFilterBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (ltFilterBtn) ltFilterBtn.onclick = () => {
+    const next = !ltHead.classList.contains('search-open');
+    setSearchOpen(next);
+    if (next && $('#exSearch')) $('#exSearch').focus();
+  };
+  if (ltCloseDrawer) ltCloseDrawer.onclick = () => setSearchOpen(false);
+  if ($('#exSearch')) {
+    $('#exSearch').addEventListener('focus', () => setSearchOpen(true));
+  }
+  document.addEventListener('click', e => {
+    if (!ltHead || !ltHead.classList.contains('search-open')) return;
+    if (!ltHead.contains(e.target) && !($('#exSearch').value || '').trim()) {
+      setSearchOpen(false);
+    }
+  });
+
   $('#libModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.libMode = b.dataset.m; save(); renderLibMode(); renderCards(); const l = exList(); if (l.length && !l.some(x => x.id === S.ex)) pick(l[0].id); });
-  $('#exSearch').addEventListener('input', e => { S.search = e.target.value; renderCards(); });
+  $('#exSearch').addEventListener('input', e => { S.search = e.target.value; renderCards(); setSearchOpen(true); });
   $('#fl').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; S.filt = b.dataset.f; save(); renderFilters(); renderCards(); const l = exList(); if (l.length && !l.some(x => x.id === S.ex)) pick(l[0].id); });
-  $('#cards').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) pick(b.dataset.id); });
+  $('#cards').addEventListener('click', e => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    pick(b.dataset.id);
+    if (document.documentElement.dataset.device !== 'mobile' && window.innerWidth >= 1024) {
+      setSearchOpen(false);
+    }
+  });
   $('#iMus').addEventListener('click', e => {
     const b = e.target.closest('[data-mk]'); if (!b) return;
     S.filt = b.dataset.mk; save(); renderFilters(); renderCards();
@@ -250,11 +280,55 @@
   let viewW = pw();
   const DS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   const SPLITS = {
-    calisthenics: { FA: ['Toàn thân Calisthenics A', ['squat', 'pushup', 'pullup', 'bridge', 'plank', 'jack']], FB: ['Toàn thân Calisthenics B', ['lunge', 'pike_pushup', 'chinup', 'superman', 'side_plank', 'climber']], PUSH: ['Đẩy (Ngực · Vai · Tay sau)', ['pushup', 'dips', 'pike_pushup', 'diamond_pushup', 'dip', 'plank']], PULL: ['Kéo (Lưng · Tay trước · Core)', ['pullup', 'chinup', 'superman', 'birddog', 'hanging_leg_raise', 'crunch']], LEGS: ['Thân dưới & Bùng nổ', ['squat', 'bulgarian_split', 'lunge', 'bridge', 'calf', 'knees']] },
-    gym: { FA: ['Toàn thân Gym A', ['barbell_squat', 'bench_press', 'lat_pulldown', 'ohp', 'rdl', 'plank']], FB: ['Toàn thân Gym B', ['deadlift', 'incline_db_press', 'barbell_row', 'lateral_raise', 'bicep_curl', 'tricep_pushdown']], PUSH: ['Gym Push (Ngực · Vai · Tay sau)', ['bench_press', 'incline_db_press', 'ohp', 'lateral_raise', 'tricep_pushdown', 'plank']], PULL: ['Gym Pull (Lưng · Tay trước)', ['deadlift', 'lat_pulldown', 'barbell_row', 'bicep_curl', 'hammer_curl', 'crunch']], LEGS: ['Gym Legs (Đùi · Mông · Bắp chân)', ['barbell_squat', 'rdl', 'leg_press', 'hip_thrust', 'bulgarian_split', 'calf']] },
-    hybrid: { FA: ['Hybrid Toàn thân A', ['barbell_squat', 'pushup', 'pullup', 'ohp', 'rdl', 'plank']], FB: ['Hybrid Toàn thân B', ['deadlift', 'bench_press', 'chinup', 'bulgarian_split', 'bicep_curl', 'hanging_leg_raise']], PUSH: ['Hybrid Push', ['bench_press', 'dips', 'ohp', 'lateral_raise', 'diamond_pushup', 'tricep_pushdown']], PULL: ['Hybrid Pull', ['pullup', 'barbell_row', 'lat_pulldown', 'bicep_curl', 'superman', 'hanging_leg_raise']], LEGS: ['Hybrid Legs', ['barbell_squat', 'rdl', 'hip_thrust', 'lunge', 'calf', 'side_plank']] }
+    calisthenics: {
+      FA: ['Full Body Calisthenics A', ['squat', 'pushup', 'pullup', 'bridge', 'plank', 'jack']],
+      FB: ['Full Body Calisthenics B', ['lunge', 'pike_pushup', 'chinup', 'superman', 'side_plank', 'climber']],
+      CORE: ['Bụng & Cardio (Core)', ['plank', 'side_plank', 'crunch', 'dead_bug', 'climber', 'jack']],
+      UPPER: ['Upper Body (Thân trên)', ['pushup', 'pullup', 'pike_pushup', 'chinup', 'dips', 'plank']],
+      LOWER: ['Lower Body (Thân dưới)', ['squat', 'bulgarian_split', 'lunge', 'bridge', 'calf', 'knees']],
+      PUSH: ['Push (Ngực · Vai · Tay sau)', ['pushup', 'dips', 'pike_pushup', 'diamond_pushup', 'dip', 'plank']],
+      PULL: ['Pull (Lưng · Tay trước · Core)', ['pullup', 'chinup', 'superman', 'birddog', 'hanging_leg_raise', 'crunch']],
+      LEGS: ['Legs (Thân dưới & Bùng nổ)', ['squat', 'bulgarian_split', 'lunge', 'bridge', 'calf', 'knees']]
+    },
+    gym: {
+      FA: ['Full Body Gym A', ['barbell_squat', 'bench_press', 'lat_pulldown', 'ohp', 'rdl', 'plank']],
+      FB: ['Full Body Gym B', ['deadlift', 'incline_db_press', 'barbell_row', 'lateral_raise', 'bicep_curl', 'tricep_pushdown']],
+      CORE: ['Bụng & Cardio (Core)', ['hanging_leg_raise', 'plank', 'side_plank', 'crunch', 'climber', 'step_jack']],
+      UPPER: ['Upper Body (Thân trên)', ['bench_press', 'lat_pulldown', 'incline_db_press', 'barbell_row', 'lateral_raise', 'bicep_curl']],
+      LOWER: ['Lower Body (Thân dưới)', ['barbell_squat', 'rdl', 'leg_press', 'hip_thrust', 'leg_curl', 'calf_press']],
+      PUSH: ['Push (Ngực · Vai · Tay sau)', ['bench_press', 'incline_db_press', 'ohp', 'lateral_raise', 'tricep_pushdown', 'plank']],
+      PULL: ['Pull (Lưng · Tay trước)', ['deadlift', 'lat_pulldown', 'barbell_row', 'bicep_curl', 'hammer_curl', 'crunch']],
+      LEGS: ['Legs (Đùi · Mông · Bắp chân)', ['barbell_squat', 'rdl', 'leg_press', 'hip_thrust', 'leg_extension', 'calf_press']]
+    },
+    hybrid: {
+      FA: ['Hybrid Full Body A', ['barbell_squat', 'pushup', 'pullup', 'ohp', 'rdl', 'plank']],
+      FB: ['Hybrid Full Body B', ['deadlift', 'bench_press', 'chinup', 'bulgarian_split', 'bicep_curl', 'hanging_leg_raise']],
+      CORE: ['Bụng & Cardio (Core)', ['hanging_leg_raise', 'plank', 'side_plank', 'dead_bug', 'climber', 'jack']],
+      UPPER: ['Hybrid Upper (Thân trên)', ['bench_press', 'pullup', 'ohp', 'barbell_row', 'dips', 'lateral_raise']],
+      LOWER: ['Hybrid Lower (Thân dưới)', ['barbell_squat', 'rdl', 'hip_thrust', 'lunge', 'leg_curl', 'calf']],
+      PUSH: ['Hybrid Push', ['bench_press', 'dips', 'ohp', 'lateral_raise', 'diamond_pushup', 'tricep_pushdown']],
+      PULL: ['Hybrid Pull', ['pullup', 'barbell_row', 'lat_pulldown', 'bicep_curl', 'superman', 'hanging_leg_raise']],
+      LEGS: ['Hybrid Legs', ['barbell_squat', 'rdl', 'hip_thrust', 'lunge', 'calf', 'side_plank']]
+    }
   };
-  const ORD = { 1: ['FA'], 2: ['FA', 'FB'], 3: ['PUSH', 'PULL', 'LEGS'], 4: ['PUSH', 'PULL', 'LEGS', 'FA'], 5: ['PUSH', 'PULL', 'LEGS', 'PUSH', 'PULL'], 6: ['PUSH', 'PULL', 'LEGS', 'PUSH', 'PULL', 'LEGS'] };
+  const ORD = {
+    1: ['FA'],
+    2: ['FA', 'FB'],
+    3: ['FA', 'CORE', 'FB'],
+    4: ['UPPER', 'LOWER', 'UPPER', 'LOWER'],
+    5: ['PUSH', 'PULL', 'LEGS', 'UPPER', 'LOWER'],
+    6: ['PUSH', 'PULL', 'LEGS', 'PUSH', 'PULL', 'LEGS']
+  };
+  const SPLIT_GUIDE = {
+    1: 'Full Body',
+    2: 'Full Body · Full Body',
+    3: 'Full Body · Bụng, Cardio · Full Body',
+    4: 'Upper · Lower · Upper · Lower',
+    5: 'Push · Pull · Legs · Upper · Lower',
+    6: 'Push · Pull · Legs · Rest · Push · Pull · Legs'
+  };
+  window.fitnha = window.fitnha || {};
+  window.fitnha.SPLIT_GUIDE = SPLIT_GUIDE;
   const GOAL = { fat: { n: 'Giảm mỡ', style: 'circ', rpe: [7, 8, 8, 6], rest: [20, 15, 15] }, mus: { n: 'Tăng cơ, chuẩn form', style: 'sets', rpe: [7, 8, 9, 6] }, end: { n: 'Sức bền', style: 'circ', rpe: [6, 7, 7, 5], rest: [30, 20, 20] } };
   const WK = [['Tuần 1', 'Học form & làm quen'], ['Tuần 2', 'Tăng dần tải'], ['Tuần 3', 'Cao điểm'], ['Tuần 4', 'Giảm tải phục hồi']];
   const WARM = [['stand', 50, 'Xoay khớp toàn thân', 'Xoay cổ, vai, khuỷu, hông, gối, cổ chân 5–8 vòng mỗi khớp.'], ['jack', 40, 'Làm nóng nhịp tim', 'Jumping jack nhẹ (hoặc bước sang ngang không nhảy).'], ['squat', 40, 'Squat không tạ khởi động', 'Hạ chậm biên độ vừa phải để mở khớp hông – gối.'], ['birddog', 40, 'Kích hoạt Core & Lưng', 'Bird dog chậm, siết nhẹ cơ bụng bảo vệ cột sống.']];
@@ -309,6 +383,8 @@
     $$('#lvl [data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === P.lvl));
     $$('#mins [data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === P.mins));
     $$('#days [data-v]').forEach(b => b.setAttribute('aria-pressed', days.includes(+b.dataset.v)));
+    if ($('#splitLabel')) $('#splitLabel').textContent = `${days.length} buổi/tuần: ${SPLIT_GUIDE[days.length] || SPLIT_GUIDE[3]}`;
+    $$('#splitPresets [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days.length));
     const ss = days.map(d => ({ d, s: sessFor(d) })), dn = days.filter(d => S.done[WKEY + ':' + d]).length;
     $('#stDone').textContent = `${dn}/${days.length}`; $('#stBar').style.width = (days.length ? dn / days.length * 100 : 0) + '%';
     $('#stK').textContent = '~' + nf(Math.round(ss.reduce((a, x) => a + x.s.kcal, 0) / 10) * 10);
@@ -329,6 +405,15 @@
   $('#goal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('goal', b.dataset.v); });
   $('#lvl').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('lvl', +b.dataset.v); });
   $('#mins').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('mins', +b.dataset.v); });
+  const SPLIT_DAYS = { 1: [2], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 4, 5, 6] };
+  if ($('#splitPresets')) {
+    $('#splitPresets').addEventListener('click', e => {
+      const b = e.target.closest('[data-n]'); if (!b) return;
+      const n = +b.dataset.n;
+      planSet('days', SPLIT_DAYS[n] || [0, 2, 4]);
+      toast(`Đã áp dụng lịch ${n} buổi/tuần: ${SPLIT_GUIDE[n]}`);
+    });
+  }
   $('#days').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const d = +b.dataset.v, ds = S.plan.days; if (ds.includes(d)) { if (ds.length === 1) { toast('Cần ít nhất 1 ngày tập mỗi tuần.'); return; } planSet('days', ds.filter(x => x !== d)); } else { if (ds.length >= 6) { toast('Tối đa 6 buổi/tuần.'); return; } planSet('days', [...ds, d]); } });
   $('#ws').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; viewW = +b.dataset.w; renderPlan(); });
   $('#rows').addEventListener('click', e => {
@@ -815,6 +900,99 @@
   $('#simDays').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { stopSim(); renderSim(+b.dataset.d); } });
   $('#simRange').addEventListener('input', e => { stopSim(); renderSim(+e.target.value); });
 
+  /* ===== Trợ lí DK · Tạo lịch tập cá nhân hóa trong mục Luyện tập ===== */
+  const aiPlanBtn = $('#aiPlanToggleBtn'), aiPlanDrawer = $('#aiPlanDrawer'), aiPlanClose = $('#aiPlanCloseBtn');
+  const aiPlanGenBtn = $('#aiPlanGenBtn'), aiPlanRegenBtn = $('#aiPlanRegenBtn'), aiPlanApplyBtn = $('#aiPlanApplyBtn');
+  const aiPlanResult = $('#aiPlanResult'), aiPlanOutput = $('#aiPlanOutput');
+  let lastAiPlanCfg = null;
+
+  function updateAiPlanMeta() {
+    const p = S.prof || {};
+    const h = (+p.h || 168) / 100, w = +p.w || 62, age = +p.age || 22;
+    const bmi = w / (h * h);
+    const bmr = 10 * w + 6.25 * (+p.h || 168) - 5 * age + (p.sex === 'm' ? 5 : -161);
+    const tdee = Math.round((bmr * (+p.act || 1.375)) / 10) * 10;
+    if ($('#aiPlanProfileTxt')) {
+      $('#aiPlanProfileTxt').innerHTML = `Thể trạng hiện tại: <b>${w} kg</b> · <b>${+p.h || 168} cm</b> · <b>${age} tuổi</b> · BMI <b>${nf(bmi, 1)}</b> · TDEE <b>~${nf(tdee)} kcal/ngày</b>`;
+    }
+    const n = +($('#apDays') && $('#apDays').value) || 3;
+    if ($('#aiPlanPreview')) {
+      $('#aiPlanPreview').innerHTML = `Cấu trúc chuẩn <b>${n} buổi/tuần</b>: <b>${SPLIT_GUIDE[n] || SPLIT_GUIDE[3]}</b>`;
+    }
+  }
+  function syncAiPlanDefaults() {
+    if ($('#apMode')) $('#apMode').value = S.plan.mode || 'calisthenics';
+    if ($('#apGoal')) $('#apGoal').value = S.plan.goal || 'mus';
+    if ($('#apLvl')) $('#apLvl').value = String(S.plan.lvl ?? 0);
+    if ($('#apMins')) $('#apMins').value = String(S.plan.mins || 30);
+    if ($('#apDays')) $('#apDays').value = String((S.plan.days || []).length || 3);
+    updateAiPlanMeta();
+  }
+  function setAiPlanOpen(open) {
+    if (!aiPlanDrawer) return;
+    aiPlanDrawer.hidden = !open;
+    if (aiPlanBtn) aiPlanBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      if (ltHead && ltHead.classList.contains('search-open')) setSearchOpen(false);
+      syncAiPlanDefaults();
+    }
+  }
+  if (aiPlanBtn) aiPlanBtn.onclick = () => setAiPlanOpen(aiPlanDrawer.hidden);
+  if (aiPlanClose) aiPlanClose.onclick = () => setAiPlanOpen(false);
+  if ($('#apDays')) $('#apDays').addEventListener('change', updateAiPlanMeta);
+
+  async function runAiPlanGen() {
+    const cfg = {
+      mode: $('#apMode').value,
+      goal: $('#apGoal').value,
+      lvl: +$('#apLvl').value,
+      days: +$('#apDays').value,
+      mins: +$('#apMins').value,
+      note: ($('#apNote').value || '').trim()
+    };
+    lastAiPlanCfg = cfg;
+    aiPlanResult.hidden = false;
+    aiPlanOutput.innerHTML = '<em>Trợ lí DK đang suy nghĩ và thiết kế lịch tập phù hợp thể trạng của bạn...</em>';
+    aiPlanGenBtn.disabled = true;
+    if (aiPlanRegenBtn) aiPlanRegenBtn.disabled = true;
+    try {
+      if (window.fitnha && typeof window.fitnha.generatePlanAI === 'function') {
+        const res = await window.fitnha.generatePlanAI(cfg);
+        aiPlanOutput.innerHTML = res.html;
+      } else {
+        aiPlanOutput.innerHTML = `<b>Cấu trúc ${cfg.days} buổi/tuần:</b> ${SPLIT_GUIDE[cfg.days]}`;
+      }
+    } finally {
+      aiPlanGenBtn.disabled = false;
+      if (aiPlanRegenBtn) aiPlanRegenBtn.disabled = false;
+    }
+  }
+  if (aiPlanGenBtn) aiPlanGenBtn.onclick = runAiPlanGen;
+  if (aiPlanRegenBtn) aiPlanRegenBtn.onclick = runAiPlanGen;
+  if (aiPlanApplyBtn) {
+    aiPlanApplyBtn.onclick = () => {
+      const cfg = lastAiPlanCfg || {
+        mode: $('#apMode').value,
+        goal: $('#apGoal').value,
+        lvl: +$('#apLvl').value,
+        days: +$('#apDays').value,
+        mins: +$('#apMins').value
+      };
+      S.plan.mode = cfg.mode;
+      S.plan.goal = cfg.goal;
+      S.plan.lvl = cfg.lvl;
+      S.plan.mins = cfg.mins;
+      S.plan.days = SPLIT_DAYS[cfg.days] || [0, 2, 4];
+      S.plan.swaps = {};
+      UNDO.length = 0;
+      save();
+      renderPlan();
+      setAiPlanOpen(false);
+      go('#lich-trinh', true);
+      toast(`Đã áp dụng lịch ${cfg.days} buổi/tuần: ${SPLIT_GUIDE[cfg.days]}`);
+    };
+  }
+
   renderAll(); renderEnergy(); deal(); renderNutri(); renderSim(0, false);
 
   /* ===== Chọn thiết bị (Máy tính / Điện thoại) khi vào web ===== */
@@ -957,6 +1135,7 @@
         if (pb) pb.click();
       }
     } else if (e.key === 'Escape') {
+      if (ltHead && ltHead.classList.contains('search-open')) { setSearchOpen(false); return; }
       if (ggModal && !ggModal.hidden) { ggModal.hidden = true; return; }
       const cw = $('#kkpChatWin');
       if (cw && !cw.hidden) { cw.hidden = true; return; }

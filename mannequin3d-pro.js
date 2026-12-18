@@ -509,72 +509,291 @@ window.createMannequin3D = function({ MUS, EXM }) {
     dbMeshes.push(db);
   }
 
-  /* ==================== ĐẠO CỤ 3D (CALISTHENICS & GYM) ==================== */
-  const matM = new T.Mesh(new T.BoxGeometry(0.74, 0.012, 2.0), new T.MeshStandardMaterial({ color: 0x132621, roughness: 0.92 }));
-  matM.receiveShadow = true;
-  scene.add(matM);
+  /* ==================== ĐẠO CỤ & MÁY TẬP 3D STUDIO (NÉT CĂNG PBR) ==================== */
+  const steelDarkMat = new T.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.34, metalness: 0.80, envMapIntensity: 1.25 });
+  const steelMidMat = new T.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.86, envMapIntensity: 1.35 });
+  const leatherMat = new T.MeshPhysicalMaterial({ color: 0x151b26, roughness: 0.54, metalness: 0.08, clearcoat: 0.22, clearcoatRoughness: 0.44, envMapIntensity: 0.85 });
+  const rubberMat = new T.MeshStandardMaterial({ color: 0x0e1218, roughness: 0.88, metalness: 0.06, envMapIntensity: 0.45 });
+  const cableWireMat = new T.MeshStandardMaterial({ color: 0xdbe4f0, roughness: 0.20, metalness: 0.94, envMapIntensity: 1.4 });
+  const wallMat = new T.MeshStandardMaterial({ color: 0x162b25, roughness: 0.72, metalness: 0.08, envMapIntensity: 0.65 });
+  const wallSlatMat = new T.MeshStandardMaterial({ color: 0x244239, roughness: 0.60, metalness: 0.14, envMapIntensity: 0.8 });
 
-  const chair = new T.Group(); scene.add(chair);
   const cp = (par, m) => { const o = new T.Mesh(BOX, m); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; };
-  const seat = cp(chair, padMat), cl = [cp(chair, suitMat), cp(chair, suitMat), cp(chair, suitMat), cp(chair, suitMat)], cb = cp(chair, padMat), cbp = [cp(chair, suitMat), cp(chair, suitMat)];
+  const cc = (par, m, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(CYL, m); o.rotation.set(rx, ry, rz); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; };
+  const addWeightStack = (par, x, y, z, w = 0.24, d = 0.14, count = 9) => {
+    const g = new T.Group(); g.position.set(x, y, z);
+    for (let i = 0; i < count; i++) {
+      const p = cp(g, i % 2 ? steelDarkMat : plateMat);
+      p.scale.set(w, 0.052, d); p.position.y = 0.12 + i * 0.062;
+    }
+    for (const s of [-1, 1]) {
+      const rod = cc(g, chromeMat); rod.scale.set(0.011, 1.82, 0.011); rod.position.set(s * (w * 0.36), 0.92, 0);
+      const post = cp(g, steelDarkMat); post.scale.set(0.045, 2.05, 0.045); post.position.set(s * (w * 0.58 + 0.03), 1.025, 0);
+    }
+    const topCap = cp(g, steelDarkMat); topCap.scale.set(w + 0.16, 0.055, d + 0.06); topCap.position.set(0, 2.04, 0);
+    const botBase = cp(g, rubberMat); botBase.scale.set(w + 0.18, 0.05, d + 0.12); botBase.position.set(0, 0.025, 0);
+    const pin = cc(g, trimGoldMat, Math.PI / 2); pin.scale.set(0.012, 0.06, 0.012); pin.position.set(0, 0.12 + 4 * 0.062, -d / 2 - 0.02);
+    par.add(g);
+    return g;
+  };
+  const addPulley = (par, x, y, z, r = 0.055) => {
+    const wheel = cc(par, steelMidMat, 0, 0, Math.PI / 2);
+    wheel.scale.set(r, 0.024, r); wheel.position.set(x, y, z);
+    const hub = cc(par, trimGoldMat, 0, 0, Math.PI / 2);
+    hub.scale.set(r * 0.35, 0.032, r * 0.35); hub.position.set(x, y, z);
+    return wheel;
+  };
+  const syncCableSeg = (mesh, ax, ay, az, bx, by, bz, r = 0.0045) => {
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const len = Math.max(0.02, Math.hypot(dx, dy, dz));
+    mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    mesh.scale.set(r, len, r);
+    tv.set(dx, dy, dz).normalize();
+    mesh.quaternion.setFromUnitVectors(UP_VEC, tv);
+  };
+  const UP_VEC = new T.Vector3(0, 1, 0);
 
-  // Thanh tạ đòn Olympic chuẩn phòng Gym (trục chrome, vòng đệm khóa, đĩa bumper viền cam/vàng)
-  const barbell = new T.Group(); scene.add(barbell);
-  const barShaft = new T.Mesh(CYL, chromeMat);
-  barShaft.scale.set(0.015, 1.72, 0.015); barShaft.rotation.z = Math.PI / 2; barShaft.castShadow = true;
-  barbell.add(barShaft);
+  // 1. Thảm tập Studio có viền vàng đồng & rãnh chống trượt
+  const matM = new T.Group(); scene.add(matM);
+  const matBase = cp(matM, new T.MeshStandardMaterial({ color: 0x132822, roughness: 0.88, metalness: 0.06 }));
+  matBase.scale.set(0.76, 0.012, 2.02); matBase.position.y = 0.006;
+  const matInner = cp(matM, new T.MeshStandardMaterial({ color: 0x19352d, roughness: 0.84, metalness: 0.08 }));
+  matInner.scale.set(0.70, 0.014, 1.94); matInner.position.y = 0.0065;
   for (const s of [-1, 1]) {
-    const sleeve = new T.Mesh(CYL, chromeMat);
-    sleeve.scale.set(0.025, 0.24, 0.025); sleeve.position.x = s * 0.68; sleeve.rotation.z = Math.PI / 2;
-    barbell.add(sleeve);
-    const collar = new T.Mesh(CYL, trimGoldMat);
-    collar.scale.set(0.032, 0.022, 0.032); collar.position.x = s * 0.56; collar.rotation.z = Math.PI / 2;
-    barbell.add(collar);
+    const trimZ = cp(matM, trimGoldMat); trimZ.scale.set(0.70, 0.015, 0.008); trimZ.position.set(0, 0.0068, s * 0.965);
+    const trimX = cp(matM, trimGoldMat); trimX.scale.set(0.008, 0.015, 1.94); trimX.position.set(s * 0.348, 0.0068, 0);
+  }
+
+  // 2. Tường Studio kiến trúc (cho Hít đất tựa tường & Ngồi dựa tường)
+  const studioWall = new T.Group(); scene.add(studioWall);
+  const wPanel = cp(studioWall, wallMat); wPanel.scale.set(1.75, 2.25, 0.09); wPanel.position.set(0, 1.125, 0);
+  const wBase = cp(studioWall, steelDarkMat); wBase.scale.set(1.78, 0.09, 0.11); wBase.position.set(0, 0.045, 0);
+  const wTrim = cp(studioWall, trimGoldMat); wTrim.scale.set(1.76, 0.018, 0.105); wTrim.position.set(0, 1.48, 0);
+  for (let i = -5; i <= 5; i++) {
+    const slat = cp(studioWall, wallSlatMat);
+    slat.scale.set(0.06, 2.12, 0.102); slat.position.set(i * 0.145, 1.14, 0);
+  }
+  studioWall.visible = false;
+
+  // 3. Ghế tập chắc chắn / Bục tập (cho Bench Dip, Bulgarian Split, Incline Push-up)
+  const chair = new T.Group(); scene.add(chair);
+  const seat = cp(chair, leatherMat);
+  const seatTrim = cp(chair, trimGoldMat);
+  const cl = [cp(chair, steelDarkMat), cp(chair, steelDarkMat), cp(chair, steelDarkMat), cp(chair, steelDarkMat)];
+  const cFeet = [cp(chair, rubberMat), cp(chair, rubberMat), cp(chair, rubberMat), cp(chair, rubberMat)];
+  const cb = cp(chair, leatherMat);
+  const cbp = [cp(chair, steelDarkMat), cp(chair, steelDarkMat)];
+  chair.visible = false;
+
+  // 4. Thanh tạ đòn Olympic chuẩn phòng Gym + Đệm mông Hip Thrust
+  const barbell = new T.Group(); scene.add(barbell);
+  const barShaft = cc(barbell, chromeMat, 0, 0, Math.PI / 2);
+  barShaft.scale.set(0.015, 1.78, 0.015);
+  for (const kx of [-0.36, 0.36]) {
+    const kn = cc(barbell, knurlMat, 0, 0, Math.PI / 2);
+    kn.scale.set(0.016, 0.28, 0.016); kn.position.x = kx;
+  }
+  const hipPad = cc(barbell, leatherMat, 0, 0, Math.PI / 2);
+  hipPad.scale.set(0.044, 0.42, 0.044); hipPad.visible = false;
+  for (const s of [-1, 1]) {
+    const sleeve = cc(barbell, chromeMat, 0, 0, Math.PI / 2);
+    sleeve.scale.set(0.025, 0.26, 0.025); sleeve.position.x = s * 0.69;
+    const collar = cc(barbell, trimGoldMat, 0, 0, Math.PI / 2);
+    collar.scale.set(0.033, 0.024, 0.033); collar.position.x = s * 0.56;
+    const lock = cc(barbell, trimGoldMat, 0, 0, Math.PI / 2);
+    lock.scale.set(0.032, 0.022, 0.032); lock.position.x = s * 0.725;
     for (const [off, rad, thick, matP] of [
-      [0.62, 0.175, 0.038, plateMat],
-      [0.62, 0.177, 0.008, plateRingMat],
-      [0.62, 0.06, 0.042, chromeMat],
-      [0.675, 0.14, 0.028, plateMat],
-      [0.675, 0.142, 0.006, trimGoldMat]
+      [0.62, 0.18, 0.040, plateMat],
+      [0.62, 0.182, 0.009, plateRingMat],
+      [0.62, 0.062, 0.044, chromeMat],
+      [0.678, 0.145, 0.030, plateMat],
+      [0.678, 0.147, 0.007, trimGoldMat],
+      [0.678, 0.055, 0.034, chromeMat]
     ]) {
-      const pl = new T.Mesh(CYL, matP);
-      pl.scale.set(rad, thick, rad); pl.position.x = s * off; pl.rotation.z = Math.PI / 2; pl.castShadow = true;
-      barbell.add(pl);
+      const pl = cc(barbell, matP, 0, 0, Math.PI / 2);
+      pl.scale.set(rad, thick, rad); pl.position.x = s * off;
     }
   }
   barbell.visible = false;
 
+  // 5. Khung gánh tạ Power Rack (cho Barbell Back Squat)
+  const squatRack = new T.Group(); scene.add(squatRack);
+  for (const s of [-1, 1]) {
+    const frontPost = cp(squatRack, steelDarkMat); frontPost.scale.set(0.062, 2.22, 0.062); frontPost.position.set(s * 0.58, 1.11, 0.36);
+    const backPost = cp(squatRack, steelDarkMat); backPost.scale.set(0.062, 2.22, 0.062); backPost.position.set(s * 0.58, 1.11, -0.44);
+    const baseRail = cp(squatRack, steelDarkMat); baseRail.scale.set(0.072, 0.055, 1.02); baseRail.position.set(s * 0.58, 0.028, -0.04);
+    const topRail = cp(squatRack, steelDarkMat); topRail.scale.set(0.058, 0.058, 0.86); topRail.position.set(s * 0.58, 2.19, -0.04);
+    const spotter = cc(squatRack, chromeMat, Math.PI / 2); spotter.scale.set(0.016, 0.80, 0.016); spotter.position.set(s * 0.58, 0.72, -0.04);
+    const jcup = cp(squatRack, trimGoldMat); jcup.scale.set(0.075, 0.09, 0.095); jcup.position.set(s * 0.58, 1.38, 0.31);
+  }
+  const rackTopBar = cc(squatRack, chromeMat, 0, 0, Math.PI / 2); rackTopBar.scale.set(0.018, 1.18, 0.018); rackTopBar.position.set(0, 2.19, 0.36);
+  const rackRearBar = cp(squatRack, steelDarkMat); rackRearBar.scale.set(1.22, 0.06, 0.06); rackRearBar.position.set(0, 2.19, -0.44);
+  const rackBotBar = cp(squatRack, steelDarkMat); rackBotBar.scale.set(1.22, 0.055, 0.06); rackBotBar.position.set(0, 0.028, -0.44);
+  squatRack.visible = false;
+
+  // 6. Ghế đẩy tạ Gym FID đa năng (Phẳng / Dốc trên 30° / Dốc dưới -16° + Giá đỡ tạ đòn)
   const gymBench = new T.Group(); scene.add(gymBench);
-  const bPad = cp(gymBench, padMat); bPad.scale.set(0.36, 0.06, 1.25); bPad.position.set(0, 0.44, 0);
-  const bLeg1 = cp(gymBench, suitMat); bLeg1.scale.set(0.06, 0.42, 0.06); bLeg1.position.set(0, 0.21, 0.48);
-  const bLeg2 = cp(gymBench, suitMat); bLeg2.scale.set(0.06, 0.42, 0.06); bLeg2.position.set(0, 0.21, -0.48);
-  const bFoot1 = cp(gymBench, suitMat); bFoot1.scale.set(0.42, 0.04, 0.08); bFoot1.position.set(0, 0.02, 0.48);
-  const bFoot2 = cp(gymBench, suitMat); bFoot2.scale.set(0.42, 0.04, 0.08); bFoot2.position.set(0, 0.02, -0.48);
+  const bSpine = cp(gymBench, steelDarkMat); bSpine.scale.set(0.08, 0.06, 1.12); bSpine.position.set(0, 0.36, 0);
+  const bLeg1 = cp(gymBench, steelDarkMat); bLeg1.scale.set(0.065, 0.36, 0.065); bLeg1.position.set(0, 0.18, 0.48);
+  const bLeg2 = cp(gymBench, steelDarkMat); bLeg2.scale.set(0.065, 0.36, 0.065); bLeg2.position.set(0, 0.18, -0.48);
+  const bFoot1 = cp(gymBench, steelDarkMat); bFoot1.scale.set(0.46, 0.042, 0.085); bFoot1.position.set(0, 0.022, 0.48);
+  const bFoot2 = cp(gymBench, steelDarkMat); bFoot2.scale.set(0.46, 0.042, 0.085); bFoot2.position.set(0, 0.022, -0.48);
+  for (const fx of [-0.21, 0.21]) for (const fz of [-0.48, 0.48]) {
+    const cap = cp(gymBench, rubberMat); cap.scale.set(0.06, 0.048, 0.095); cap.position.set(fx, 0.024, fz);
+  }
+  const bSeat = cp(gymBench, leatherMat); bSeat.scale.set(0.34, 0.062, 0.38); bSeat.position.set(0, 0.43, 0.34);
+  const bBackPivot = new T.Group(); bBackPivot.position.set(0, 0.41, 0.12); gymBench.add(bBackPivot);
+  const bPad = cp(bBackPivot, leatherMat); bPad.scale.set(0.35, 0.066, 0.86); bPad.position.set(0, 0.025, -0.43);
+  const bPadTrim = cp(bBackPivot, trimGoldMat); bPadTrim.scale.set(0.356, 0.010, 0.866); bPadTrim.position.set(0, 0.002, -0.43);
+  const bLadder = cc(gymBench, chromeMat, 0.55); bLadder.scale.set(0.012, 0.36, 0.012); bLadder.position.set(0, 0.48, -0.26);
+  // Con lăn khóa chân cho ghế dốc xuống (Decline)
+  const bDeclineLock = new T.Group(); gymBench.add(bDeclineLock);
+  const bLockPost = cp(bDeclineLock, steelMidMat); bLockPost.scale.set(0.045, 0.34, 0.045); bLockPost.position.set(0, 0.46, 0.56);
+  const bLockBar = cc(bDeclineLock, leatherMat, 0, 0, Math.PI / 2); bLockBar.scale.set(0.045, 0.42, 0.045); bLockBar.position.set(0, 0.60, 0.56);
+  bDeclineLock.visible = false;
+  // Cặp trụ đỡ thanh tạ đòn cho Bench Press
+  const bRackGrp = new T.Group(); gymBench.add(bRackGrp);
+  for (const s of [-1, 1]) {
+    const up = cp(bRackGrp, steelDarkMat); up.scale.set(0.055, 1.18, 0.055); up.position.set(s * 0.54, 0.59, -0.58);
+    const ft = cp(bRackGrp, steelDarkMat); ft.scale.set(0.07, 0.045, 0.56); ft.position.set(s * 0.54, 0.022, -0.46);
+    const jc = cp(bRackGrp, trimGoldMat); jc.scale.set(0.068, 0.08, 0.085); jc.position.set(s * 0.54, 1.06, -0.55);
+  }
+  const bRackCross = cp(bRackGrp, steelDarkMat); bRackCross.scale.set(1.12, 0.05, 0.05); bRackCross.position.set(0, 0.22, -0.58);
+  bRackGrp.visible = false;
   gymBench.visible = false;
 
+  // 7. Khung xà đơn Power Tower (Pull-up / Chin-up / Hanging Leg Raise)
   const pullupBar = new T.Group(); scene.add(pullupBar);
-  const puTop = new T.Mesh(CYL, chromeMat); puTop.scale.set(0.02, 1.35, 0.02); puTop.rotation.z = Math.PI / 2; puTop.position.set(0, 2.22, 0); pullupBar.add(puTop);
+  const puTop = cc(pullupBar, chromeMat, 0, 0, Math.PI / 2); puTop.scale.set(0.020, 1.38, 0.020); puTop.position.set(0, 2.22, 0);
   for (const s of [-1, 1]) {
-    const post = cp(pullupBar, suitMat); post.scale.set(0.055, 2.25, 0.055); post.position.set(s * 0.66, 1.125, 0);
-    const foot = cp(pullupBar, suitMat); foot.scale.set(0.08, 0.04, 0.75); foot.position.set(s * 0.66, 0.02, 0);
+    const grip = cc(pullupBar, rubberMat, 0, 0, Math.PI / 2); grip.scale.set(0.024, 0.24, 0.024); grip.position.set(s * 0.36, 2.22, 0);
+    const post = cp(pullupBar, steelDarkMat); post.scale.set(0.062, 2.26, 0.062); post.position.set(s * 0.66, 1.13, 0);
+    const foot = cp(pullupBar, steelDarkMat); foot.scale.set(0.085, 0.048, 0.88); foot.position.set(s * 0.66, 0.024, 0);
+    const brace = cp(pullupBar, steelMidMat); brace.scale.set(0.04, 0.36, 0.04); brace.rotation.z = s * 0.78; brace.position.set(s * 0.54, 2.08, 0);
+    const ring = cp(pullupBar, trimGoldMat); ring.scale.set(0.072, 0.025, 0.072); ring.position.set(s * 0.66, 2.18, 0);
   }
+  const puRearCross = cp(pullupBar, steelDarkMat); puRearCross.scale.set(1.36, 0.05, 0.05); puRearCross.position.set(0, 0.06, -0.38);
   pullupBar.visible = false;
 
+  // 8. Khung xà kép Parallel Dip Station
   const dipBars = new T.Group(); scene.add(dipBars);
   for (const s of [-1, 1]) {
-    const bar = new T.Mesh(CYL, chromeMat); bar.scale.set(0.022, 0.9, 0.022); bar.rotation.x = Math.PI / 2; bar.position.set(s * 0.29, 1.12, 0); dipBars.add(bar);
-    const p1 = cp(dipBars, suitMat); p1.scale.set(0.045, 1.12, 0.045); p1.position.set(s * 0.29, 0.56, 0.38);
-    const p2 = cp(dipBars, suitMat); p2.scale.set(0.045, 1.12, 0.045); p2.position.set(s * 0.29, 0.56, -0.38);
-    const bf = cp(dipBars, suitMat); bf.scale.set(0.08, 0.04, 0.86); bf.position.set(s * 0.29, 0.02, 0);
+    const bar = cc(dipBars, chromeMat, Math.PI / 2); bar.scale.set(0.022, 0.92, 0.022); bar.position.set(s * 0.29, 1.12, 0);
+    const grip = cc(dipBars, rubberMat, Math.PI / 2); grip.scale.set(0.026, 0.34, 0.026); grip.position.set(s * 0.29, 1.12, 0);
+    const p1 = cp(dipBars, steelDarkMat); p1.scale.set(0.052, 1.12, 0.052); p1.position.set(s * 0.29, 0.56, 0.40);
+    const p2 = cp(dipBars, steelDarkMat); p2.scale.set(0.052, 1.12, 0.052); p2.position.set(s * 0.29, 0.56, -0.40);
+    const bf = cp(dipBars, steelDarkMat); bf.scale.set(0.085, 0.046, 0.94); bf.position.set(s * 0.29, 0.023, 0);
+    const acc = cp(dipBars, trimGoldMat); acc.scale.set(0.06, 0.02, 0.06); acc.position.set(s * 0.29, 1.05, 0.40);
   }
+  const dipCross = cp(dipBars, steelDarkMat); dipCross.scale.set(0.62, 0.045, 0.05); dipCross.position.set(0, 0.05, -0.38);
   dipBars.visible = false;
 
+  // 9. Tháp cáp đa năng (Lat Pulldown / Tricep Pushdown / Seated Cable Row)
   const cableTower = new T.Group(); scene.add(cableTower);
-  const cCol = cp(cableTower, suitMat); cCol.scale.set(0.28, 2.25, 0.22); cCol.position.set(0, 1.125, 0.56);
-  const cArm = cp(cableTower, suitMat); cArm.scale.set(0.12, 0.08, 0.56); cArm.position.set(0, 2.18, 0.30);
-  const cLine = new T.Mesh(CYL, chromeMat); cLine.scale.set(0.005, 0.85, 0.005); cLine.position.set(0, 1.72, 0.06); cableTower.add(cLine);
-  const cBar = new T.Mesh(CYL, chromeMat); cBar.scale.set(0.015, 0.72, 0.015); cBar.rotation.z = Math.PI / 2; cableTower.add(cBar);
+  addWeightStack(cableTower, 0, 0, 0.72, 0.28, 0.16, 10);
+  const cArm = cp(cableTower, steelDarkMat); cArm.scale.set(0.09, 0.075, 0.76); cArm.position.set(0, 2.08, 0.42);
+  addPulley(cableTower, 0, 2.02, 0.08, 0.055);
+  addPulley(cableTower, 0, 2.02, 0.72, 0.055);
+  const cLowPulley = addPulley(cableTower, 0, 0.48, 0.56, 0.055);
+  const cLine = cc(cableTower, cableWireMat);
+  const cBar = cc(cableTower, chromeMat, 0, 0, Math.PI / 2); cBar.scale.set(0.016, 0.78, 0.016);
+  // Ghế + con lăn khóa đùi cho Lat Pulldown
+  const latSeatGrp = new T.Group(); cableTower.add(latSeatGrp);
+  const lsPad = cp(latSeatGrp, leatherMat); lsPad.scale.set(0.36, 0.06, 0.42); lsPad.position.set(0, 0.46, 0.0);
+  const lsPost = cp(latSeatGrp, steelDarkMat); lsPost.scale.set(0.065, 0.46, 0.065); lsPost.position.set(0, 0.23, 0.0);
+  const lsKneePost = cp(latSeatGrp, steelMidMat); lsKneePost.scale.set(0.048, 0.68, 0.048); lsKneePost.position.set(0, 0.34, 0.34);
+  const lsKneePad = cc(latSeatGrp, leatherMat, 0, 0, Math.PI / 2); lsKneePad.scale.set(0.055, 0.46, 0.055); lsKneePad.position.set(0, 0.68, 0.28);
+  const lsBase = cp(latSeatGrp, steelDarkMat); lsBase.scale.set(0.42, 0.045, 0.92); lsBase.position.set(0, 0.022, 0.34);
+  latSeatGrp.visible = false;
+  // Ghế dài + bàn đạp chân cho Seated Cable Row
+  const rowSeatGrp = new T.Group(); cableTower.add(rowSeatGrp);
+  const rsPad = cp(rowSeatGrp, leatherMat); rsPad.scale.set(0.34, 0.065, 0.82); rsPad.position.set(0, 0.44, -0.08);
+  const rsLeg = cp(rowSeatGrp, steelDarkMat); rsLeg.scale.set(0.065, 0.44, 0.065); rsLeg.position.set(0, 0.22, -0.36);
+  const rsBeam = cp(rowSeatGrp, steelDarkMat); rsBeam.scale.set(0.10, 0.06, 1.18); rsBeam.position.set(0, 0.05, 0.14);
+  for (const s of [-1, 1]) {
+    const fp = cp(rowSeatGrp, steelMidMat); fp.scale.set(0.14, 0.28, 0.03); fp.rotation.x = -0.35; fp.position.set(s * 0.13, 0.36, 0.50);
+  }
+  rowSeatGrp.visible = false;
   cableTower.visible = false;
+
+  // 10. Máy kéo cáp đôi (Cable Crossover)
+  const cableCrossover = new T.Group(); scene.add(cableCrossover);
+  for (const s of [-1, 1]) {
+    addWeightStack(cableCrossover, s * 1.08, 0, -0.18, 0.24, 0.14, 9);
+    addPulley(cableCrossover, s * 0.92, 1.88, -0.18, 0.052);
+  }
+  const ccTopBeam = cp(cableCrossover, steelDarkMat); ccTopBeam.scale.set(2.38, 0.075, 0.09); ccTopBeam.position.set(0, 2.08, -0.18);
+  const ccLineL = cc(cableCrossover, cableWireMat);
+  const ccLineR = cc(cableCrossover, cableWireMat);
+  const ccHandL = cc(cableCrossover, chromeMat, 0, 0, Math.PI / 2); ccHandL.scale.set(0.014, 0.12, 0.014);
+  const ccHandR = cc(cableCrossover, chromeMat, 0, 0, Math.PI / 2); ccHandR.scale.set(0.014, 0.12, 0.014);
+  cableCrossover.visible = false;
+
+  // 11. Máy đạp đùi nghiêng 45° (45° Leg Press & Calf Press)
+  const legPressMachine = new T.Group(); scene.add(legPressMachine);
+  const lpBase = cp(legPressMachine, steelDarkMat); lpBase.scale.set(0.76, 0.06, 1.72); lpBase.position.set(0, 0.03, 0.12);
+  const lpBack = cp(legPressMachine, leatherMat); lpBack.scale.set(0.46, 0.075, 0.84); lpBack.rotation.x = -0.78; lpBack.position.set(0, 0.64, -0.36);
+  const lpBackTrim = cp(legPressMachine, trimGoldMat); lpBackTrim.scale.set(0.466, 0.012, 0.846); lpBackTrim.rotation.x = -0.78; lpBackTrim.position.set(0, 0.615, -0.385);
+  const lpSeat = cp(legPressMachine, leatherMat); lpSeat.scale.set(0.46, 0.07, 0.34); lpSeat.rotation.x = 0.22; lpSeat.position.set(0, 0.36, 0.02);
+  const lpPostBack = cp(legPressMachine, steelDarkMat); lpPostBack.scale.set(0.08, 0.68, 0.08); lpPostBack.position.set(0, 0.34, -0.52);
+  const lpPostFront = cp(legPressMachine, steelDarkMat); lpPostFront.scale.set(0.08, 1.56, 0.08); lpPostFront.position.set(0, 0.78, 0.86);
+  for (const s of [-1, 1]) {
+    const rail = cc(legPressMachine, chromeMat, Math.PI / 4); rail.scale.set(0.022, 1.52, 0.022); rail.position.set(s * 0.26, 0.84, 0.42);
+    const grip = cc(legPressMachine, rubberMat, Math.PI / 2); grip.scale.set(0.018, 0.24, 0.018); grip.position.set(s * 0.29, 0.44, -0.02);
+  }
+  const lpSled = new T.Group(); legPressMachine.add(lpSled);
+  const lpPlate = cp(lpSled, steelMidMat); lpPlate.scale.set(0.58, 0.42, 0.045); lpPlate.rotation.x = -0.78;
+  const lpPlateTrim = cp(lpSled, trimGoldMat); lpPlateTrim.scale.set(0.59, 0.02, 0.05); lpPlateTrim.rotation.x = -0.78; lpPlateTrim.position.set(0, 0.14, -0.14);
+  for (const s of [-1, 1]) {
+    const horn = cc(lpSled, chromeMat, 0, 0, Math.PI / 2); horn.scale.set(0.022, 0.24, 0.022); horn.position.set(s * 0.36, 0.06, 0.08);
+    const w1 = cc(lpSled, plateMat, 0, 0, Math.PI / 2); w1.scale.set(0.165, 0.042, 0.165); w1.position.set(s * 0.38, 0.06, 0.08);
+    const r1 = cc(lpSled, plateRingMat, 0, 0, Math.PI / 2); r1.scale.set(0.168, 0.008, 0.168); r1.position.set(s * 0.38, 0.06, 0.08);
+  }
+  legPressMachine.visible = false;
+
+  // 12. Máy Gym có ghế ngồi + tạ khối (Chest Press / Pec Deck / Leg Extension / Leg Curl)
+  const seatedMachine = new T.Group(); scene.add(seatedMachine);
+  addWeightStack(seatedMachine, 0, 0, -0.68, 0.26, 0.15, 9);
+  const smBase = cp(seatedMachine, steelDarkMat); smBase.scale.set(0.68, 0.05, 1.38); smBase.position.set(0, 0.025, -0.14);
+  const smSeatPost = cp(seatedMachine, steelDarkMat); smSeatPost.scale.set(0.075, 0.48, 0.075); smSeatPost.position.set(0, 0.24, 0.02);
+  const smSeat = cp(seatedMachine, leatherMat); smSeat.scale.set(0.42, 0.065, 0.46); smSeat.position.set(0, 0.48, 0.06);
+  const smBackPost = cp(seatedMachine, steelDarkMat); smBackPost.scale.set(0.065, 0.86, 0.065); smBackPost.position.set(0, 0.82, -0.22);
+  const smBack = cp(seatedMachine, leatherMat); smBack.scale.set(0.38, 0.68, 0.07); smBack.position.set(0, 0.88, -0.17);
+  const smBackTrim = cp(seatedMachine, trimGoldMat); smBackTrim.scale.set(0.386, 0.014, 0.074); smBackTrim.position.set(0, 1.21, -0.17);
+  for (const s of [-1, 1]) {
+    const sideHandle = cc(seatedMachine, rubberMat, Math.PI / 2); sideHandle.scale.set(0.016, 0.22, 0.016); sideHandle.position.set(s * 0.26, 0.48, 0.14);
+  }
+  // Cụm tay đẩy cho Chest Press
+  const smChestGrp = new T.Group(); seatedMachine.add(smChestGrp);
+  const smChestBeam = cp(smChestGrp, steelDarkMat); smChestBeam.scale.set(0.76, 0.06, 0.06); smChestBeam.position.set(0, 1.72, -0.34);
+  const smChestL = new T.Group(); smChestL.position.set(0.32, 1.72, -0.34); smChestGrp.add(smChestL);
+  const smChestR = new T.Group(); smChestR.position.set(-0.32, 1.72, -0.34); smChestGrp.add(smChestR);
+  for (const g of [smChestL, smChestR]) {
+    const arm = cp(g, steelMidMat); arm.scale.set(0.042, 0.84, 0.042); arm.position.set(0, -0.42, 0);
+    const grip = cc(g, rubberMat, 0, 0, Math.PI / 2); grip.scale.set(0.020, 0.16, 0.020); grip.position.set(0, -0.82, 0.06);
+  }
+  smChestGrp.visible = false;
+  // Cụm tay ép cho Pec Deck
+  const smPecGrp = new T.Group(); seatedMachine.add(smPecGrp);
+  const smPecTop = cp(smPecGrp, steelDarkMat); smPecTop.scale.set(0.92, 0.06, 0.06); smPecTop.position.set(0, 1.66, -0.18);
+  const smPecL = new T.Group(); smPecL.position.set(0.42, 1.66, -0.18); smPecGrp.add(smPecL);
+  const smPecR = new T.Group(); smPecR.position.set(-0.42, 1.66, -0.18); smPecGrp.add(smPecR);
+  for (const [g, s] of [[smPecL, 1], [smPecR, -1]]) {
+    const boom = cp(g, steelMidMat); boom.scale.set(0.04, 0.04, 0.44); boom.position.set(0, 0, 0.22);
+    const drop = cp(g, steelMidMat); drop.scale.set(0.038, 0.66, 0.038); drop.position.set(0, -0.33, 0.42);
+    const pad = cc(g, leatherMat); pad.scale.set(0.042, 0.30, 0.042); pad.position.set(-s * 0.02, -0.56, 0.42);
+    const grip = cc(g, trimGoldMat); grip.scale.set(0.016, 0.16, 0.016); grip.position.set(0, -0.72, 0.42);
+  }
+  smPecGrp.visible = false;
+  // Cụm tay đòn chân cho Leg Extension & Leg Curl
+  const smLegGrp = new T.Group(); seatedMachine.add(smLegGrp);
+  const smLegPivot = new T.Group(); smLegPivot.position.set(0, 0.50, 0.30); smLegGrp.add(smLegPivot);
+  const smCam = cc(smLegPivot, trimGoldMat, 0, 0, Math.PI / 2); smCam.scale.set(0.065, 0.04, 0.065); smCam.position.x = 0.24;
+  const smLegRod = cp(smLegPivot, steelMidMat); smLegRod.scale.set(0.04, 0.44, 0.04); smLegRod.position.set(0.24, -0.22, 0);
+  const smAnkRoller = cc(smLegPivot, leatherMat, 0, 0, Math.PI / 2); smAnkRoller.scale.set(0.056, 0.46, 0.056); smAnkRoller.position.set(0, -0.40, 0.04);
+  const smLapPad = cc(smLegGrp, leatherMat, 0, 0, Math.PI / 2); smLapPad.scale.set(0.058, 0.46, 0.058); smLapPad.position.set(0, 0.72, 0.18);
+  smLegGrp.visible = false;
+  seatedMachine.visible = false;
 
   /* ==================== ĐỘNG HỌC & KEYFRAMES CHO 35 BÀI ==================== */
   const F = [0, 0, 1], HF = [0, 0, 1], BF = [0, -0.35, -0.94];
@@ -630,7 +849,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, {}, 'Đứng thẳng, thả lỏng vai, hít thở sâu'], [0.5, { sp: -2, lSz: 10, rSz: -10, nk: -3 }]] },
     squat: { dur: 3.8, ground: 'init', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], pins: ['ll', 'rl'], flat: { lf: F, rf: F }, view: { th: 50, ph: 80 },
       kf: [[0, SQ, 'Chân rộng bằng vai, siết bụng'], [0.08, SQ, 'Hít vào · hạ êm xuống theo hướng mũi chân'], [0.38, SQB, 'Đùi song song sàn, giữ chắc 1 nhịp'], [0.48, SQB, 'Thở ra · đạp chắc lên chậm đều (pha nặng)']] },
-    barbell_squat: { dur: 4.0, ground: 'init', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], pins: ['ll', 'rl'], flat: { lf: F, rf: F }, prop: 'barbell_neck', view: { th: 52, ph: 78 },
+    barbell_squat: { dur: 4.0, ground: 'init', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], pins: ['ll', 'rl'], flat: { lf: F, rf: F }, prop: 'barbell_rack', view: { th: 52, ph: 78 },
       kf: [[0, BBSQ, 'Thanh tạ đặt lên cơ cầu vai, gồng cứng bụng'], [0.08, BBSQ, 'Hít sâu · hạ êm thẳng trục bàn chân'], [0.38, BBSQB, 'Đùi song song sàn, lưng giữ chắc'], [0.48, BBSQB, 'Thở ra · đạp mạnh đứng lên chậm chắc (pha nặng)']] },
     pushup: { dur: 3.4, ground: 'frame', sup: ['lToe', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], flat: { lh: HF, rh: HF }, prop: 'mat', view: { th: 72, ph: 76 },
       kf: [[0, PU, 'Thân thẳng một đường từ đầu đến gót'], [0.08, PU, 'Hít vào · hạ êm ngực xuống'], [0.38, { ...PU, nk: -14 }, 'Ngực sát sàn, khuỷu chếch 45°'], [0.48, { ...PU, nk: -14 }, 'Thở ra · đẩy chậm chắc lên (pha nặng)']],
@@ -691,7 +910,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       } },
     bench_press: { dur: 3.6, ground: 'none', prop: 'bench_barbell', view: { th: 58, ph: 72 },
       kf: [[0, BENCH_TOP, 'Ép chặt bả vai xuống ghế, mông áp ghế'], [0.08, BENCH_TOP, 'Hít vào · hạ êm thanh tạ về phần dưới ngực'], [0.38, BENCH_BOT, 'Khuỷu chếch 45°, chạm nhẹ ngực'], [0.48, BENCH_BOT, 'Thở ra · đạp chân, đẩy chậm chắc lên (pha nặng)']] },
-    incline_db_press: { dur: 3.2, ground: 'none', prop: 'bench_db', view: { th: 52, ph: 74 },
+    incline_db_press: { dur: 3.2, ground: 'none', prop: 'bench_db_incline', view: { th: 52, ph: 74 },
       kf: [[0, INC_TOP, 'Ghế dốc 30°, ép bả vai xuống đệm'], [0.14, INC_TOP, 'Hít vào · hạ tạ đơn chậm 3 giây'], [0.48, INC_BOT, 'Cẳng tay vuông góc sàn, căng ngực trên'], [0.6, INC_BOT, 'Thở ra · đẩy lên hội tụ nhẹ trên ngực']] },
     deadlift: { dur: 3.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'barbell_hand', view: { th: 68, ph: 80 },
       kf: [[0, DL_BOT, 'Thanh tạ trên giữa bàn chân, lưng phẳng tuyệt đối'], [0.18, DL_BOT, 'Hít sâu gồng bụng · đạp sàn kéo tạ sát ống đồng'], [0.5, DL_TOP, 'Đứng thẳng khóa hông, siết mông không ưỡn lưng'], [0.64, DL_TOP, 'Đẩy hông ra sau hạ tạ thẳng xuống sàn']] },
@@ -699,7 +918,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, DL_TOP, 'Gối chùng nhẹ cố định ~15°, siết lưng xô'], [0.12, DL_TOP, 'Hít vào · đẩy hông thẳng ra sau trong 3 giây'], [0.5, RDL_BOT, 'Thanh tạ trượt sát đùi tới giữa ống đồng, căng đùi sau'], [0.62, RDL_BOT, 'Thở ra · siết mông đẩy hông đứng thẳng']] },
     barbell_row: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'barbell_hand', view: { th: 64, ph: 78 },
       kf: [[0, ROW_BOT, 'Gập thân 45°, khóa cứng lưng phẳng'], [0.12, ROW_BOT, 'Thở ra · kéo khuỷu tay về phía hông'], [0.46, ROW_TOP, 'Thanh tạ chạm nhẹ bụng dưới, ép bả vai 1 giây'], [0.6, ROW_TOP, 'Hít vào · hạ tạ chậm có kiểm soát']] },
-    lat_pulldown: { dur: 3.2, ground: 'none', prop: 'cable', view: { th: 42, ph: 78 },
+    lat_pulldown: { dur: 3.2, ground: 'none', prop: 'lat_pulldown', view: { th: 42, ph: 78 },
       kf: [[0, LAT_TOP, 'Hơi ngả nhẹ 10°, thả vai kéo giãn lưng xô'], [0.12, LAT_TOP, 'Thở ra · kéo khuỷu tay thẳng xuống hông'], [0.46, LAT_BOT, 'Thanh kéo chạm nhẹ ngực trên, siết xô 1 giây'], [0.6, LAT_BOT, 'Hít vào · thả tạ lên chậm 3 giây']] },
     ohp: { dur: 3.2, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'dumbbells', view: { th: 42, ph: 80 },
       kf: [[0, OHP_BOT, 'Tạ ngang tai, khuỷu hơi chếch trước 25°'], [0.12, OHP_BOT, 'Siết bụng & mông · đẩy thẳng tạ lên đầu'], [0.46, OHP_TOP, 'Đẩy thẳng tay trên đỉnh, không ưỡn thắt lưng'], [0.6, OHP_TOP, 'Hít vào · hạ tạ chậm về ngang tai']] },
@@ -714,19 +933,19 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, CURL_BOT, 'Khóa chặt khuỷu tay sát sườn, lưng đứng yên'], [0.12, CURL_BOT, 'Thở ra · chỉ gập khuỷu cuốn tạ lên'], [0.46, CURL_TOP, 'Siết cứng bắp tay trước 1 giây ở đỉnh'], [0.6, CURL_TOP, 'Hít vào · hạ tạ chậm 3 giây']] },
     hammer_curl: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'dumbbells', view: { th: 46, ph: 80 },
       kf: [[0, CURL_BOT, 'Lòng bàn tay úp vào nhau như cầm búa'], [0.12, CURL_BOT, 'Thở ra · cuốn tạ lên không vung khuỷu'], [0.46, CURL_TOP, 'Siết tay trước và cẳng tay 1 giây'], [0.6, CURL_TOP, 'Hít vào · hạ chậm có kiểm soát']] },
-    tricep_pushdown: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'cable', view: { th: 58, ph: 80 },
+    tricep_pushdown: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'cable_pushdown', view: { th: 58, ph: 80 },
       kf: [[0, PUSH_TOP, 'Khuỷu tay ép cố định sát hai bên sườn'], [0.12, PUSH_TOP, 'Thở ra · duỗi thẳng cẳng tay ấn cáp xuống'], [0.46, PUSH_BOT, 'Siết căng cơ tay sau 1 giây ở đáy'], [0.6, PUSH_BOT, 'Hít vào · thả lên chậm tới góc 90°']] },
-    leg_press: { dur: 3.4, ground: 'none', view: { th: 68, ph: 78 },
+    leg_press: { dur: 3.4, ground: 'none', prop: 'leg_press', view: { th: 68, ph: 78 },
       kf: [[0, LEG_TOP, 'Lưng và mông dán chặt đệm, gối giữ hơi mềm'], [0.14, LEG_TOP, 'Hít vào · hạ bàn đạp chậm 3 giây'], [0.48, LEG_BOT, 'Gối gập ~90°, mông KHÔNG nhấc khỏi ghế'], [0.6, LEG_BOT, 'Thở ra · đạp đều cả bàn chân, không khóa cứng gối']] },
 
     /* 15 bài phổ biến cho người mới */
-    wall_pushup: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, view: { th: 64, ph: 80 },
+    wall_pushup: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], flat: { lf: F, rf: F }, prop: 'wall_front', view: { th: 64, ph: 80 },
       kf: [[0, { rx: 14, lSx: -88, rSx: -88, lSz: 10, rSz: -10, lE: -6, rE: -6 }, 'Đứng nghiêng nhẹ, hai tay ngang ngực'], [0.14, { rx: 14, lSx: -88, rSx: -88, lSz: 10, rSz: -10, lE: -6, rE: -6 }, 'Hít vào · gập khuỷu 45° đưa ngực sát tường'], [0.48, { rx: 28, lSx: -48, rSx: -48, lSz: 32, rSz: -32, lE: -96, rE: -96 }, 'Ngực tiến gần tường, giữ thẳng thân'], [0.6, { rx: 28, lSx: -48, rSx: -48, lSz: 32, rSz: -32, lE: -96, rE: -96 }, 'Thở ra · đẩy mạnh trở lại tư thế thẳng tay']] },
-    incline_pushup: { dur: 3.0, ground: 'frame', sup: ['lToe', 'rToe'], prop: 'mat', view: { th: 68, ph: 78 },
+    incline_pushup: { dur: 3.0, ground: 'frame', sup: ['lToe', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], prop: 'incline_bench', view: { th: 68, ph: 78 },
       kf: [[0, { rx: 46, lSx: -62, rSx: -62, lSz: 10, rSz: -10, lE: -4, rE: -4 }, 'Chống tay lên bàn/ghế chắc chắn, thân thẳng nghiêng'], [0.12, { rx: 46, lSx: -62, rSx: -62, lSz: 10, rSz: -10, lE: -4, rE: -4 }, 'Hít vào · hạ ngực về phía mép ghế'], [0.48, { rx: 58, lSx: -18, rSx: -18, lSz: 36, rSz: -36, lE: -94, rE: -94 }, 'Khuỷu chếch 45°, giữ bụng và mông siết chặt'], [0.6, { rx: 58, lSx: -18, rSx: -18, lSz: 36, rSz: -36, lE: -94, rE: -94 }, 'Thở ra · đẩy thẳng tay về vị trí đầu']] },
     knee_pushup: { dur: 3.0, ground: 'frame', sup: ['lKnee', 'rKnee'], prop: 'mat', view: { th: 68, ph: 76 },
       kf: [[0, { rx: 58, lSx: -58, rSx: -58, lSz: 10, rSz: -10, lE: -4, rE: -4, lK: 86, rK: 86 }, 'Quỳ gối trên thảm, vai – hông – gối thẳng hàng'], [0.12, { rx: 58, lSx: -58, rSx: -58, lSz: 10, rSz: -10, lE: -4, rE: -4, lK: 86, rK: 86 }, 'Hít vào · hạ ngực chậm xuống gần thảm'], [0.48, { rx: 72, lSx: -14, rSx: -14, lSz: 34, rSz: -34, lE: -94, rE: -94, lK: 76, rK: 76 }, 'Khuỷu khép 45°, không chổng mông'], [0.6, { rx: 72, lSx: -14, rSx: -14, lSz: 34, rSz: -34, lE: -94, rE: -94, lK: 76, rK: 76 }, 'Thở ra · đẩy mạnh thẳng tay lên']] },
-    wall_sit: { dur: 4.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, view: { th: 58, ph: 80 },
+    wall_sit: { dur: 4.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'wall_back', view: { th: 58, ph: 80 },
       kf: [[0, { py: -0.38, lHx: -88, rHx: -88, lK: 90, rK: 90, lHz: 5, rHz: -5, lSz: 10, rSz: -10 }, 'Tựa phẳng lưng vào tường, đùi song song sàn (gối 90°)'], [0.5, { py: -0.38, lHx: -88, rHx: -88, lK: 90, rK: 90, lHz: 5, rHz: -5, lSz: 12, rSz: -12 }, 'Thở đều, không chống tay lên đùi']] },
     reverse_lunge: { dur: 3.4, ground: 'frame', sup: ['lHeel', 'lToe', 'rToe'], flat: { lf: F }, view: { th: 64, ph: 80 },
       kf: [[0, { lHz: 4, rHz: -4 }, 'Đứng thẳng, hai chân rộng bằng hông'], [0.14, { lHz: 4, rHz: -4 }, 'Hít vào · bước lùi một chân ra sau và hạ thẳng người'], [0.48, { py: -0.32, lHx: -74, lK: 84, rHx: 32, rK: 84, lSz: 12, rSz: -12 }, 'Cẳng chân trước gần vuông góc sàn, giữ thân thẳng'], [0.62, { py: -0.32, lHx: -74, lK: 84, rHx: 32, rK: 84, lSz: 12, rSz: -12 }, 'Thở ra · đạp bàn chân trước thu về đứng thẳng']] },
@@ -740,23 +959,23 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, {}, 'Đứng thẳng khép chân, thả lỏng vai'], [0.25, { lHz: 22, rHz: -4, lSz: 160, rSz: -160, lE: -8, rE: -8 }, 'Bước chân sang ngang, vung tay qua đầu không nhảy'], [0.5, {}, 'Thu chân về giữa, hạ hai tay'], [0.75, { lHz: 4, rHz: -22, lSz: 160, rSz: -160, lE: -8, rE: -8 }, 'Đổi bên bước chân trái nhịp nhàng']] },
     goblet_squat: { dur: 3.4, ground: 'init', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], pins: ['ll', 'rl'], flat: { lf: F, rf: F }, prop: 'dumbbells', view: { th: 44, ph: 80 },
       kf: [[0, { ...SQ, lSx: -36, rSx: -36, lSz: -10, rSz: 10, lE: -108, rE: -108 }, 'Ôm tạ sát trước ngực, giữ lưng thẳng đứng'], [0.14, { ...SQ, lSx: -36, rSx: -36, lSz: -10, rSz: 10, lE: -108, rE: -108 }, 'Hít sâu · ngồi thẳng xuống giữa hai đùi'], [0.48, { ...SQB, lSx: -48, rSx: -48, lSz: -10, rSz: 10, lE: -110, rE: -110, sp: 16 }, 'Đùi song song sàn, khuỷu chạm nhẹ đùi trong'], [0.6, { ...SQB, lSx: -48, rSx: -48, lSz: -10, rSz: 10, lE: -110, rE: -110, sp: 16 }, 'Thở ra · đạp đều cả bàn chân đứng lên']] },
-    db_bench_press: { dur: 3.2, ground: 'none', prop: 'bench_db', view: { th: 56, ph: 72 },
+    db_bench_press: { dur: 3.2, ground: 'none', prop: 'bench_db_flat', view: { th: 56, ph: 72 },
       kf: [[0, BENCH_TOP, 'Nằm ghế phẳng, ép bả vai xuống đệm'], [0.14, BENCH_TOP, 'Hít vào · hạ tạ đơn chậm với khuỷu chếch 45°'], [0.48, BENCH_BOT, 'Tạ ngang tầm ngực, căng cơ ngực'], [0.6, BENCH_BOT, 'Thở ra · đẩy thẳng lên không đập tạ vào nhau']] },
-    chest_press_machine: { dur: 3.0, ground: 'none', view: { th: 56, ph: 80 },
+    chest_press_machine: { dur: 3.0, ground: 'none', prop: 'chest_press', view: { th: 56, ph: 80 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -28, rSx: -28, lSz: 42, rSz: -42, lE: -98, rE: -98 }, 'Áp sát lưng và vai vào đệm máy, tay ngang giữa ngực'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -28, rSx: -28, lSz: 42, rSz: -42, lE: -98, rE: -98 }, 'Thở ra · đẩy thẳng tay cầm về trước'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -88, rSx: -88, lSz: 14, rSz: -14, lE: -10, rE: -10 }, 'Không khóa giật khuỷu, giữ bả vai dán đệm'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -88, rSx: -88, lSz: 14, rSz: -14, lE: -10, rE: -10 }, 'Hít vào · thu về chậm 2–3 giây']] },
     db_row: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'dumbbells', view: { th: 66, ph: 78 },
       kf: [[0, { ...ROW_BOT, rSx: -58, rE: -6 }, 'Giữ lưng phẳng song song sàn, thả vai giãn xô'], [0.14, { ...ROW_BOT, rSx: -58, rE: -6 }, 'Thở ra · kéo khuỷu tay sát sườn hướng về hông'], [0.48, { ...ROW_BOT, rSx: 24, rSz: -18, rE: -96 }, 'Siết lưng xô 1 giây ở đỉnh, không xoay vai'], [0.62, { ...ROW_BOT, rSx: 24, rSz: -18, rE: -96 }, 'Hít vào · hạ tạ chậm có kiểm soát']] },
-    seated_cable_row: { dur: 3.0, ground: 'none', prop: 'cable', view: { th: 60, ph: 80 },
+    seated_cable_row: { dur: 3.0, ground: 'none', prop: 'seated_row', view: { th: 60, ph: 80 },
       kf: [[0, { py: -0.32, lHx: -82, rHx: -82, lK: 28, rK: 28, lSx: -86, rSx: -86, lSz: 8, rSz: -8, lE: -10, rE: -10 }, 'Ngồi thẳng lưng, gối chùng nhẹ, duỗi tay về trước'], [0.14, { py: -0.32, lHx: -82, rHx: -82, lK: 28, rK: 28, lSx: -86, rSx: -86, lSz: 8, rSz: -8, lE: -10, rE: -10 }, 'Thở ra · kéo tay cầm về phía rốn'], [0.48, { py: -0.32, lHx: -82, rHx: -82, lK: 28, rK: 28, lSx: 22, rSx: 22, lSz: 16, rSz: -16, lE: -96, rE: -96 }, 'Ép chặt hai bả vai 1 giây, giữ thân đứng yên'], [0.62, { py: -0.32, lHx: -82, rHx: -82, lK: 28, rK: 28, lSx: 22, rSx: 22, lSz: 16, rSz: -16, lE: -96, rE: -96 }, 'Hít vào · thả cáp về chậm']] },
-    leg_curl: { dur: 3.0, ground: 'none', view: { th: 74, ph: 80 },
+    leg_curl: { dur: 3.0, ground: 'none', prop: 'leg_curl', view: { th: 74, ph: 80 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 14, rK: 14, lSz: 12, rSz: -12 }, 'Khóa chắc đệm đùi, mông dán sát ghế'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 14, rK: 14, lSz: 12, rSz: -12 }, 'Thở ra · siết đùi sau gập cẳng chân về sau'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 112, rK: 112, lSz: 12, rSz: -12 }, 'Giữ 1 giây ở điểm co chặt nhất'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 112, rK: 112, lSz: 12, rSz: -12 }, 'Hít vào · duỗi chân ra chậm trong 3 giây']] },
 
     /* 8 bài Gym chuẩn bổ sung */
-    decline_press: { dur: 3.2, ground: 'none', prop: 'bench_barbell', view: { th: 58, ph: 72 },
+    decline_press: { dur: 3.2, ground: 'none', prop: 'bench_decline', view: { th: 58, ph: 72 },
       kf: [[0, { ...BENCH_TOP, rx: -104 }, 'Nằm ghế dốc xuống 15°–30°, ép bả vai xuống đệm'], [0.14, { ...BENCH_TOP, rx: -104 }, 'Hít vào · hạ tạ chậm về vùng ngực dưới'], [0.48, { ...BENCH_BOT, rx: -104 }, 'Khuỷu khép 45°, chạm nhẹ phần chân ngực'], [0.6, { ...BENCH_BOT, rx: -104 }, 'Thở ra · đẩy thẳng lên siết ngực dưới']] },
-    cable_crossover: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'cable', view: { th: 24, ph: 80 },
+    cable_crossover: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'cable_crossover', view: { th: 24, ph: 80 },
       kf: [[0, { rx: 14, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -28, rSx: -28, lSz: 76, rSz: -76, lE: -24, rE: -24 }, 'Thân hơi nghiêng 15°, mở rộng tay ngang ngực'], [0.14, { rx: 14, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -28, rSx: -28, lSz: 76, rSz: -76, lE: -24, rE: -24 }, 'Thở ra · ép hai tay vòng cung về trước bụng'], [0.48, { rx: 16, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -58, rSx: -58, lSz: -8, rSz: 8, lE: -28, rE: -28 }, 'Siết chặt hai bên ngực 1 giây ở điểm hội tụ'], [0.62, { rx: 16, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -58, rSx: -58, lSz: -8, rSz: 8, lE: -28, rE: -28 }, 'Hít vào · mở tay chậm có kiểm soát']] },
-    pec_deck: { dur: 3.0, ground: 'none', view: { th: 24, ph: 78 },
+    pec_deck: { dur: 3.0, ground: 'none', prop: 'pec_deck', view: { th: 24, ph: 78 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Tựa phẳng lưng vào đệm, tay cầm ngang giữa ngực'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Thở ra · ép hai cánh tay khép trước ngực'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Siết ngực 1 giây, không nhún vai lên tai'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Hít vào · mở chậm về vị trí căng ngực']] },
     barbell_curl: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'barbell_hand', view: { th: 44, ph: 80 },
       kf: [[0, CURL_BOT, 'Nắm ngửa thanh tạ rộng bằng vai, khuỷu sát sườn'], [0.14, CURL_BOT, 'Thở ra · cuốn thanh tạ lên, thân đứng yên'], [0.48, CURL_TOP, 'Siết cứng bắp tay trước 1 giây ở đỉnh'], [0.62, CURL_TOP, 'Hít vào · hạ tạ chậm 3 giây']] },
@@ -764,9 +983,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, { lHz: 5, rHz: -5, lSx: -172, rSx: -172, lSz: -6, rSz: 6, lE: -10, rE: -10 }, 'Đưa tạ thẳng lên qua đầu, cánh tay sát gần tai'], [0.14, { lHz: 5, rHz: -5, lSx: -172, rSx: -172, lSz: -6, rSz: 6, lE: -10, rE: -10 }, 'Hít vào · giữ yên bắp tay, hạ tạ ra sau đầu'], [0.48, { lHz: 5, rHz: -5, lSx: -172, rSx: -172, lSz: -4, rSz: 4, lE: -124, rE: -124 }, 'Căng sâu cơ tay sau, không bè khuỷu quá rộng'], [0.62, { lHz: 5, rHz: -5, lSx: -172, rSx: -172, lSz: -4, rSz: 4, lE: -124, rE: -124 }, 'Thở ra · duỗi thẳng tay đẩy tạ lên đỉnh']] },
     close_grip_bench: { dur: 3.2, ground: 'none', prop: 'bench_barbell', view: { th: 52, ph: 72 },
       kf: [[0, { ...BENCH_TOP, lSz: 8, rSz: -8 }, 'Nắm thanh tạ rộng đúng bằng vai, bả vai áp đệm'], [0.14, { ...BENCH_TOP, lSz: 8, rSz: -8 }, 'Hít vào · hạ tạ chậm, khuỷu ép gần sườn'], [0.48, { ...BENCH_BOT, lSz: 14, rSz: -14 }, 'Chạm nhẹ ngực dưới, cổ tay thẳng trục'], [0.6, { ...BENCH_BOT, lSz: 14, rSz: -14 }, 'Thở ra · siết mạnh tay sau đẩy thẳng lên']] },
-    leg_extension: { dur: 3.0, ground: 'none', view: { th: 68, ph: 80 },
+    leg_extension: { dur: 3.0, ground: 'none', prop: 'leg_ext', view: { th: 68, ph: 80 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 94, rK: 94, lSz: 12, rSz: -12 }, 'Lưng áp đệm, hõm gối sát mép ghế'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 94, rK: 94, lSz: 12, rSz: -12 }, 'Thở ra · siết đùi trước đá thẳng chân lên'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 6, rK: 6, lSz: 12, rSz: -12 }, 'Giữ siết đùi trước 1 giây trên đỉnh'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 6, rK: 6, lSz: 12, rSz: -12 }, 'Hít vào · hạ chậm 3 giây có kiểm soát']] },
-    calf_press: { dur: 2.6, ground: 'none', view: { th: 70, ph: 78 },
+    calf_press: { dur: 2.6, ground: 'none', prop: 'leg_press', view: { th: 70, ph: 78 },
       kf: [[0, { py: -0.28, rx: -45, lHx: -45, rHx: -45, lK: 10, rK: 10, lA: -18, rA: -18, lSz: 16, rSz: -16 }, 'Đặt ức mũi chân lên mép bàn đạp, gối hơi mềm'], [0.14, { py: -0.28, rx: -45, lHx: -45, rHx: -45, lK: 10, rK: 10, lA: -18, rA: -18, lSz: 16, rSz: -16 }, 'Thở ra · đạp mạnh mũi chân đẩy bàn đạp ra xa'], [0.46, { py: -0.28, rx: -45, lHx: -45, rHx: -45, lK: 10, rK: 10, lA: 34, rA: 34, lSz: 16, rSz: -16 }, 'Giữ siết bắp chân 1–2 giây ở điểm căng nhất'], [0.62, { py: -0.28, rx: -45, lHx: -45, rHx: -45, lK: 10, rK: 10, lA: 34, rA: 34, lSz: 16, rSz: -16 }, 'Hít vào · hạ gót chậm giãn sâu bắp chân']] }
   };
 
@@ -834,25 +1053,65 @@ window.createMannequin3D = function({ MUS, EXM }) {
 
   function syncDynamicProps(A) {
     if (!A || !A.prop) return;
-    if (A.prop === 'barbell_hand' || A.prop === 'bench_barbell') {
+    const pr = A.prop;
+    if (pr === 'barbell_hand' || pr === 'bench_barbell' || pr === 'bench_decline') {
       mk.lWrP.getWorldPosition(tv);
       mk.rWrP.getWorldPosition(tv2);
-      barbell.position.set((tv.x + tv2.x) / 2, (tv.y + tv2.y) / 2 - 0.03, (tv.z + tv2.z) / 2 + (A.prop === 'bench_barbell' ? 0.02 : 0.04));
-    } else if (A.prop === 'barbell_neck') {
+      barbell.position.set((tv.x + tv2.x) / 2, (tv.y + tv2.y) / 2 - 0.03, (tv.z + tv2.z) / 2 + (pr === 'barbell_hand' ? 0.04 : 0.02));
+    } else if (pr === 'barbell_rack' || pr === 'barbell_neck') {
       mk.scap.getWorldPosition(tv);
       barbell.position.set(tv.x, tv.y + 0.08, tv.z - 0.085);
-    } else if (A.prop === 'bench_hip') {
+    } else if (pr === 'bench_hip') {
       mk.pelvis.getWorldPosition(tv);
       barbell.position.set(tv.x, tv.y + 0.09, tv.z + 0.03);
-    } else if (A.prop === 'cable') {
+    } else if (pr === 'lat_pulldown' || pr === 'cable_pushdown' || pr === 'seated_row' || pr === 'cable') {
       mk.lWrP.getWorldPosition(tv);
       mk.rWrP.getWorldPosition(tv2);
-      const cx = (tv.x + tv2.x) / 2, cy = (tv.y + tv2.y) / 2, cz = (tv.z + tv2.z) / 2;
-      cBar.position.set(cx, cy, cz);
-      const topY = 2.15;
-      const len = Math.max(0.05, topY - cy);
-      cLine.scale.set(0.005, len, 0.005);
-      cLine.position.set(cx, cy + len / 2, cz);
+      const lx = (tv.x + tv2.x) / 2 - cableTower.position.x;
+      const ly = (tv.y + tv2.y) / 2 - cableTower.position.y;
+      const lz = (tv.z + tv2.z) / 2 - cableTower.position.z;
+      cBar.position.set(lx, ly, lz);
+      if (pr === 'seated_row') {
+        syncCableSeg(cLine, 0, 0.48, 0.56, lx, ly, lz);
+      } else {
+        syncCableSeg(cLine, 0, 2.02, 0.08, lx, ly, lz);
+      }
+    } else if (pr === 'cable_crossover') {
+      mk.lWrP.getWorldPosition(tv);
+      mk.rWrP.getWorldPosition(tv2);
+      const lx = tv.x - cableCrossover.position.x, ly = tv.y - cableCrossover.position.y, lz = tv.z - cableCrossover.position.z;
+      const rx = tv2.x - cableCrossover.position.x, ry = tv2.y - cableCrossover.position.y, rz = tv2.z - cableCrossover.position.z;
+      ccHandL.position.set(lx, ly, lz);
+      ccHandR.position.set(rx, ry, rz);
+      syncCableSeg(ccLineL, 0.92, 1.88, -0.18, lx, ly, lz);
+      syncCableSeg(ccLineR, -0.92, 1.88, -0.18, rx, ry, rz);
+    } else if (pr === 'leg_press') {
+      mk.lToe.getWorldPosition(tv);
+      mk.rToe.getWorldPosition(tv2);
+      const fy = (tv.y + tv2.y) / 2 - legPressMachine.position.y;
+      const fz = (tv.z + tv2.z) / 2 - legPressMachine.position.z;
+      lpSled.position.set(0, fy + 0.02, fz + 0.08);
+    } else if (pr === 'chest_press') {
+      mk.lWrP.getWorldPosition(tv);
+      mk.rWrP.getWorldPosition(tv2);
+      const ly = (tv.y + tv2.y) / 2 - seatedMachine.position.y;
+      const lz = (tv.z + tv2.z) / 2 - seatedMachine.position.z;
+      const ang = -Math.atan2(Math.max(0.06, lz + 0.34), Math.max(0.15, 1.72 - ly));
+      smChestL.rotation.x = ang;
+      smChestR.rotation.x = ang;
+    } else if (pr === 'pec_deck') {
+      mk.lWrP.getWorldPosition(tv);
+      mk.rWrP.getWorldPosition(tv2);
+      const lx = tv.x - seatedMachine.position.x, lz = tv.z - seatedMachine.position.z;
+      const rx = tv2.x - seatedMachine.position.x, rz = tv2.z - seatedMachine.position.z;
+      smPecL.rotation.y = Math.atan2(lx - 0.42, Math.max(0.12, lz + 0.18));
+      smPecR.rotation.y = Math.atan2(rx + 0.42, Math.max(0.12, rz + 0.18));
+    } else if (pr === 'leg_ext' || pr === 'leg_curl') {
+      mk.lAnkP.getWorldPosition(tv);
+      mk.rAnkP.getWorldPosition(tv2);
+      const ly = (tv.y + tv2.y) / 2 - seatedMachine.position.y;
+      const lz = (tv.z + tv2.z) / 2 - seatedMachine.position.z;
+      smLegPivot.rotation.x = -Math.atan2(lz - 0.30, -(ly - 0.50));
     }
   }
 
@@ -939,8 +1198,11 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const cam = { th: 50, ph: 80, r: 4, gth: 50, gph: 80, gr: 4, zf: 1, tx: 0, ty: 0.9, tz: 0, gtx: 0, gty: 0.9, gtz: 0 };
   function frameCam(snap) {
     const b = A._b, w = stage.clientWidth || 1, h = stage.clientHeight || 1, asp = w / h;
-    const half = Math.max(b.dy * 0.52, Math.max(b.dx, b.dz) * 0.55 / asp) * 1.24;
-    cam.gr = clamp(half / Math.tan(15.0 * R) + 0.45, 2.2, 8.2);
+    const pr = A.prop || 'none';
+    const big = ['cable_crossover', 'leg_press', 'lat_pulldown', 'seated_row', 'barbell_rack', 'chest_press', 'pec_deck', 'leg_ext', 'leg_curl', 'pullupbar'].includes(pr);
+    const pad = big ? 1.44 : 1.24;
+    const half = Math.max(b.dy * 0.52, Math.max(b.dx, b.dz) * 0.55 / asp) * pad;
+    cam.gr = clamp(half / Math.tan(15.0 * R) + (big ? 0.65 : 0.45), 2.2, 8.8);
     cam.gtx = b.cx; cam.gty = b.cy; cam.gtz = b.cz;
     if (snap) { cam.r = cam.gr * cam.zf; cam.tx = b.cx; cam.ty = b.cy; cam.tz = b.cz; }
   }
@@ -1026,18 +1288,37 @@ window.createMannequin3D = function({ MUS, EXM }) {
   function placeChair(mode) {
     if (mode === 'chair_back') {
       chair.position.set(0, 0, -0.58);
-      seat.scale.set(0.46, 0.04, 0.42); seat.position.set(0, 0.44, 0);
-      cl.forEach((o, i) => { o.scale.set(0.035, 0.42, 0.035); o.position.set((i % 2 ? -1 : 1) * 0.2, 0.21, i < 2 ? 0.18 : -0.18); });
-      cb.scale.set(0.46, 0.22, 0.03); cb.position.set(0, 0.72, -0.2);
-      cbp.forEach((o, i) => { o.scale.set(0.03, 0.46, 0.03); o.position.set((i ? -1 : 1) * 0.2, 0.62, -0.2); });
+      seat.scale.set(0.50, 0.055, 0.44); seat.position.set(0, 0.44, 0);
+      seatTrim.scale.set(0.506, 0.01, 0.446); seatTrim.position.set(0, 0.418, 0);
+      cl.forEach((o, i) => { o.scale.set(0.042, 0.42, 0.042); o.position.set((i % 2 ? -1 : 1) * 0.21, 0.21, i < 2 ? 0.18 : -0.18); });
+      cFeet.forEach((o, i) => { o.scale.set(0.056, 0.025, 0.056); o.position.set((i % 2 ? -1 : 1) * 0.21, 0.012, i < 2 ? 0.18 : -0.18); });
+      cb.visible = true; cbp.forEach(o => { o.visible = true; });
+      cb.scale.set(0.48, 0.24, 0.04); cb.position.set(0, 0.74, -0.20);
+      cbp.forEach((o, i) => { o.scale.set(0.036, 0.46, 0.036); o.position.set((i ? -1 : 1) * 0.20, 0.62, -0.20); });
       return;
     }
-    const a = A._pins.la, b = A._pins.ra, top = (a.y + b.y) / 2 - 0.03, front = Math.max(a.z, b.z) + 0.05, w = Math.abs(a.x - b.x) + 0.14;
+    if (mode === 'incline_bench') {
+      const a = A._pins.la, b = A._pins.ra;
+      const top = Math.max(0.28, (a.y + b.y) / 2 - 0.045);
+      const edgeZ = (a.z + b.z) / 2 - 0.06;
+      const w = Math.max(0.68, Math.abs(a.x - b.x) + 0.26);
+      chair.position.set((a.x + b.x) / 2, 0, edgeZ);
+      seat.scale.set(w, 0.06, 0.46); seat.position.set(0, top - 0.03, 0.23);
+      seatTrim.scale.set(w + 0.008, 0.012, 0.468); seatTrim.position.set(0, top - 0.055, 0.23);
+      cl.forEach((o, i) => { o.scale.set(0.048, top - 0.06, 0.048); o.position.set((i % 2 ? -1 : 1) * (w / 2 - 0.05), (top - 0.06) / 2, i < 2 ? 0.05 : 0.41); });
+      cFeet.forEach((o, i) => { o.scale.set(0.062, 0.026, 0.062); o.position.set((i % 2 ? -1 : 1) * (w / 2 - 0.05), 0.013, i < 2 ? 0.05 : 0.41); });
+      cb.visible = false; cbp.forEach(o => { o.visible = false; });
+      return;
+    }
+    const a = A._pins.la, b = A._pins.ra, top = (a.y + b.y) / 2 - 0.035, front = Math.max(a.z, b.z) + 0.05, w = Math.abs(a.x - b.x) + 0.18;
     chair.position.set((a.x + b.x) / 2, 0, front);
-    seat.scale.set(w, 0.04, 0.42); seat.position.set(0, top - 0.02, -0.21);
-    cl.forEach((o, i) => { o.scale.set(0.035, top - 0.04, 0.035); o.position.set((i % 2 ? -1 : 1) * (w / 2 - 0.03), (top - 0.04) / 2, i < 2 ? -0.03 : -0.39); });
-    cb.scale.set(w, 0.22, 0.03); cb.position.set(0, top + 0.33, -0.405);
-    cbp.forEach((o, i) => { o.scale.set(0.03, 0.46, 0.03); o.position.set((i ? -1 : 1) * (w / 2 - 0.03), top + 0.21, -0.405); });
+    seat.scale.set(w, 0.055, 0.44); seat.position.set(0, top - 0.025, -0.22);
+    seatTrim.scale.set(w + 0.006, 0.01, 0.446); seatTrim.position.set(0, top - 0.05, -0.22);
+    cl.forEach((o, i) => { o.scale.set(0.042, top - 0.05, 0.042); o.position.set((i % 2 ? -1 : 1) * (w / 2 - 0.04), (top - 0.05) / 2, i < 2 ? -0.04 : -0.40); });
+    cFeet.forEach((o, i) => { o.scale.set(0.056, 0.024, 0.056); o.position.set((i % 2 ? -1 : 1) * (w / 2 - 0.04), 0.012, i < 2 ? -0.04 : -0.40); });
+    cb.visible = true; cbp.forEach(o => { o.visible = true; });
+    cb.scale.set(w, 0.24, 0.04); cb.position.set(0, top + 0.33, -0.41);
+    cbp.forEach((o, i) => { o.scale.set(0.036, 0.46, 0.036); o.position.set((i ? -1 : 1) * (w / 2 - 0.04), top + 0.21, -0.41); });
   }
 
   let clock = 0, loops = 0, playing = true, spd = 1, vis = true, suspended = false, last = 0, tt = 0, lastCue = null;
@@ -1169,25 +1450,69 @@ window.createMannequin3D = function({ MUS, EXM }) {
     buildLabels();
     const b = A._b;
     const pr = A.prop || 'none';
-    matM.visible = pr === 'mat';
-    matM.position.set(b.cx, 0.005, b.cz);
-    chair.visible = pr === 'chair' || pr === 'chair_back';
+    matM.visible = pr === 'mat' || pr === 'incline_bench';
+    matM.position.set(b.cx, 0, b.cz);
+
+    studioWall.visible = pr === 'wall_front' || pr === 'wall_back';
+    if (studioWall.visible) {
+      pose(A, A._kf[0].p, false);
+      if (pr === 'wall_front') {
+        mk.lWrP.getWorldPosition(tv);
+        studioWall.position.set(b.cx, 0, tv.z + 0.075);
+      } else {
+        mk.scap.getWorldPosition(tv);
+        studioWall.position.set(b.cx, 0, tv.z - 0.13);
+      }
+    }
+
+    chair.visible = pr === 'chair' || pr === 'chair_back' || pr === 'incline_bench';
     if (chair.visible) placeChair(pr);
-    const hasBarbell = pr === 'barbell_neck' || pr === 'barbell_hand' || pr === 'bench_barbell' || pr === 'bench_hip';
+
+    const hasBarbell = pr === 'barbell_rack' || pr === 'barbell_neck' || pr === 'barbell_hand' || pr === 'bench_barbell' || pr === 'bench_decline' || pr === 'bench_hip';
     barbell.visible = hasBarbell;
-    const hasDb = pr === 'dumbbells' || pr === 'bench_db';
+    hipPad.visible = pr === 'bench_hip';
+    squatRack.visible = pr === 'barbell_rack';
+    if (squatRack.visible) squatRack.position.set(b.cx, 0, b.cz);
+
+    const hasDb = pr === 'dumbbells' || pr === 'bench_db_flat' || pr === 'bench_db_incline' || pr === 'bench_db';
     dbMeshes.forEach(m => { m.visible = hasDb; });
+
     pullupBar.visible = pr === 'pullupbar';
     if (pullupBar.visible) pullupBar.position.set(b.cx, 0, b.cz);
+
     dipBars.visible = pr === 'dipbars';
     if (dipBars.visible) dipBars.position.set(b.cx, 0, b.cz);
-    gymBench.visible = pr === 'bench_barbell' || pr === 'bench_db' || pr === 'bench_hip';
+
+    gymBench.visible = pr === 'bench_barbell' || pr === 'bench_decline' || pr === 'bench_db_flat' || pr === 'bench_db_incline' || pr === 'bench_db' || pr === 'bench_hip';
     if (gymBench.visible) {
-      gymBench.position.set(b.cx, 0, pr === 'bench_hip' ? b.cz - 0.55 : b.cz + 0.15);
-      bPad.rotation.x = pr === 'bench_db' ? -0.46 : 0;
+      gymBench.position.set(b.cx, 0, pr === 'bench_hip' ? b.cz - 0.56 : b.cz + 0.12);
+      bBackPivot.rotation.x = pr === 'bench_db_incline' ? 0.52 : pr === 'bench_decline' ? -0.26 : 0;
+      bDeclineLock.visible = pr === 'bench_decline';
+      bRackGrp.visible = pr === 'bench_barbell' || pr === 'bench_decline';
     }
-    cableTower.visible = pr === 'cable';
-    if (cableTower.visible) cableTower.position.set(b.cx, 0, b.cz);
+
+    cableTower.visible = pr === 'lat_pulldown' || pr === 'cable_pushdown' || pr === 'seated_row' || pr === 'cable';
+    if (cableTower.visible) {
+      cableTower.position.set(b.cx, 0, b.cz);
+      latSeatGrp.visible = pr === 'lat_pulldown';
+      rowSeatGrp.visible = pr === 'seated_row';
+      cBar.scale.set(0.016, pr === 'seated_row' ? 0.28 : pr === 'cable_pushdown' ? 0.44 : 0.84, 0.016);
+    }
+
+    cableCrossover.visible = pr === 'cable_crossover';
+    if (cableCrossover.visible) cableCrossover.position.set(b.cx, 0, b.cz);
+
+    legPressMachine.visible = pr === 'leg_press';
+    if (legPressMachine.visible) legPressMachine.position.set(b.cx, 0, b.cz);
+
+    seatedMachine.visible = pr === 'chest_press' || pr === 'pec_deck' || pr === 'leg_ext' || pr === 'leg_curl';
+    if (seatedMachine.visible) {
+      seatedMachine.position.set(b.cx, 0, b.cz);
+      smChestGrp.visible = pr === 'chest_press';
+      smPecGrp.visible = pr === 'pec_deck';
+      smLegGrp.visible = pr === 'leg_ext' || pr === 'leg_curl';
+      smLapPad.visible = pr === 'leg_curl';
+    }
 
     floorGrp.position.set(b.cx, 0, b.cz);
     key.position.set(b.cx + 2.4, 4.6, b.cz + 3.4);

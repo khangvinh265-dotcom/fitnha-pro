@@ -816,6 +816,33 @@
   $('#simRange').addEventListener('input', e => { stopSim(); renderSim(+e.target.value); });
 
   renderAll(); renderEnergy(); deal(); renderNutri(); renderSim(0, false);
+
+  /* Phím tắt tiện dụng trên máy tính (PC): / tìm bài, Space dừng/chạy 3D, Esc đóng khung */
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+    if (e.key === '/' && !typing) {
+      e.preventDefault();
+      if (location.hash !== '#luyen-tap') go('#luyen-tap', false);
+      const s = $('#exSearch');
+      if (s) { s.focus(); s.select(); }
+    } else if (e.key === ' ' && !typing) {
+      const p3 = $('#panel3d');
+      if (p3 && !p3.hidden) {
+        e.preventDefault();
+        const pb = $('#play');
+        if (pb) pb.click();
+      }
+    } else if (e.key === 'Escape') {
+      const cw = $('#kkpChatWin');
+      if (cw && !cw.hidden) { cw.hidden = true; return; }
+      const p3 = $('#panel3d');
+      if (p3 && !p3.hidden) { const b = $('#close3dBtn'); if (b) b.click(); }
+      const pc = $('#panelCam');
+      if (pc && !pc.hidden) { const b = $('#closeCamBtn'); if (b) b.click(); }
+    }
+  });
+
   try { history.scrollRestoration = 'manual'; } catch (e) {}
   go(location.hash || '#luyen-tap', false);
   window.addEventListener('load', () => go(location.hash || '#luyen-tap', false));

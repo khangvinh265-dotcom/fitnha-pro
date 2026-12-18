@@ -1,4 +1,4 @@
-# KKP Fitness
+# DK Fitness
 
 Ứng dụng web luyện tập **Calisthenics & Gym** toàn diện, chạy 100% trên trình duyệt:
 
@@ -19,4 +19,3 @@ Sau đó mở `http://localhost:8765/#luyen-tap` trên trình duyệt.
 ## Nhóm thực hiện
 - Phạm Trần Quốc Khánh
 - Trương Ngọc Vĩnh Khang
-- Trần Đức Hồng Phúc

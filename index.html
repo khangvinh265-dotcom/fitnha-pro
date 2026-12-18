@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 /* FitNhà Pro — Giao diện chuẩn hóa form tập Calisthenics & Gym */
 :root {
@@ -1140,6 +1141,50 @@ footer h2, footer .bn { color: #F1F2EE; }
   .form-sheet { max-width: none; }
   #panel3d .stage { height: clamp(460px, 60vh, 620px); }
 }
+
+/* ===== Chế độ chọn thiết bị (PC / Điện thoại) & Đăng nhập Google ===== */
+:root[data-device=mobile] #bai-tap { display: block !important; max-width: 560px !important; margin-inline: auto; }
+:root[data-device=mobile] .lt-head { position: static !important; height: auto !important; border-right: 0 !important; border-bottom: 1px solid var(--line) !important; background: var(--bg) !important; padding: 18px 16px !important; }
+:root[data-device=mobile] .lt-top p.eyebrow, :root[data-device=mobile] .lt-top p:not(.eyebrow) { display: block !important; }
+:root[data-device=mobile] .lt-head .cards { display: flex !important; overflow-x: auto !important; overflow-y: hidden !important; flex-direction: row !important; gap: 8px !important; padding: 10px 0 12px !important; }
+:root[data-device=mobile] .lt-head .card { flex: none !important; width: 168px !important; }
+:root[data-device=mobile] .lt-body { padding: 16px 16px 56px !important; }
+:root[data-device=mobile] .wrap { max-width: 560px !important; }
+:root[data-device=mobile] .hh, :root[data-device=mobile] .mods, :root[data-device=mobile] .he, :root[data-device=mobile] .tm-grid, :root[data-device=mobile] .pr-grid, :root[data-device=mobile] .sim-grid, :root[data-device=mobile] .nu-grid, :root[data-device=mobile] .check-grid, :root[data-device=mobile] .ai-grid { grid-template-columns: minmax(0, 1fr) !important; }
+:root[data-device=mobile] .kbd-hint { display: none !important; }
+:root[data-device=mobile] button { min-height: 48px; }
+
+#deviceSwitchBtn { min-height: 38px; padding: 0 11px; font-size: 12.5px; border-radius: 6px; white-space: nowrap; }
+#ggAuthBtn { min-height: 38px; padding: 0 12px; font-size: 13px; border-radius: 6px; display: inline-flex; align-items: center; gap: 7px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; }
+#ggAuthBtn:hover { border-color: var(--co); }
+#ggAuthBtn img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.gg-av-init { width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: var(--gold-hi); font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+
+.gate-modal { position: fixed; inset: 0; z-index: 320; display: grid; place-items: center; background: rgba(7, 15, 13, .80); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 18px; }
+.gate-modal[hidden] { display: none; }
+.gate-card { width: min(560px, 100%); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: clamp(22px, 3.2vw, 34px); box-shadow: 0 30px 70px rgba(0, 0, 0, .48); display: grid; gap: 16px; animation: lvIn .28s ease both; position: relative; }
+.gate-hd { display: flex; align-items: center; gap: 14px; }
+.gate-hd img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 1.5px solid var(--gold); background: #0a0c10; flex: none; }
+.gate-hd h2 { font: 600 clamp(24px, 3vw, 30px)/1.18 var(--serif); margin: 0; }
+.gate-hd p { margin: 4px 0 0; font-size: 13.5px; color: var(--mut); }
+.gate-close { position: absolute; top: 14px; right: 14px; width: 36px; min-height: 36px; padding: 0; border-radius: 6px; font-size: 18px; }
+.dev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dev-opt { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 22px 16px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); min-height: 158px; align-content: center; transition: border-color .15s, background .15s, transform .15s; }
+.dev-opt:hover { border-color: var(--gold); background: var(--bg); transform: translateY(-2px); }
+.dev-opt svg { width: 42px; height: 42px; stroke: var(--co); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dev-opt b { font: 600 18px/1.2 var(--serif); color: var(--ink); }
+.dev-opt small { font-size: 12.5px; color: var(--mut); line-height: 1.45; }
+.dev-opt.rec { border-color: var(--co); box-shadow: inset 0 0 0 1px var(--co); }
+.gg-box { display: grid; gap: 12px; }
+.gg-form { display: grid; gap: 8px; }
+.gg-form input { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 0 12px; font-size: 14px; }
+.gg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.gg-sep { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--mut); }
+.gg-sep::before, .gg-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.gg-profile-bar { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.gg-profile-bar b { display: block; font-size: 14.5px; }
+.gg-profile-bar small { display: block; font-size: 12.5px; color: var(--mut); }
+@media (max-width: 520px) { .dev-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -1156,6 +1201,11 @@ footer h2, footer .bn { color: #F1F2EE; }
       <a href="#thanh-tich">Bấm giờ &amp; điểm</a>
     </div>
     <div class="nv-act">
+      <button id="deviceSwitchBtn" type="button" title="Đổi giao diện Máy tính / Điện thoại">💻 PC</button>
+      <button id="ggAuthBtn" type="button" title="Liên kết đăng nhập Google">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg>
+        <span id="ggAuthLabel">Đăng nhập Google</span>
+      </button>
       <a class="pts-chip" href="#ho-so" aria-label="Điểm tích lũy của bạn"><span id="navRing"></span><b id="navPts">0</b><small>điểm</small></a>
       <button id="themeBtn" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng Tối">☾</button>
       <button id="today">Tập <span class="lg">buổi </span>hôm nay</button>
@@ -1694,6 +1744,13 @@ footer h2, footer .bn { color: #F1F2EE; }
         <h3 class="pr-h3">Lịch sử tích điểm</h3>
         <ol class="plog" id="prLog"></ol>
         <div class="pr-act"><button type="button" id="prSeason">Bắt đầu mùa mới</button><span id="prSeasonHint">Đưa điểm về 0 để chinh phục lại sáu múi.</span></div>
+        <div class="gg-profile-bar" id="ggProfileBar">
+          <div>
+            <b id="ggProfTitle">Chưa liên kết tài khoản Google</b>
+            <small id="ggProfSub">Đăng nhập Google để gắn hồ sơ Gmail với tiến trình tập luyện của bạn.</small>
+          </div>
+          <button type="button" class="pri" id="ggProfBtn">Liên kết Google</button>
+        </div>
       </div>
     </div>
     <div class="wrap stages" id="prStages"></div>
@@ -1798,11 +1855,79 @@ footer h2, footer .bn { color: #F1F2EE; }
 </div>
 <div id="toast" role="status" hidden></div>
 
+<!-- Hộp thoại chọn thiết bị khi vào web -->
+<div class="gate-modal" id="deviceGate" hidden role="dialog" aria-modal="true" aria-labelledby="devGateTitle">
+  <div class="gate-card">
+    <div class="gate-hd">
+      <img src="logo-dk.jpg" alt="DK Fitness" onerror="this.style.display='none'">
+      <div>
+        <h2 id="devGateTitle">Bạn đang dùng máy tính hay điện thoại?</h2>
+        <p>Chọn thiết bị để DK Fitness tối ưu bố cục gọn đẹp nhất (đổi lại được bất cứ lúc nào).</p>
+      </div>
+    </div>
+    <div class="dev-grid">
+      <button type="button" class="dev-opt rec" id="pickDesktopBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <b>Máy tính (PC / Laptop)</b>
+        <small>Bố cục 2 cột rộng rãi, cuộn chuột nhanh &amp; phím tắt tiện lợi.</small>
+      </button>
+      <button type="button" class="dev-opt" id="pickMobileBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        <b>Điện thoại (Mobile)</b>
+        <small>Giao diện 1 cột gọn gàng, nút bấm lớn thao tác 1 tay.</small>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp thoại liên kết đăng nhập Google -->
+<div class="gate-modal" id="ggModal" hidden role="dialog" aria-modal="true" aria-labelledby="ggModalTitle">
+  <div class="gate-card">
+    <button type="button" class="gate-close" id="ggCloseBtn" aria-label="Đóng">×</button>
+    <div class="gate-hd">
+      <img src="logo-dk.jpg" alt="DK Fitness" onerror="this.style.display='none'">
+      <div>
+        <h2 id="ggModalTitle">Liên kết đăng nhập Google</h2>
+        <p id="ggModalSub">Đăng nhập bằng tài khoản Google để đồng bộ hồ sơ tập luyện DK Fitness.</p>
+      </div>
+    </div>
+    <div class="gg-box" id="ggLoggedInBox" hidden>
+      <div class="gg-profile-bar" style="margin-top:0">
+        <div>
+          <b id="ggCurName">—</b>
+          <small id="ggCurEmail">—</small>
+        </div>
+        <button type="button" id="ggSignOutBtn">Đăng xuất</button>
+      </div>
+    </div>
+    <div class="gg-box" id="ggSignInBox">
+      <div id="ggOAuthWrap" hidden>
+        <div id="ggBtnSlot"></div>
+      </div>
+      <form class="gg-form" id="ggQuickForm">
+        <input id="ggEmailIn" type="email" required placeholder="Nhập địa chỉ Gmail của bạn (vd: tenban@gmail.com)">
+        <input id="ggNameIn" type="text" placeholder="Tên hiển thị (không bắt buộc)">
+        <div class="gg-row">
+          <button type="submit" class="pri" style="flex:1">Liên kết Gmail ngay</button>
+        </div>
+      </form>
+      <div class="gg-sep">Hoặc kích hoạt nút Google OAuth chính thức</div>
+      <div class="gg-form">
+        <input id="ggClientIdIn" type="text" placeholder="Dán Google OAuth Client ID (…apps.googleusercontent.com)">
+        <div class="gg-row">
+          <button type="button" id="ggSaveClientBtn">Lưu Client ID &amp; hiện nút Google</button>
+          <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--co)">Lấy Client ID miễn phí ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="data.js?v=20261218"></script>
-<script src="mannequin3d-pro.js?v=20261218"></script>
-<script src="ai-coach.js?v=20261218"></script>
-<script src="app.js?v=20261218"></script>
-<script src="chatbot.js?v=20261218"></script>
+<script src="data.js?v=20261218b"></script>
+<script src="mannequin3d-pro.js?v=20261218b"></script>
+<script src="ai-coach.js?v=20261218b"></script>
+<script src="app.js?v=20261218b"></script>
+<script src="chatbot.js?v=20261218b"></script>
 </body>
 </html>

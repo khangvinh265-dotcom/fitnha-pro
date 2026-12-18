@@ -817,6 +817,129 @@
 
   renderAll(); renderEnergy(); deal(); renderNutri(); renderSim(0, false);
 
+  /* ===== Chọn thiết bị (Máy tính / Điện thoại) khi vào web ===== */
+  const DEV_KEY = 'dk_device_mode';
+  const devGate = $('#deviceGate'), devBtn = $('#deviceSwitchBtn');
+  function applyDevice(mode, save = true) {
+    const m = mode === 'mobile' ? 'mobile' : 'desktop';
+    document.documentElement.dataset.device = m;
+    if (save) try { localStorage.setItem(DEV_KEY, m); } catch (e) {}
+    if (devBtn) devBtn.textContent = m === 'mobile' ? '📱 Điện thoại' : '💻 Máy tính';
+    if (devGate) devGate.hidden = true;
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+  }
+  const savedDev = (() => { try { return localStorage.getItem(DEV_KEY); } catch (e) { return null; } })();
+  if (savedDev === 'desktop' || savedDev === 'mobile') {
+    applyDevice(savedDev, false);
+  } else if (devGate) {
+    const isLikelyMobile = window.innerWidth < 768;
+    const dOpt = $('#pickDesktopBtn'), mOpt = $('#pickMobileBtn');
+    if (dOpt && mOpt) {
+      dOpt.classList.toggle('rec', !isLikelyMobile);
+      mOpt.classList.toggle('rec', isLikelyMobile);
+    }
+    devGate.hidden = false;
+  }
+  if ($('#pickDesktopBtn')) $('#pickDesktopBtn').onclick = () => { applyDevice('desktop', true); toast('Đã bật giao diện Máy tính (PC).'); };
+  if ($('#pickMobileBtn')) $('#pickMobileBtn').onclick = () => { applyDevice('mobile', true); toast('Đã bật giao diện Điện thoại.'); };
+  if (devBtn) devBtn.onclick = () => { if (devGate) devGate.hidden = false; };
+
+  /* ===== Liên kết đăng nhập Google (Google OAuth + Gmail nhanh) ===== */
+  const GG_USER_KEY = 'dk_google_user', GG_CID_KEY = 'dk_google_client_id';
+  const ggModal = $('#ggModal'), ggAuthBtn = $('#ggAuthBtn'), ggProfBtn = $('#ggProfBtn');
+  function loadGgUser() { try { return JSON.parse(localStorage.getItem(GG_USER_KEY) || 'null'); } catch (e) { return null; } }
+  function saveGgUser(u) { try { if (u) localStorage.setItem(GG_USER_KEY, JSON.stringify(u)); else localStorage.removeItem(GG_USER_KEY); } catch (e) {} }
+  function decodeJwt(tok) {
+    try {
+      const b = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const json = decodeURIComponent(atob(b).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+      return JSON.parse(json);
+    } catch (e) { return null; }
+  }
+  function renderGgUI() {
+    const u = loadGgUser();
+    if (ggAuthBtn) {
+      if (u) {
+        const init = esc((u.name || u.email || 'U').trim().charAt(0).toUpperCase());
+        const pic = (u.picture && /^https:\/\//i.test(u.picture)) ? esc(u.picture) : '';
+        ggAuthBtn.innerHTML = (pic ? `<img src="${pic}" alt="">` : `<span class="gg-av-init">${init}</span>`) +
+          `<span id="ggAuthLabel">${esc((u.name || u.email.split('@')[0]).slice(0, 16))}</span>`;
+      } else {
+        ggAuthBtn.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg><span id="ggAuthLabel">Đăng nhập Google</span>`;
+      }
+    }
+    if ($('#ggProfTitle')) $('#ggProfTitle').textContent = u ? `Đã liên kết Google: ${u.name || u.email}` : 'Chưa liên kết tài khoản Google';
+    if ($('#ggProfSub')) $('#ggProfSub').textContent = u ? u.email : 'Đăng nhập Google để gắn hồ sơ Gmail với tiến trình tập luyện của bạn.';
+    if (ggProfBtn) ggProfBtn.textContent = u ? 'Quản lý tài khoản' : 'Liên kết Google';
+    if ($('#ggLoggedInBox')) $('#ggLoggedInBox').hidden = !u;
+    if ($('#ggSignInBox')) $('#ggSignInBox').hidden = !!u;
+    if (u) {
+      if ($('#ggCurName')) $('#ggCurName').textContent = u.name || u.email;
+      if ($('#ggCurEmail')) $('#ggCurEmail').textContent = u.email;
+    }
+  }
+  function initGoogleOAuth(cid) {
+    const wrap = $('#ggOAuthWrap'), slot = $('#ggBtnSlot');
+    if (!wrap || !slot) return;
+    if (!cid || !window.google || !google.accounts || !google.accounts.id) { wrap.hidden = true; return; }
+    try {
+      google.accounts.id.initialize({
+        client_id: cid,
+        callback: res => {
+          const p = decodeJwt(res.credential);
+          if (!p) return;
+          saveGgUser({ name: p.name || p.email, email: p.email, picture: p.picture || '', oauth: true });
+          renderGgUI();
+          if (ggModal) ggModal.hidden = true;
+          toast(`Xin chào ${p.name || p.email}!`);
+        }
+      });
+      slot.innerHTML = '';
+      google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', width: 320, text: 'signin_with', locale: 'vi' });
+      wrap.hidden = false;
+    } catch (e) { wrap.hidden = true; }
+  }
+  function openGgModal() {
+    if (!ggModal) return;
+    renderGgUI();
+    const cid = (() => { try { return localStorage.getItem(GG_CID_KEY) || ''; } catch (e) { return ''; } })();
+    if ($('#ggClientIdIn')) $('#ggClientIdIn').value = cid;
+    if (cid) initGoogleOAuth(cid);
+    ggModal.hidden = false;
+  }
+  if (ggAuthBtn) ggAuthBtn.onclick = openGgModal;
+  if (ggProfBtn) ggProfBtn.onclick = openGgModal;
+  if ($('#ggCloseBtn')) $('#ggCloseBtn').onclick = () => { if (ggModal) ggModal.hidden = true; };
+  if (ggModal) ggModal.addEventListener('click', e => { if (e.target === ggModal) ggModal.hidden = true; });
+  if ($('#ggQuickForm')) {
+    $('#ggQuickForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = ($('#ggEmailIn').value || '').trim();
+      const name = ($('#ggNameIn').value || '').trim() || email.split('@')[0];
+      if (!email || !email.includes('@')) return;
+      saveGgUser({ name, email, picture: '', oauth: false });
+      renderGgUI();
+      ggModal.hidden = true;
+      toast(`Đã liên kết Gmail: ${email}`);
+    });
+  }
+  if ($('#ggSaveClientBtn')) {
+    $('#ggSaveClientBtn').onclick = () => {
+      const cid = ($('#ggClientIdIn').value || '').trim();
+      try { if (cid) localStorage.setItem(GG_CID_KEY, cid); else localStorage.removeItem(GG_CID_KEY); } catch (e) {}
+      initGoogleOAuth(cid);
+      toast(cid ? 'Đã lưu Google Client ID!' : 'Đã xóa Google Client ID.');
+    };
+  }
+  if ($('#ggSignOutBtn')) {
+    $('#ggSignOutBtn').onclick = () => {
+      saveGgUser(null);
+      renderGgUI();
+      toast('Đã đăng xuất tài khoản Google.');
+    };
+  }
+  renderGgUI();
+
   /* Phím tắt tiện dụng trên máy tính (PC): / tìm bài, Space dừng/chạy 3D, Esc đóng khung */
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName || '').toLowerCase();
@@ -834,6 +957,7 @@
         if (pb) pb.click();
       }
     } else if (e.key === 'Escape') {
+      if (ggModal && !ggModal.hidden) { ggModal.hidden = true; return; }
       const cw = $('#kkpChatWin');
       if (cw && !cw.hidden) { cw.hidden = true; return; }
       const p3 = $('#panel3d');

@@ -29,7 +29,7 @@
     B:['hip','pull','push','squat','core','calf'],
     U:['push','pull','upperChest','upperBack','shoulderPress','arms'],
     P:['flatChest','upperChest','chestFly','shoulderPress','lateral','triceps','overheadTriceps','lowerChest'],
-    Q:['verticalPull','closeGripPull','tbarRow','horizontalPull','rearShoulder','inclineCurl','upperBack','biceps'],
+    Q:['verticalPull','closeGripPull','tbarRow','horizontalPull','rearShoulder','inclineCurl','lowerTrap','upperBack','biceps'],
     G:['squat','hip','glute','leg','calf','core'],
     L:['squat','hip','calf','core','leg'],
   };
@@ -41,7 +41,7 @@
     upperChest:[],chestFly:[],lowerChest:[],
     shoulderPress:['pike_pushup','scapular_pushup'],lateral:[],
     triceps:['diamond_pushup','knee_pushup'],overheadTriceps:[],
-    verticalPull:[],closeGripPull:[],tbarRow:[],inclineCurl:[],glute:['single_leg_bridge','bridge'],horizontalPull:['prone_t_raise','prone_y_raise'],
+    verticalPull:[],lowerTrap:[],closeGripPull:[],tbarRow:[],inclineCurl:[],glute:['single_leg_bridge','bridge'],horizontalPull:['prone_t_raise','prone_y_raise'],
     rearShoulder:['prone_y_raise','prone_t_raise'],biceps:[],
     arms:[],core:['dead_bug','knee_plank','plank','birddog'],
     calf:['calf','single_leg_calf_raise']
@@ -53,10 +53,10 @@
     shoulder:['lateral_raise','ohp'],arms:['hammer_curl','tricep_pushdown','bicep_curl'],
     flatChest:['chest_press_machine','db_bench_press','bench_press'],
     upperChest:['incline_chest_press_machine','incline_db_press'],
-    chestFly:['pec_deck'],lowerChest:['cable_crossover'],
+    chestFly:['pec_deck'],lowerChest:['cable_crossover','decline_chest_press_machine','decline_press'],
     shoulderPress:['shoulder_press_machine','ohp'],lateral:['lateral_raise'],
     triceps:['tricep_pushdown'],overheadTriceps:['cable_overhead_triceps','overhead_tricep_ext'],
-    verticalPull:['lat_pulldown','iliac_lat_pulldown'],closeGripPull:['close_grip_lat_pulldown'],tbarRow:['t_bar_row','chest_supported_tbar_row'],inclineCurl:['incline_bicep_curl','bicep_curl','hammer_curl'],glute:['hip_thrust','bridge','rdl'],horizontalPull:['seated_cable_row','db_row','t_bar_row'],
+    verticalPull:['lat_pulldown','iliac_lat_pulldown'],closeGripPull:['close_grip_lat_pulldown'],lowerTrap:['incline_db_y_raise','prone_y_raise'],tbarRow:['t_bar_row','chest_supported_tbar_row'],inclineCurl:['incline_bicep_curl','bicep_curl','hammer_curl'],glute:['hip_thrust','bridge','rdl'],horizontalPull:['seated_cable_row','db_row','t_bar_row'],
     rearShoulder:['rear_delt_fly','reverse_pec_deck'],biceps:['hammer_curl','bicep_curl','incline_bicep_curl'],
     core:['dead_bug','plank','birddog'],calf:['calf_press','calf']
   };
@@ -81,7 +81,7 @@
       if(!ids.length)return [];
       // Keep one dumbbell exercise in both proposed plans, with bodyweight swaps still available.
       if(!useGym && p.gear==='db' && slot==='squat' && type!=='B')return ids;
-      if(type==='Q' && useGym && ['verticalPull','closeGripPull','tbarRow','horizontalPull','rearShoulder','inclineCurl'].includes(slot)) return p.variant&&ids.length>1?[...ids.slice(1),ids[0]]:ids;
+      if(type==='Q' && useGym && ['verticalPull','closeGripPull','tbarRow','horizontalPull','rearShoulder','inclineCurl','lowerTrap'].includes(slot)) return p.variant&&ids.length>1?[...ids.slice(1),ids[0]]:ids;
       if(type==='G' && useGym && ['squat','hip','glute','leg','calf','core'].includes(slot))return p.variant&&ids.length>1?[...ids.slice(1),ids[0]]:ids;
       if(type==='P' && useGym && ['flatChest','upperChest','chestFly','shoulderPress','lateral','triceps','overheadTriceps','lowerChest'].includes(slot)){
         return p.variant&&ids.length>1?[...ids.slice(1),ids[0]]:ids;
@@ -95,6 +95,7 @@
       const used=new Set(), items=[];
       for(const slot of slots[type]){
         if(type==='Q' && p.inGym && ['upperBack','biceps'].includes(slot))continue;
+        if(slot==='lowerTrap' && p.mins<45)continue;
         if(slot==='lowerChest' && (p.mins<75||p.lvl===0||p.goal!=='mus'))continue;
         const ids=pool(p,slot,type).filter(id=>!used.has(id));
         if(!ids.length) continue;
@@ -151,7 +152,7 @@
           {id:'cat_cow',kind:'time',sets:1,v:60,rest},
           {id:'stand',name:'Đi bộ thư thả',note:'Đi bộ ở nhịp vẫn nói chuyện được. Có thể nghỉ sớm.',kind:'time',sets:1,v:walk,rest});
       } else {
-        const count=type==='P'?8:type==='Q'||type==='G'?6:p.lvl===0?5:6;
+        const count=type==='P'?8:type==='Q'?7:type==='G'?6:p.lvl===0?5:6;
         const selection=selected(p,type,j).slice(0,count);
         const optional=selection.find(e=>e.slot==='lowerChest');
         for(const entry of selection.filter(e=>e!==optional)){

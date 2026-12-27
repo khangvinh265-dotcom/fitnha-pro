@@ -1,4 +1,4 @@
-# DK Fitness Studio 12.2
+# DK Fitness Studio 12.3
 
 Mở `index.html` để xem trang Hôm nay. Chọn một ngày trong tuần, mở buổi tập hoặc bấm Tạo lịch. Khi chọn Tại nhà, bạn có thể chọn thêm đôi tạ đơn. Ảnh trong thư viện được kết xuất từ 86 mô hình bài tập của DK Fitness.
 
@@ -87,3 +87,6 @@ Sau đó mở `http://localhost:8765/` trên trình duyệt (mặc định vào 
 - Trong buổi tập, nhập rep hoặc giây thực tế và tổng kg tạ ngoài, bấm Lưu hiệp & tiếp. Camera AI điền số đếm khi hỗ trợ; số rep mô phỏng 3D chỉ là mục tiêu, không tự ghi vào lịch sử. Nếu tự tập, ghi hiệp trực tiếp ở mục Thành tích.
 - Tuần tính từ thứ Hai đến Chủ nhật. Hiện số ngày tập đã ghi, hiệp, rep, giây, tổng kg × rep của những hiệp có kg; xem từng bài, sửa/xóa hiệp. Không suy đoán khối lượng calisthenics từ cân nặng cơ thể.
 - Nhật ký lưu trên trình duyệt, không đồng bộ máy khác. Xuất nhật ký JSON trước khi chuyển phiên bản/máy, rồi nhập vào bản mới; bản nhập chỉ thêm hiệp chưa có, không ghi đè.
+
+## Studio 12.3
+- Incline Dumbbell Y Raise: ưu tiên cơ thang dưới, có hướng dẫn chữ (chưa có mô hình riêng); buổi Pull Gym từ 45 phút trở lên thêm bài này nếu còn thời gian. Prone Y Raise không tạ vẫn có mô hình 3D. Tổng 94 bài. Incline Dumbbell Y Raise và Decline Chest Press Machine có hướng dẫn chữ; máy đẩy ngực dưới là tùy chọn đổi từ Cable Fly trong buổi dài.

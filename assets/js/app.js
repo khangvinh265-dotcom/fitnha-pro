@@ -222,7 +222,9 @@
     S.ex = id; save(); renderCards(); renderInfo();
     if (E.ok && !PL.on && is3dOpen) { E.setEx(id); setViewBtns('def'); }
     if (isCamOpen && !PL.on) AI.setEx(id);
-    if (scroll) setTimeout(()=>{if(!is3dOpen&&!isCamOpen && document.body.dataset.view==='luyen-tap')$('#exDetail').scrollIntoView({behavior:'smooth'});},100);
+    if (scroll) setTimeout(()=>{
+      if(document.body.dataset.view==='luyen-tap')$(is3dOpen?'#stageHome':isCamOpen?'#panelCam':'#exDetail').scrollIntoView({behavior:'smooth',block:is3dOpen?'center':'start'});
+    },150);
     const c = $(`#cards [data-id="${id}"]`);
     if (c) { const box = $('#cards'); box.scrollTo({ left: c.offsetLeft - box.offsetLeft - 8, behavior: 'smooth' }); }
   }
@@ -422,7 +424,7 @@
       }).join('');
       return `<div class="dr${td?' today':''}${ok?' done':''}">${dh}<div class="db"><h3>${s.title}${s.location?' · '+s.location:''}</h3><p class="dm">Khoảng ${s.mins} phút · Mức gắng sức ${s.rpe}/10 · ~${nf(s.kcal)} kcal</p><div class="ib"><i style="width:${s.rpe*10}%"></i></div><p class="dm">${head}</p><div class="xs">${cards}</div></div><div class="ac"><button class="go" data-go="${d}">Bắt đầu</button>
       ${viewW!==3?'<button class="ok" data-easy="'+d+'" aria-pressed="'+light+'">'+(light?'Về buổi thường':'Giảm tải buổi này')+'</button>':''}
-      ${viewW===cw?'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>':''}</div></div>`;
+      ${viewW===cw&&d<=dow?(S.done[WKEY+':'+d]?.fromWorkouts?'<a class="ok" href="#dkTrainingLog">Đã tập · Nhật ký ↗</a>':'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>'):''}</div></div>`;
     }).join('');
     $('#undo').disabled = !UNDO.length; document.dispatchEvent(new Event('dk-plan'));
   }
@@ -448,8 +450,8 @@
   $('#rows').addEventListener('click', e => {
     const easy=e.target.closest('[data-easy]');
     if(easy){const k=viewW+'.'+easy.dataset.easy; if(pendingLight.has(k)) pendingLight.delete(k);else pendingLight.add(k);renderPlan();return;}
-    const go = e.target.closest('[data-go]'); if (go) { plOpen(+go.dataset.go); return; }
-    const ok = e.target.closest('[data-ok]'); if (ok) { const k = WKEY + ':' + ok.dataset.ok; if (S.done[k]) delete S.done[k]; else S.done[k] = completed(sessFor(+ok.dataset.ok)); save(); renderPlan(); return; }
+    const go = e.target.closest('[data-go]'); if (go) { startWorkout(+go.dataset.go); return; }
+    const ok = e.target.closest('[data-ok]'); if (ok && +ok.dataset.ok<=dow && viewW===pw()) { const k = WKEY + ':' + ok.dataset.ok; if (S.done[k]) delete S.done[k]; else S.done[k] = {...completed(sessFor(+ok.dataset.ok)),date:ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+Number(ok.dataset.ok)))}; save(); renderPlan(); return; }
     const sw = e.target.closest('[data-k]'); if (sw) { swap(sw.dataset.k); return; }
     const xn = e.target.closest('.xn'); if (xn) window.fitnha.openExercise(xn.dataset.id);
   });
@@ -491,7 +493,7 @@
     const ok = await AI.openPlayerCam(plSurf());
     if (request !== cameraRequest || !PL.on || PL.fin || !camPref) return;
     PL.camOpening = false; PL.camReady = ok;
-    if (!ok) { camPref = false; PL.cam = false; updateCamBtn(); toast('Không mở được camera — hiệp này sẽ đếm theo nhịp 3D.'); }
+    if (!ok) { camPref = false; PL.cam = false; updateCamBtn(); toast('Không mở được camera. Nhập kết quả thực tế để ghi hiệp.'); }
     setupStepCam(PL.st[PL.i]); renderCam(PL.st[PL.i]);
   }
   function camMsg() { const cs = AI.state(); return cs.gate === 'active' ? (cs.feedback || 'Đang theo dõi chuyển động') : (cs.gateMsg || 'Đứng vào khung hình để bắt đầu đếm.'); }
@@ -499,7 +501,7 @@
     const box = $('#plCam'), gate = $('#plGate'); box.hidden = !PL.cam; if (!PL.cam) return;
     let cls = 'idle', n = '', txt;
     if (PL.camOpening) txt = 'Đang mở camera và tải mô hình AI…';
-    else if (!PL.camReady) txt = 'Camera chưa sẵn sàng — đếm theo nhịp 3D.';
+    else if (!PL.camReady) txt = 'Camera chưa sẵn sàng. Nhập kết quả thực tế để ghi hiệp.';
     else if (!st || st.ph === 'rest') txt = 'Nghỉ — camera tạm nghỉ, sẽ bật lại ở hiệp tiếp theo.';
     else if (EXM[st.id]?.guideOnly) txt = 'Bài hướng dẫn chữ: tự đếm số lần.';
     else if (st.name) txt = 'Theo dõi thời gian trên đồng hồ.';
@@ -507,11 +509,16 @@
     else { const cs = AI.state(); cls = cs.gate === 'active' ? 'ok' : 'warn'; if (cs.gate === 'countdown') { n = String(cs.gateN); txt = 'Giữ nguyên tư thế, bắt đầu sau…'; } else txt = cs.feedback || cs.gateMsg || 'Đứng vào khung hình…'; }
     gate.className = 'pl-gate ' + cls; $('#plGateN').textContent = n; $('#plGateTxt').textContent = txt;
   }
-  function plOpen(d) {
-    const s = sessFor(d); if (!s) { toast('Hôm nay là ngày nghỉ trong lịch của bạn.'); return; }
+  function startWorkout(d){
+    if(isCamOpen)setCamOpen(false);
+    if(is3dOpen)set3dOpen(false);
+    const date=ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+d+7*(viewW-pw())));
+    window.DKSession.start(sessFor(d),date);
+  }
+  function plOpen(s) {
     if (AI.isRunning()) AI.stop(false);
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.resume) AC.resume(); } catch (e) { AC = null; }
-    Object.assign(PL, { logSession: window.DK_TRAIN_LOG.newId(), on: true, st: s.steps, sess: s, day: d, i: 0, el: 0, kc: 0, pz: false, fin: false, last: performance.now(), ret: document.activeElement });
+    Object.assign(PL, { logSession: s.uid, on: true, st: s.steps, sess: s, day: dow, i: 0, el: 0, kc: 0, pz: false, fin: false, last: performance.now(), ret: document.activeElement });
     $('#pl').hidden = false; $('#ps').hidden = false; $('#plDn').hidden = true; document.body.style.overflow = 'hidden';
     $('#plSnd').setAttribute('aria-pressed', S.snd);
     if (E.ok) { E.suspend(false); E.mount($('#plSt')); E.labels($('#lab').getAttribute('aria-pressed') === 'true'); }
@@ -519,7 +526,7 @@
   }
   function go(i) {
     PL.i = i; const st = PL.st[i]; if (!st) { finish(); return; }
-    PL.cnt = 0; PL.left = st.secs || 0; setupStepCam(st); window.DK_TRAIN_LOG.begin(st,PL.logSession+':'+i);
+    PL.cnt = 0; PL.left = st.secs || 0; setupStepCam(st); window.DK_TRAIN_LOG.begin(st,st.logId || PL.logSession+':'+i,PL.sess.date);
     const nextId=st.ph==='rest'?(PL.st[i+1]?.id||'stand'):st.id; const textOnly=!!EXM[nextId]?.guideOnly; $('#plSt').style.visibility=textOnly?'hidden':'';
     if (E.ok) { const id=textOnly?'stand':nextId; if (E.cur() !== id || st.ph === 'work') E.setEx(id); E.speed(st.ph === 'rest' ? 0.6 : 1); E.play(!PL.pz); }
     if (st.ph !== 'rest') beep(880, 0.15); ui();
@@ -535,7 +542,7 @@
     } else {
       const e = EXM[st.id]; $('#plPh').textContent = st.ph === 'cool' ? 'Thả lỏng' : st.ph === 'warm' ? 'Khởi động' : st.round ? `Bài chính · vòng ${st.round}/${st.of}` : 'Bài chính';
       $('#plT').textContent = nameOf(st); $('#plAiBtn').hidden = !e || !!e.guideOnly;
-      if (st.reps) { $('#plSet').textContent = `Hiệp ${st.set}/${st.of} · ${st.reps} lần${st.side ? ' · Bên ' + st.side + '/2' : e?.side ? ' mỗi bên' : ''}`; $('#plBig').textContent = e?.guideOnly ? `${st.reps} lần` : PL.camDrive ? `${PL.cnt}/${st.loops}` : `${st.reps} rep mục tiêu`; $('#plSub').textContent = e ? `Tempo ${e.tempo} · ${e.breath}` : 'Tập chậm chuẩn form.'; if(e?.guideOnly)$('#plSub').textContent='Tự đếm: '+e.steps.join(' ')+' Bấm Xong hiệp khi hoàn tất.'; $('#plNext').textContent = 'Tiếp (không ghi)'; }
+      if (st.reps) { $('#plSet').textContent = `Hiệp ${st.set}/${st.of} · ${st.reps} lần${st.side ? ' · Bên ' + st.side + '/2' : e?.side ? ' mỗi bên' : ''}`; $('#plBig').textContent = e?.guideOnly ? `${st.reps} lần` : PL.camDrive ? `${PL.cnt}/${st.loops}` : `${st.reps} rep mục tiêu`; $('#plSub').textContent = e ? `Tempo ${e.tempo} · ${e.breath}` : 'Tập chậm chuẩn form.'; if(e?.guideOnly)$('#plSub').textContent='Tự đếm: '+e.steps.join(' ')+' Nhập kết quả thực tế rồi lưu hiệp.'; $('#plNext').textContent = 'Tiếp (không ghi)'; }
       else { $('#plSet').textContent = st.ph === 'warm' || st.ph === 'cool' ? `${st.secs} giây` : `Làm liên tục ${st.secs} giây${st.side ? ' · Bên ' + st.side + '/2' : ''}`; $('#plBig').textContent = mmss(PL.left); $('#plSub').textContent = st.note || (e ? e.breath : ''); $('#plNext').textContent = st.ph==='work'?'Tiếp (không ghi)':'Bỏ qua'; }
     }
     $('#plNx').textContent = nx ? `Sau đó: ${nameOf(nx)}` : 'Thở đều và nghỉ khi cần.';
@@ -547,13 +554,13 @@
     $('#ps').hidden = true; $('#plDn').hidden = false; if (E.ok) { E.setEx('stand'); E.speed(1); E.play(true); }
     const works = window.DK_TRAIN_LOG.sessionCount(PL.logSession);
     $('#plDk').innerHTML = `<div><b>${mmss(PL.el)}</b><span>thời gian</span></div><div><b>~${nf(Math.round(PL.kc))}</b><span>kcal ước tính</span></div><div><b>${works}</b><span>hiệp đã lưu</span></div>`;
-    $('#plCool').innerHTML = COOL.map(x => `<li>${x}</li>`).join(''); $('#plSave').focus();
+    $('#plCool').innerHTML = COOL.map(x => `<li>${x}</li>`).join(''); $('#plSave').textContent='Về bảng hiệp'; $('#plSave').focus();
   }
-  function plClose() {
+  function plClose(resume=true) {
     PL.on = false; PL.camDrive = false; PL.camReady = false; PL.camOpening = false; AI.closePlayerCam(); $('#plCam').hidden = true;
     $('#pl').hidden = true; document.body.style.overflow = '';
     if (E.ok) { E.mount($('#stageHome')); E.setEx(EXM[S.ex].guideOnly ? 'stand' : S.ex); E.speed(libSpd); E.play(libPlay); setViewBtns('def'); E.suspend(!is3dOpen); }
-    if (PL.ret && PL.ret.focus) PL.ret.focus();
+    if(resume) window.DKSession.resume();
   }
   setInterval(() => {
     const t = performance.now(), dt = (t - PL.last) / 1000; PL.last = t;
@@ -575,20 +582,18 @@
     if (st.secs) { const b = Math.ceil(PL.left); PL.left -= dt; const a = Math.ceil(PL.left); if (a !== b && a <= 3 && a > 0) beep(660, 0.1); if (PL.left <= 0) { PL.left=0; if(st.ph!=='work'){go(PL.i+1);return;} } }
     ui();
   }, 200);
-  E.onLoop = () => { if (!PL.on || PL.pz || PL.fin || PL.camDrive) return; const st = PL.st[PL.i]; if (st && st.reps && !EXM[st.id]?.guideOnly) { PL.cnt=Math.min(st.loops,PL.cnt+(['birddog','dead_bug'].includes(st.id)?2:1)); ui(); } };
+  // Only camera measurements feed PL.cnt, including when enabled halfway through a set.
   window.DK_TRAIN_LOG.onNext(()=>go(PL.i+1));
   $('#plNext').onclick = () => go(PL.i + 1);
   $('#plPrev').onclick = () => { let i = PL.i - 1; while (i > 0 && PL.st[i].ph === 'rest') i--; go(Math.max(0, i)); };
   $('#plPause').onclick = () => { PL.pz = !PL.pz; AI.setFrozen(PL.pz); E.ok && E.play(!PL.pz); ui(); };
   $('#plCamBtn').onclick = async () => { camPref = !camPref; PL.cam = camPref; updateCamBtn(); if (!PL.on) return; if (camPref) await openCam(); else { cameraRequest++; AI.closePlayerCam(); PL.camReady = false; PL.camDrive = false; PL.camOpening = false; AI.endSet(); renderCam(PL.st[PL.i]); } };
-  $('#plAiBtn').onclick = () => { const st = PL.st[PL.i]; if (!st || !EXM[st.id]) return; plClose(); pick(st.id, true); setCamOpen(true); };
+  $('#plAiBtn').onclick = () => { const st = PL.st[PL.i]; if (!st || !EXM[st.id]) return; plClose(false); window.fitnha.openCam(st.id); };
   $('#plX').onclick = plClose; $('#plClose').onclick = plClose;
-  $('#plSave').onclick = () => { const k=new Date(mon);
-    k.setDate(k.getDate()+7*(viewW-pw()));
-    S.done[ymd(k) + ':' + PL.day] = completed(PL.sess); save(); renderPlan(); plClose(); toast('Đã lưu buổi tập vào lịch!'); };
+  $('#plSave').onclick = () => plClose();
   $('#plSnd').onclick = () => { S.snd = !S.snd; save(); $('#plSnd').setAttribute('aria-pressed', S.snd); };
-  document.addEventListener('keydown', e => { if (!PL.on) return; if (e.key === 'Escape') plClose(); else if (e.key === 'ArrowRight' && !PL.fin) go(PL.i + 1); });
-  $('#today').onclick = () => { viewW=pw();renderPlan(); if (S.plan.days.includes(dow)) {plOpen(dow);} else { $('#lich').scrollIntoView({ behavior: 'smooth' }); toast('Hôm nay là ngày nghỉ trong lịch của bạn.'); } };
+  document.addEventListener('keydown', e => { if (!PL.on || (e.target.matches('input,select,textarea') && e.key!=='Escape')) return; if (e.key === 'Escape') { e.preventDefault(); plClose(); } else if (e.key === 'ArrowRight' && !PL.fin) go(PL.i + 1); });
+  $('#today').onclick = () => {viewW=pw();renderPlan();startWorkout(dow);};
 
   renderLibMode(); renderFilters(); renderInfo(); syncResults();
   if (E.ok) { E.setEx(EXM[S.ex].guideOnly ? 'stand' : S.ex, { snap: true }); E.suspend(true); }
@@ -600,7 +605,8 @@
       S.libMode='all'; S.search=''; $('#exSearch').value='';renderLibMode();setMuscleFilter(key);
     },
     weekInfo:()=>({dow,WKEY,week:pw(),get:d=>sessFor(d,pw())}),
-    startDay(d){viewW=pw();renderPlan();plOpen(d);},
+    startDay(d){viewW=pw();renderPlan();startWorkout(d);},
+    playWorkout:plOpen,refreshPlan:renderPlan,
     foods:[],save,
     closeSearch() { if (!$('#ltHead').classList.contains('search-open')) return false; setSearchOpen(false); return true; }
   });

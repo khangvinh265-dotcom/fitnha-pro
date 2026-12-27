@@ -1,0 +1,66 @@
+/* Studio 13 exercise picker. Native dialog stacks above the current session. */
+#dkPicker {
+  --dp-edge:clamp(14px,4vw,24px);
+  color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:23px;
+  width:min(590px,96vw);height:min(845px,91vh);height:min(845px,91dvh);
+  max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;
+  font:400 15px/1.45 var(--sans);box-shadow:0 26px 80px #0007
+}
+#dkPicker[open] {display:flex;flex-direction:column}
+#dkPicker::backdrop {background:#0009;backdrop-filter:blur(6px)}
+#dkPicker :where(button,input,select) {
+  margin:0;padding:0;border:0;border-radius:0;color:inherit;background:none;
+  box-shadow:none;text-transform:none;letter-spacing:normal;font:inherit
+}
+#dkPicker button,#dkPicker select {cursor:pointer;min-height:44px}
+#dkPicker button:disabled {opacity:.5;cursor:default}
+#dkPicker svg {flex:none;display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#dkPicker .dp-filters {display:grid;grid-template-columns:minmax(0,1fr);gap:11px;padding:16px var(--dp-edge) 8px;border-bottom:1px solid var(--line)}
+#dkPicker .dp-header,#dkPicker .dp-meta,#dkPicker .dp-find {display:flex;align-items:center;justify-content:space-between;gap:14px}
+#dkPicker h2 {font:500 clamp(25px,6vw,32px)/1.2 var(--serif);margin:0;color:var(--ink);letter-spacing:-.025em}
+#dkPicker .dp-origin {font-size:13px;color:var(--mut);margin-top:4px;overflow-wrap:anywhere}
+#dkPicker [data-dismiss] {display:grid;place-items:center;flex:none;background:var(--card);border-radius:50%;width:44px}
+#dkPicker .dp-find {gap:10px;justify-content:start;background:var(--card);border-radius:13px;padding:0 12px;border:1px solid var(--line)}
+#dkPicker .dp-find svg {width:19px;color:var(--mut)}
+#dkPicker .dp-find:focus-within {border-color:var(--rt)}
+#dkPickerSearch {width:100%;min-width:0;height:46px;outline:0;font-size:16px}
+#dkPickerSearch::placeholder {color:var(--mut);opacity:1;font-size:14px}
+#dkPicker .dp-scopes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;gap:2px;background:var(--card);border-radius:14px}
+#dkPicker .dp-scopes button {border-radius:11px;min-height:41px;font-size:14px;font-weight:600;color:var(--mut);white-space:nowrap}
+#dkPicker .dp-scopes [aria-pressed=true] {background:var(--red);color:#fff}
+#dkPicker .dp-meta {font-size:13px;color:var(--mut);min-height:37px}
+#dkPickerFocus {min-height:38px;max-width:65%;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-weight:600}
+#dkPickerList {flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:0 var(--dp-edge) max(14px,env(safe-area-inset-bottom,0px));min-height:0}
+#dkPicker [data-pick] {
+  width:100%;display:grid;grid-template-columns:90px minmax(0,1fr) 52px;align-items:center;
+  gap:16px;text-align:left;white-space:normal;padding:17px 0;border-bottom:1px solid var(--line);
+  color:var(--ink);outline-offset:-2px
+}
+#dkPicker .dp-media {display:grid;place-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--mut)}
+#dkPicker .dp-media img,#dkPicker .dp-guide {width:100%;aspect-ratio:1;object-fit:contain;display:block;background:var(--card);border-radius:14px}
+#dkPicker .dp-guide {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px;font:500 11px/1.25 var(--sans);text-align:center}
+#dkPicker .dp-copy {display:grid;gap:3px;overflow-wrap:anywhere;font-size:13px;line-height:1.42;color:var(--mut)}
+#dkPicker .dp-copy strong {color:var(--ink);font-size:16px;font-weight:650;line-height:1.34;margin-bottom:3px}
+#dkPicker .dp-copy b {color:var(--ink);font-weight:500;margin-right:.28em}
+#dkPicker .dp-choose {color:var(--rt);display:grid;justify-items:center;align-content:center;gap:4px;font-weight:650;font-size:12px}
+#dkPicker .dp-choose svg {background:color-mix(in srgb,var(--rt) 12%,var(--card));width:38px;height:38px;border-radius:50%;padding:8px}
+#dkPicker [data-everywhere] {width:100%;margin-top:12px;border-radius:12px;color:var(--rt);background:var(--card);font-size:14px;font-weight:600}
+#dkPicker .dp-note {margin:24px auto 10px;text-align:center;max-width:30em;color:var(--mut)}
+@media(hover:hover) {
+  #dkPicker [data-pick]:hover .dp-choose svg,#dkPicker [data-dismiss]:hover {background:var(--red);color:#fff}
+  #dkPicker .dp-scopes [aria-pressed=false]:hover {color:var(--ink)}
+}
+@media(max-width:580px) {
+  #dkPicker {width:100%;height:94vh;height:94dvh;bottom:0;top:auto;margin:0 auto;border-radius:22px 22px 0 0;border-width:1px 0 0}
+  #dkPicker [data-pick] {grid-template-columns:clamp(62px,18vw,84px) minmax(0,1fr) 44px;gap:11px;padding:15px 0}
+  #dkPicker .dp-copy {font-size:12.5px}
+  #dkPicker .dp-copy strong {font-size:15px}
+  #dkPicker .dp-filters {gap:9px;padding-top:12px}
+}
+@media(max-height:530px) {
+  #dkPicker {height:99vh;height:99dvh}
+  #dkPicker .dp-filters {gap:3px;padding-block:4px}
+  #dkPicker .dp-origin {display:none}
+  #dkPicker .dp-scopes button,#dkPickerFocus,#dkPickerSearch {min-height:36px;height:36px}
+  #dkPicker h2 {font-size:22px}
+}

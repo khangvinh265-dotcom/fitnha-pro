@@ -6,7 +6,7 @@
 <title>DK Fitness: tập đúng form, ăn đúng lượng, tích điểm mỗi buổi</title>
 <link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
 <link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
-<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 86 bài Calisthenics và Gym trên mô hình người 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
+<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 150 bài Calisthenics và Gym, 86 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
 <meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập 4 tuần.">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="stylesheet" href="assets/css/dk-noir.css?v=2">
@@ -19,6 +19,9 @@
  <link rel="stylesheet" href="assets/css/planner.css?v=10">
 <link rel="stylesheet" href="assets/css/studio.css?v=11">
 <link rel="stylesheet" href="assets/css/training-log.css?v=12.2">
+<link rel="stylesheet" href="assets/css/session.css?v=13">
+<link rel="stylesheet" href="assets/css/session-picker.css?v=13">
+<meta name="dk-release" content="13">
 </head>
 <body data-view="tong-quan">
 
@@ -52,7 +55,7 @@
       <div class="dk-head"><div><div id="dkDate"></div><h1>Hôm nay</h1></div>
       <button data-setup><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tạo lịch</button></div>
       <div id="dkWeek" aria-label="Lịch tuần"></div>
-      <div class="dk-board">
+      <div class="ws-resume" hidden></div><div class="dk-board">
         <article id="dkBanner">
           <div class="ring" data-engrave aria-hidden="true"></div>
           <img id="dkFigure" alt="" src="assets/images/studio/cuon-ta.webp">
@@ -105,7 +108,7 @@
       </div>
       <div class="ar-list">
         <h2 id="areasH">Tất cả cho một buổi tập trọn vẹn</h2>
-        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật từng bài, lỗi thường gặp và cách sửa, kèm mô hình 3D và camera chỉnh tư thế.</span><span class="ar-n"><b>86</b> bài tập</span></a>
+        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 86 bài có mô hình 3D và camera chỉnh tư thế.</span><span class="ar-n"><b>150</b> bài tập</span></a>
         <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
         <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
         <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
@@ -164,11 +167,11 @@
       <div class="lt-top">
         <div>
           <h2>Luyện tập</h2>
-          <p class="sub">86 bài Calisthenics và Gym, có nhóm riêng cho người mới. Chọn bài để xem cách làm, mở mô hình 3D hoặc camera khi cần.</p>
+          <p class="sub">150 bài Calisthenics và Gym, gồm 86 bài có mô hình 3D và camera. Các biến thể khác có hướng dẫn bằng chữ.</p>
         </div>
         <div class="lh-tools">
           <input class="search-in" id="exSearch" type="search" placeholder="Tìm bài tập bằng Việt / Anh…" aria-label="Tìm bài tập, vùng cơ hoặc dụng cụ" autocomplete="off">
-          <button type="button" class="lt-filter-toggle" id="ltFilterBtn" aria-expanded="false" aria-controls="ltDrawer">Bộ lọc &amp; danh sách (<span data-ex-count>86</span>)</button>
+          <button type="button" class="lt-filter-toggle" id="ltFilterBtn" aria-expanded="false" aria-controls="ltDrawer">Bộ lọc &amp; danh sách (<span data-ex-count>150</span>)</button>
           <button type="button" class="ai-plan-btn" id="aiPlanToggleBtn" aria-expanded="false" aria-controls="aiPlanDrawer">Tự xếp lịch</button>
         </div>
       </div>
@@ -243,7 +246,7 @@
       <div class="lt-drawer" id="ltDrawer">
         <div class="lt-drawer-top">
           <div class="seg" id="libModeSeg" role="group" aria-label="Phân loại bài tập">
-            <button data-m="all" aria-pressed="true">Tất cả (<span id="cntAll">86</span>)</button>
+            <button data-m="all" aria-pressed="true">Tất cả (<span id="cntAll">150</span>)</button>
             <button data-m="beginner" aria-pressed="false">Người mới (<span id="cntBeg">0</span>)</button>
             <button data-m="calisthenics" aria-pressed="false">Calisthenics (<span id="cntCali">0</span>)</button>
             <button data-m="gym" aria-pressed="false">Gym (<span id="cntGym">0</span>)</button>
@@ -256,7 +259,7 @@
           <label class="ex-lang" for="exLang">Tên bài
             <select id="exLang"><option value="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select>
           </label>
-          <span id="cardsCount" role="status" aria-live="polite">Hiển thị 86 bài tập</span>
+          <span id="cardsCount" role="status" aria-live="polite">Hiển thị 150 bài tập</span>
           <button type="button" id="cardsLayoutBtn" aria-pressed="false">Xem dạng lưới</button>
         </div>
         <div class="cards" id="cards" role="group" aria-label="Chọn bài tập" style="margin-bottom:0;border-bottom:0;padding-bottom:4px"></div>
@@ -266,6 +269,7 @@
 
   <div class="lt-body" id="exDetail">
     <div class="wrap">
+      <div class="ws-resume" hidden></div>
       <!-- Đầu bài tập & 2 nút hành động chính (bấm mới hiện 3D / Camera) -->
       <div class="form-sheet ex-id">
         <div class="meta-row">
@@ -588,7 +592,7 @@
     <h3 class="h3">Chu kỳ 4 tuần</h3>
     <div class="ws" id="ws" role="group" aria-label="Xem tuần trong chu kỳ"></div>
     <p class="rpe">Mức gắng sức 6/10 là vừa sức, vẫn còn dư vài lần lặp. Mỗi buổi gồm 5 phút khởi động và 2 phút thả lỏng. Dừng khi đau. Chọn tên bài để xem cách tập.</p>
-    <div class="rows" id="rows"></div>
+    <div class="ws-resume" hidden></div><div class="rows" id="rows"></div>
     <div class="pa"><button id="undo">Hoàn tác đổi bài</button><button id="restart">Bắt đầu lại từ tuần 1</button></div>
   </div>
 </section>
@@ -727,7 +731,7 @@
     </div>
     <div class="wrap stages" id="prStages"></div>
 <section class="wrap" id="dkTrainingLog" aria-label="Nhật ký sức mạnh">
-<h2>Nhật ký sức mạnh</h2><p class="sub">Ghi số rep, số tạ, thời gian thực tế. Dữ liệu lưu trên trình duyệt. Không tự lấy rep mô phỏng làm kết quả.</p>
+<h2>Nhật ký sức mạnh</h2><div class="ws-resume" hidden></div><p class="sub">Ghi số rep, số tạ, thời gian thực tế. Dữ liệu lưu trên trình duyệt. Không tự lấy rep mô phỏng làm kết quả.</p>
 <form id="dkWeeklyForm">
 <label class="dk-log-exercise">Bài tập <select id="dkLogExercise" required></select></label>
 <label><span id="dkLogAmountLabel">Số rep thực tế</span><input id="dkLogAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label>
@@ -841,10 +845,28 @@
   </a>
 </nav>
 
-<div class="pl" id="pl" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+<dialog id="dkSession" aria-labelledby="wsTitle">
+  <header class="ws-head">
+    <div class="ws-flex"><div><div id="wsDate"></div><h2 id="wsTitle">Buổi tập</h2></div>
+    <button data-act="close" aria-label="Đóng và giữ buổi tập">×</button></div>
+    <div class="ws-tools"><button data-act="guide">▷  3D &amp; Camera AI</button><button data-act="add">＋ Thêm bài</button></div>
+  </header>
+  <div id="wsScroll"><div id="wsNote"></div><div id="wsCards"></div>
+    <button data-act="add" class="ws-add">＋ Thêm bài tập</button>
+    <p class="ws-help">Chỉ hiệp bạn xác nhận mới vào nhật ký. Nhập tổng kg tạ ngoài, bỏ trống nếu không dùng tạ. Bạn có thể nghỉ lâu hơn hoặc dừng khi đau.</p>
+  </div>
+  <footer class="ws-bottom">
+    <div id="wsMessage" role="status"></div>
+    <div id="wsRest" hidden><div><span id="wsRestName"></span><b id="wsClock" role="timer"></b></div>
+    <button data-act="shorter">−15s</button><button data-act="longer">+15s</button><button data-act="skip">Bỏ qua</button></div>
+    <progress id="wsProgress" aria-label="Tiến độ hiệp" max="1" value="0"></progress>
+    <div class="ws-flex"><button id="wsCount" data-act="stats"></button><button data-act="finish">Hoàn tất</button></div>
+  </footer>
+</dialog>
+<div class="pl" id="pl"  hidden role="dialog" aria-modal="true" aria-labelledby="plT">
   <div id="plSt"></div>
   <div class="ps" id="ps">
-    <div class="pt"><span class="pph" id="plPh">Khởi động</span><span class="pel" id="plEl">0:00</span><button id="plCamBtn" class="pl-cam-btn" aria-pressed="true">Đếm bằng camera: Bật</button><button id="plSnd" aria-pressed="true">Âm thanh</button><button id="plX">Thoát</button></div>
+    <div class="pt"><span class="pph" id="plPh">Khởi động</span><span class="pel" id="plEl">0:00</span><button id="plCamBtn" class="pl-cam-btn" aria-pressed="false">Đếm bằng camera: Tắt</button><button id="plSnd" aria-pressed="true">Âm thanh</button><button id="plX">Bảng hiệp</button></div>
     <div class="pbar"><i id="plPr"></i></div>
     <div class="pl-cam mir" id="plCam" hidden>
       <video id="plVid" playsinline muted></video>
@@ -944,8 +966,8 @@
 
 <script src="assets/vendor/three.min.js"></script>
 <script src="assets/js/data.js?v=studio9"></script>
-<script src="assets/js/exercise-aliases.js?v=studio2"></script>
-<script src="assets/js/exercise-library.js?v=12.3"></script>
+<script src="assets/js/exercise-aliases.js?v=13"></script>
+<script src="assets/js/exercise-library.js?v=13"></script>
 <script src="assets/js/dk-stations.js?v=studio9"></script>
 <script src="assets/js/dk-anatomy.js?v=studio2"></script>
 <script src="assets/js/mannequin3d-pro.js?v=studio9"></script>
@@ -953,9 +975,11 @@
 <script src="assets/js/dk-patterns.js?v=2"></script>
 <script src="assets/js/dk-founders.js?v=2"></script>
 <script src="assets/js/planner.js?v=12.3"></script>
-<script src="assets/js/training-log.js?v=12.2"></script>
-<script src="assets/js/app.js?v=12.2"></script>
-<script src="assets/js/chatbot.js?v=11.1"></script>
-<script src="assets/js/studio.js?v=12.2"></script>
+<script src="assets/js/training-log.js?v=13"></script>
+<script src="assets/js/app.js?v=13"></script>
+<script src="assets/js/chatbot.js?v=13"></script>
+<script src="assets/js/studio.js?v=13"></script>
+<script src="assets/js/session-picker.js?v=13"></script>
+<script src="assets/js/session.js?v=13"></script>
 </body>
 </html>

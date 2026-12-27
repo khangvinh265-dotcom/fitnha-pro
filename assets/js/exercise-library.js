@@ -93,14 +93,297 @@
   ];
   for(const e of guided) EX.push({...e,mode:'gym',lvl:1,pat:e.pat||'push',kind:'reps',base:[8,12,15],dose:['1–2 × 8','2–3 × 12','2–3 × 15'],met:3.8,tempo:'2-1-2-0',guideOnly:true,plannerReady:true,checks:{head:'Giữ cổ trung tính.',torso:'Giữ thân ổn định.',hip:'Không dùng đà.',base:e.steps[0]},breath:'Thở ra khi dùng lực, hít vào lúc trở về.'});
   Object.assign(EX.find(e => e.id === 'rear_delt_fly'), {aliases:['Reverse Dumbbell Fly','Reverse Fly','Rear Delt Fly']});
-  Object.assign(EX.find(e => e.id === 'cable_crossover'), {en:'High-to-Low Cable Fly', aliases:['Cable Chest Fly','Cable Crossover','High to Low Cable Crossover']});
   Object.assign(EX.find(e => e.id === 'lateral_raise'), { en:'Dumbbell Lateral Raise' });
+  // Studio 13. These are distinct written movements, never proxies for an interactive clip.
+  // The first muscle is the intended emphasis. split regions are only for the library UI.
+  const byId=new Map(EX.map(e=>[e.id,e]));
+  function aliasesFor(id,...names) {
+    const e=byId.get(id);
+    e.aliases=[...new Set([...(e.aliases||[]),...names])];
+  }
+  aliasesFor('squat','Squat','Squat không tạ');
+  aliasesFor('pushup','Push-Up','Hít đất','Chống đẩy');
+  aliasesFor('dips','Chest Dip','Bodyweight Chest Dip','Nhúng xà kép thiên ngực');
+  aliasesFor('lunge','Lunge','Split Squat','Static Lunge','Stationary Lunge','Chùng chân tại chỗ');
+  aliasesFor('bulgarian_split','Rear-Foot-Elevated Split Squat','Chùng chân kê chân sau');
+  aliasesFor('pec_deck','Pec Deck Fly','Peck Deck Fly');
+  aliasesFor('goblet_squat','Goblet Squat');
+  aliasesFor('incline_pushup','Incline Push-Up');
+  aliasesFor('barbell_squat','Back Squat');
+  aliasesFor('chest_press_machine','Chest Press Machine');
+  Object.assign(byId.get('cable_crossover'),{
+    name:'Ép ngực cáp từ cao xuống thấp',en:'High-to-Low Cable Fly',
+    aliases:['High to Low Cable Crossover','High Cable Fly','Ép ngực cáp cao xuống thấp']
+  });
+  // Cues for movements with similar equipment are shared; setup and execution are per variation.
+  const forms={
+    press:['Đẩy','push','Giữ gáy thẳng tự nhiên.','Giữ vai ổn định, không nhô vai về trước.','Giữ mông tựa chắc, không hất hông.','Hít vào khi hạ, thở ra khi đẩy.'],
+    fly:['Ép ngực','push','Thả lỏng cổ, không rướn cằm.','Giữ khuỷu hơi cong trong suốt cung tay.','Giữ thân vững, tránh ưỡn lưng.','Hít vào khi mở tay, thở ra khi khép.'],
+    stand:['Đẩy','push','Giữ đầu thẳng với lưng.','Không nhún vai khi dùng lực.','Giữ xương sườn thẳng trên hông, tránh vặn người.','Thở ra khi đẩy, hít vào khi thu tay.'],
+    pushup:['Hít đất','push','Nhìn xuống sàn, cổ thẳng.','Để bả vai di chuyển tự nhiên.','Giữ vai, hông và chân thành một đường.','Hít vào khi hạ ngực, thở ra khi đẩy sàn.'],
+    dip:['Xà kép','push','Không rướn đầu qua trước.','Tránh nhún vai sát tai.','Giữ chân yên, tránh lấy đà.','Hít vào khi hạ người, thở ra khi đẩy lên.'],
+    pull:['Kéo','pull','Giữ đầu tựa nhẹ, tránh gập cổ.','Di chuyển từ khớp vai, giữ góc khuỷu ổn định.','Không nâng sườn để kéo tay ra xa hơn.','Thở ra khi kéo, hít vào khi đưa tay trở lại.'],
+    rotate:['Vai · Chóp xoay','pull','Nhìn thẳng, giữ cổ thư giãn.','Thả lỏng vai, giữ khuỷu gần sườn.','Giữ ngực và hông hướng thẳng về trước.','Thở ra khi xoay vào, hít vào khi trở lại.'],
+    cardio:['Cardio · Toàn thân','cardio','Giữ cổ thẳng khi chống tay.','Đỡ thân bằng hai tay vững khi bật chân.','Siết nhẹ bụng để giữ hông ổn định khi duỗi chân.','Thở liên tục, không nín thở.'],
+    legs:['Thân dưới','legs','Nhìn về trước theo hướng thân.','Giữ lưng ở tư thế tự nhiên, không gập người đột ngột.','Gập hông và gối phối hợp, giữ gối cùng hướng mũi chân.','Hít vào khi hạ người, thở ra khi đứng lên.'],
+    lunge:['Thân dưới','legs','Giữ cổ theo trục lưng.','Giữ vai cân bằng hai bên.','Giữ chậu ổn định và gối chân trụ theo hướng mũi chân.','Hít vào khi hạ gối, thở ra khi đạp chân trụ.']
+  };
+  const rack='Tạ đòn, ghế phẳng và giá có thanh an toàn';
+  const dbBench='Ghế phẳng và hai tạ đơn';
+  const dual='Máy cáp đôi và hai tay cầm';
+  const squatRack='Tạ đòn và giá squat có thanh an toàn';
+  const bw='Không cần dụng cụ';
+  const bar='Landmine cố định và tạ đòn';
+  const light='Thử không tải hoặc dùng mức nhẹ hơn.';
+  const chest='triceps shoulders';
+  const thigh='quads glutes';
+  const legHelp='hams calves abs';
+  function guide(id,name,en,form,equip,level,target,support,setup,move,error,correction,options={}){
+    const [cat,pat,head,torso,hip,breath]=forms[form];
+    const {side=false,mode='gym',aliases=[],tempo='2-1-2-0',easy=light,hard='Giữ đúng kỹ thuật khi tăng nhẹ lực cản.'}=options;
+    const regions=target.split(' '), secondaryRegions=support.split(' ');
+    const base=options.base||(level===3?[3,5,6]:[6,8,10]);
+    const dose=base.map((value,index)=>level===3&&index===0?'Chọn bài dễ hơn':(index===0?'1':'2')+' × '+value+' lần'+(side?' mỗi bên':''));
+    EX.push({
+      id,name,en,mode,equip,lvl:level,cat,pat,regions,secondaryRegions,pri:regions.map(baseKey),sec:secondaryRegions.map(baseKey),
+      guideOnly:true,plannerReady:false,kind:'reps',side,tempo,met:3.5,base,dose,
+      checks:{head,torso,hip,base:setup},steps:[setup,move],err:[{e:error,f:correction}],
+      easy,hard,aliases,breath
+    });
+  }
+  guide('pause_bench_press','Đẩy ngực tạ đòn dừng ở đáy','Pause Bench Press','press',rack,2,'chest_mid',chest,
+    'Đặt chốt an toàn, tựa bả vai vào ghế và giữ chân vững. Có người hỗ trợ khi đưa đòn ra.',
+    'Hạ đòn chạm nhẹ ngực, giữ yên một nhịp khi cơ còn căng, rồi đẩy lên trên vai.',
+    'Thả lỏng hoặc nảy đòn trên ngực','Giảm tải và giữ lực đều suốt nhịp dừng.',{aliases:['Paused Bench Press','Pause Barbell Bench Press']});
+  guide('larsen_press','Đẩy ngực Larsen duỗi chân','Larsen Press','press',rack,3,'chest_mid','triceps shoulders abs',
+    'Giảm tải so với đẩy ghế thường, chỉnh chốt chặn và nhờ người đỡ đòn. Duỗi chân không chạm sàn.',
+    'Giữ lưng trên và mông tựa ghế. Hạ đòn về ngực rồi đẩy thẳng lên mà không dùng lực chân.',
+    'Đảo người trên ghế','Đặt lại chân xuống sàn và chuyển sang đẩy ghế thường.',{easy:'Đẩy ngực tạ đòn với cả hai bàn chân trên sàn.',aliases:['Larsen Bench Press']});
+  guide('reverse_grip_bench_press','Đẩy ngực tạ đòn tay ngửa','Reverse-Grip Bench Press','press',rack,3,'chest_upper',chest,
+    'Chỉnh chốt chặn và nhờ người hỗ trợ nhấc, trả đòn. Nắm ngửa chắc bằng cả ngón cái, thử với thanh rất nhẹ.',
+    'Giữ cổ tay ổn định, khuỷu gần sườn. Hạ về phần dưới xương ức rồi đẩy lên trên vai.',
+    'Cổ tay gập ngược hoặc tuột thanh','Dừng, nhờ đỡ và trả đòn vào giá. Đổi sang cách nắm thông thường nếu khó giữ.',{easy:'Đẩy ngực tay sấp trên ghế phẳng.',aliases:['Underhand Bench Press']});
+  guide('dumbbell_fly','Ép ngực tạ đơn ghế phẳng','Dumbbell Fly','fly',dbBench,2,'chest_mid','shoulders biceps',
+    'Nằm ngửa trên ghế phẳng, hai tạ nhẹ ở trên ngực, hai lòng bàn tay đối diện.',
+    'Mở tay thành vòng cung đến khi cánh tay ngang thân hoặc sớm hơn nếu thấy căng, rồi khép về trên ngực.',
+    'Gập khuỷu nhiều như đẩy ngực','Giảm tải, giữ một độ cong khuỷu nhỏ và đều.',{aliases:['Flat Dumbbell Fly','Dumbbell Flyes','Dumbbell Chest Fly','Bay ngực tạ đơn']});
+  guide('incline_dumbbell_fly','Ép ngực trên tạ đơn ghế dốc','Incline Dumbbell Fly','fly','Ghế dốc lên và hai tạ đơn',2,'chest_upper','shoulders biceps',
+    'Chỉnh ghế hơi dốc lên, lưng tựa đệm. Đưa tạ nhẹ lên trên ngực trên, lòng bàn tay hướng vào nhau.',
+    'Mở hai tay sang hai bên trong tầm vai thoải mái. Khép tạ theo cung tròn về trên ngực trên.',
+    'Tạ trôi lên quá đầu','Giảm độ dốc và hướng tạ về trên ngực.',{aliases:['Incline Dumbbell Flyes','Incline DB Fly']});
+  guide('cable_fly','Ép ngực cáp ngang','Cable Fly','fly',dual,2,'chest_mid','shoulders abs',
+    'Đặt hai ròng rọc ngang ngực. Đứng chân trước chân sau giữa hai cáp, mỗi tay cầm một bên.',
+    'Khép hai tay theo đường ngang đến khi hai tay gặp nhau trước ngực rồi mở chậm về ngang thân.',
+    'Ròng rọc lệch độ cao','Chỉnh hai bên ngang nhau và giữ cùng đường đi.',{aliases:['Chest Height Cable Fly','Horizontal Cable Fly','Mid Cable Fly','Cable Chest Fly','Cable Fly ngang','Ép ngực dây cáp ngang']});
+  guide('low_to_high_cable_fly','Ép ngực cáp từ thấp lên cao','Low-to-High Cable Fly','fly',dual,2,'chest_upper','shoulders abs',
+    'Hạ hai ròng rọc xuống thấp. Đứng hơi tiến về trước, hai tay ở hai bên hông.',
+    'Khép tay theo hai cung chéo lên đến trước ngực trên, rồi mở dần xuống cạnh hông.',
+    'Ngả lưng để nâng tay quá cao','Giảm tải, dừng hai tay trước ngực trên.',{aliases:['Low Cable Fly','Low to High Cable Crossover']});
+  guide('barbell_floor_press','Đẩy ngực tạ đòn trên sàn','Barbell Floor Press','press','Tạ đòn, giá thấp có chốt chặn và thảm',2,'chest_mid',chest,
+    'Nằm ngửa trong giá, co gối, nhờ người hỗ trợ đưa đòn ra trên vai. Kiểm tra chốt an toàn trước khi tập.',
+    'Hạ đòn cho tới khi mặt sau hai cánh tay tựa nhẹ sàn, dừng rồi đẩy lên.',
+    'Nện khuỷu xuống sàn','Hãm đòn trước khi cánh tay chạm sàn.',{aliases:['Floor Press']});
+  guide('smith_bench_press','Đẩy ngực phẳng máy Smith','Smith Machine Bench Press','press','Máy Smith và ghế phẳng',2,'chest_mid',chest,
+    'Đặt ghế sao cho thanh về ngang ngực khi hạ. Chỉnh chốt chặn và thử cơ cấu gài móc khi chưa thêm bánh tạ.',
+    'Mở móc, hạ thanh theo ray trong tầm kiểm soát. Đẩy lên rồi gài chắc cả hai móc khi kết thúc.',
+    'Thanh trượt về phía cổ','Gài đòn vào móc và chỉnh lại vị trí ghế.',{aliases:['Smith Bench Press','Smith Machine Flat Press']});
+  guide('smith_incline_press','Đẩy ngực trên máy Smith','Smith Machine Incline Press','press','Máy Smith và ghế dốc lên',2,'chest_upper',chest,
+    'Đặt ghế dốc nhẹ để thanh đi về ngực trên. Cài chốt chặn và thử đường ray khi chưa thêm tải.',
+    'Tựa lưng vào đệm, mở móc. Hạ đòn về ngực trên, đẩy theo ray và gài móc cuối hiệp.',
+    'Nhún vai về tai khi đẩy','Giảm độ dốc và chỉnh ghế để cẳng tay gần thẳng đứng.',{aliases:['Incline Smith Machine Press','Smith Machine Incline Bench Press']});
+  guide('smith_decline_press','Đẩy ngực dưới máy Smith','Smith Machine Decline Press','press','Máy Smith và ghế dốc xuống có đệm giữ chân',3,'chest_lower',chest,
+    'Gài chân vào đệm, căn ghế sao cho thanh về ngực dưới. Đặt chốt an toàn và nhờ người hỗ trợ.',
+    'Mở móc, hạ có kiểm soát về ngực dưới rồi đẩy lên. Gài chắc móc trước khi rời ghế.',
+    'Trượt người trên đệm','Ngừng hiệp, kiểm tra lại móc chân và độ dốc.',{aliases:['Decline Smith Machine Press','Smith Machine Decline Bench Press']});
+  guide('db_floor_press','Đẩy ngực hai tạ đơn trên sàn','Dumbbell Floor Press','press','Hai tạ đơn và thảm',2,'chest_mid',chest,
+    'Nằm ngửa, gối co và hai chân đặt chắc. Giữ hai tạ trên ngực với cổ tay nằm trên khuỷu.',
+    'Hạ đến khi cánh tay trên chạm nhẹ thảm. Đẩy hai tạ lên đều nhau rồi lặp lại.',
+    'Bật tạ nhờ lực nảy từ sàn','Chạm thảm thật nhẹ và dừng một nhịp trước khi đẩy.',{aliases:['DB Floor Press','Đẩy ngực tạ đơn trên sàn']});
+  guide('single_arm_db_bench_press','Đẩy ngực tạ đơn một tay','Single-Arm Dumbbell Bench Press','press','Ghế phẳng và một tạ đơn',2,'chest_mid','triceps shoulders obliques',
+    'Tựa lưng trên ghế, chân mở vững. Dùng hai tay đưa tạ lên rồi giữ một tay trên vai bên tập.',
+    'Hạ tạ bên ngực, đẩy lên trong khi hai vai vẫn tựa ghế. Đổi bên sau khi hoàn thành một lượt.',
+    'Thân xoay về phía tạ','Chọn tạ nhẹ hơn và giữ đều áp lực hai bàn chân.',{side:true,aliases:['One Arm Dumbbell Bench Press']});
+  guide('alternating_db_bench_press','Đẩy ngực tạ đơn luân phiên','Alternating Dumbbell Bench Press','press',dbBench,2,'chest_mid','triceps shoulders obliques',
+    'Nằm trên ghế, hai chân bám sàn. Giữ cả hai tạ ở vị trí trên vai.',
+    'Giữ yên một tạ, hạ và đẩy tạ bên kia. Trở về vị trí trên rồi đổi bên.',
+    'Hạ cả hai tạ cùng lúc','Đợi một tay đẩy xong trước khi hạ tay kia.',{side:true,aliases:['Alternating DB Press']});
+  guide('neutral_grip_db_press','Đẩy ngực tạ đơn tay trung tính','Neutral-Grip Dumbbell Press','press',dbBench,2,'chest_mid',chest,
+    'Nằm trên ghế, nâng hai tạ song song, lòng bàn tay đối diện nhau.',
+    'Hạ tạ hai bên ngực với khuỷu hơi khép. Đẩy thẳng tạ lên, giữ nguyên hướng bàn tay.',
+    'Xoay cổ tay khi gần đỉnh','Giảm tạ và giữ hai cán song song.',{aliases:['Neutral Grip Dumbbell Bench Press','Hammer Grip Bench Press']});
+  guide('dumbbell_squeeze_press','Đẩy ngực ép sát hai tạ đơn','Dumbbell Squeeze Press','press','Ghế phẳng và đôi tạ đơn lục giác',2,'chest_mid',chest,
+    'Nằm ngửa, hai tay cầm song song, áp hai mặt phẳng của tạ vào nhau phía trên ngực.',
+    'Duy trì lực ép nhẹ giữa hai tạ khi hạ về giữa ngực và đẩy trở lên.',
+    'Hai quả tạ trượt chồng lên nhau','Đổi sang tạ nhẹ có mặt tiếp xúc phẳng hoặc đẩy tay trung tính.',{aliases:['Hex Press','Dumbbell Crush Press']});
+  guide('single_arm_cable_chest_press','Đẩy ngực cáp một tay','Single-Arm Cable Chest Press','stand','Máy cáp và một tay cầm',2,'chest_mid','triceps shoulders obliques',
+    'Đứng quay lưng về ròng rọc ngang ngực, chân so le. Đặt tay cầm cạnh ngực.',
+    'Đẩy tay thẳng ra trước rồi thu về, không để dây kéo vai xoay theo. Lặp lại bên kia.',
+    'Vặn cả thân theo tay','Nhẹ tải, giữ hai hông hướng ra trước.',{side:true,aliases:['One Arm Cable Press']});
+  guide('incline_cable_press','Đẩy ngực trên với cáp trên ghế dốc','Incline Cable Press','press','Ghế dốc lên và máy cáp đôi',2,'chest_upper',chest,
+    'Đặt ghế dốc lên giữa hai ròng rọc thấp. Tựa lưng, đưa hai tay cầm sát ngực trên.',
+    'Duỗi khuỷu đẩy hai tay lên phía trên ngực, rồi gập khuỷu để thu cáp chậm.',
+    'Khép tay theo vòng cung thay vì đẩy','Giữ tay cầm thẳng hàng với khuỷu khi hạ.',{aliases:['Incline Cable Chest Press','Cable Incline Bench Press']});
+  guide('decline_cable_press','Đẩy ngực dưới với cáp trên ghế dốc xuống','Decline Cable Press','press','Máy cáp đôi và ghế dốc xuống có đệm giữ chân',3,'chest_lower',chest,
+    'Đặt ghế giữa hai cáp thấp. Cố định chân, nhờ người trao tay cầm và giữ hai tay ngang ngực dưới.',
+    'Đẩy hai tay cầm lên trên phần ngực dưới. Gập khuỷu để đưa tay về hai bên ngực từ từ.',
+    'Trượt trên ghế khi kéo cáp','Trả tay cầm với hỗ trợ và chỉnh lại đệm giữ chân.',{aliases:['Decline Cable Chest Press','Cable Decline Bench Press']});
+  guide('single_arm_cable_fly','Ép ngực cáp ngang một tay','Single-Arm Cable Fly','fly','Máy cáp và một tay cầm',2,'chest_mid','shoulders obliques',
+    'Đặt tay cầm ngang ngực. Đứng chếch trước ròng rọc, chân so le và khuỷu hơi cong.',
+    'Đưa tay theo vòng cung ngang về giữa ngực. Giữ lồng ngực hướng trước khi mở lại rồi đổi bên.',
+    'Nghiêng người để kéo thêm','Giảm lực cản và rút ngắn cung tay.',{side:true,aliases:['One-Arm Cable Fly','Unilateral Cable Fly']});
+  guide('incline_cable_fly','Ép ngực cáp trên ghế dốc lên','Incline Cable Fly','fly','Máy cáp đôi và ghế dốc lên',2,'chest_upper','shoulders biceps',
+    'Đặt ghế dốc lên giữa hai cáp thấp. Tựa lưng, cầm hai tay nắm với khuỷu hơi gập.',
+    'Khép hai tay thành hình vòng cung phía trên ngực trên. Mở chậm đến tầm vai dễ chịu.',
+    'Dùng đà nhấc lưng khỏi ghế','Giảm tải và giữ lưng tựa đệm.',{aliases:['Cable Incline Fly','Incline Cable Flyes']});
+  guide('decline_cable_fly','Ép ngực cáp trên ghế dốc xuống','Decline Cable Fly','fly','Máy cáp đôi và ghế dốc xuống có đệm giữ chân',3,'chest_lower','shoulders biceps',
+    'Nằm giữa hai cáp thấp, giữ chân trong đệm và nhờ người trao hai tay cầm.',
+    'Giữ góc khuỷu, khép tay trên ngực dưới rồi mở lại từ từ. Nhờ hỗ trợ trả cáp cuối hiệp.',
+    'Kéo khuỷu sâu quá mặt ghế','Giảm biên độ, dừng trước khi vai căng khó chịu.',{aliases:['Cable Decline Fly','Decline Cable Flyes']});
+  guide('cable_crossover_horizontal','Ép ngực cáp ngang bắt chéo','Cable Crossover','fly',dual,2,'chest_mid','shoulders abs',
+    'Chỉnh ròng rọc ngang ngực, tiến lên một bước, hai khuỷu mềm và hai chân so le.',
+    'Ép ngang trước ngực, cho hai bàn tay đi qua nhau một chút. Mở tay chậm, đổi tay ở trên mỗi lần.',
+    'Bắt chéo quá xa khiến vai cuộn vào trong','Thu ngắn đoạn cuối hoặc dừng khi hai tay gặp nhau.',{aliases:['Horizontal Cable Crossover','Mid Cable Crossover','Cable Crossover ngang']});
+  guide('single_arm_landmine_press','Đẩy đòn neo một tay','Single-Arm Landmine Press','stand',bar,2,'shoulders','triceps chest_upper obliques',
+    'Kiểm tra khớp neo. Đứng đối diện điểm neo, chân so le, đầu đòn tựa trong bàn tay cạnh vai.',
+    'Đẩy đòn chéo lên trước theo vòng cung, để bả vai chuyển động tự nhiên rồi hạ về vai. Đổi bên.',
+    'Xoay ngực hoặc ngả lưng theo đòn','Giảm tải và giữ hai hông cân bằng.',{side:true,aliases:['One Arm Landmine Press','Đẩy vai landmine một tay']});
+  guide('burpee','Burpee bật nhảy','Burpee','cardio',bw,2,'quads glutes','abs shoulders calves',
+    'Đứng chân rộng bằng hông, kiểm tra khoảng trống trên đầu và phía sau.',
+    'Hạ người chống hai tay, đưa chân ra sau thành plank cao. Thu chân về, đứng bật nhẹ rồi tiếp đất mềm.',
+    'Võng lưng khi bật chân ra sau','Thay bằng bước từng chân và đứng lên không nhảy.',{mode:'calisthenics',easy:'Bước từng chân, bỏ phần bật nhảy.',hard:'Thêm một lần hít đất có kiểm soát ở tư thế plank.',tempo:'Theo nhịp kiểm soát',aliases:['Burpees','Squat Thrust Jump']});
+  guide('wide_grip_pushup','Hít đất tay rộng','Wide-Grip Push-Up','pushup',bw,2,'chest_mid','triceps shoulders abs',
+    'Chống tay rộng hơn vai một chút. Chọn khoảng cách mà vai và cổ tay thấy thoải mái.',
+    'Giữ thân thẳng, hạ ngực giữa hai tay với khuỷu chếch về sau rồi đẩy sàn.',
+    'Dang ngang khuỷu và mở tay quá rộng','Thu tay vào gần hơn để vai dễ chịu.',{mode:'calisthenics',easy:'Hít đất chống gối hoặc kê cao tay.',hard:'Dừng một nhịp ở vị trí thấp.',aliases:['Wide Push-Up','Wide Hand Push Up']});
+  guide('medicine_ball_pushup','Hít đất một tay kê bóng tạ','Medicine Ball Push-Up','pushup','Bóng tạ chắc, ít lăn trên mặt sàn chống trượt',3,'chest_mid','triceps shoulders obliques',
+    'Đặt một tay lên bóng tạ thấp và tay kia lên sàn, mở chân để giữ thăng bằng.',
+    'Gập hai khuỷu để hạ ngực với hông cân bằng. Đẩy lên, dừng hẳn trước khi đổi tay kê bóng.',
+    'Bóng lăn khỏi tay','Dừng lại và đổi sang bục thấp cố định.',{side:true,mode:'calisthenics',easy:'Chống hai tay trên sàn.',hard:'Hạ chậm hơn mà vẫn giữ bóng đứng yên.',aliases:['Med Ball Push Up','Hít đất với bóng tạ']});
+  guide('plyometric_pushup','Hít đất bật tay','Plyometric Push-Up','pushup','Sàn chắc, chống trượt',3,'chest_mid','triceps shoulders abs',
+    'Bắt đầu ở tư thế hít đất vững, tay hơi rộng hơn vai. Bảo đảm khoảng tập trống.',
+    'Hạ có kiểm soát rồi đẩy nhanh để hai tay vừa rời sàn. Tiếp đất với khuỷu mềm, ổn định lại trước lần sau.',
+    'Tiếp đất với khuỷu khóa cứng','Chuyển sang đẩy nhanh nhưng không rời tay khỏi sàn.',{mode:'calisthenics',easy:'Hít đất thông thường.',hard:'Tăng nhẹ độ bật khi đã kiểm soát tốt phần tiếp đất.',tempo:'Hạ chậm, đẩy nhanh',base:[2,3,5],aliases:['Plyo Push-Up','Explosive Push Up']});
+  guide('medicine_ball_chest_pass','Ném bóng tạ từ ngực','Medicine Ball Chest Pass','stand','Bóng tạ nhẹ và bạn tập sẵn sàng đón bóng',2,'chest_mid','triceps shoulders abs',
+    'Đứng vững, cầm bóng trước ngực bằng hai tay. Xác nhận bạn tập đã sẵn sàng và đường ném không có người khác.',
+    'Đẩy nhanh bóng về phía ngực bạn tập, duỗi tay theo hướng chuyền. Đón bóng trả lại với khuỷu mềm.',
+    'Ném lên vùng mặt hoặc ném quá mạnh','Giảm lực, dùng bóng nhẹ hơn và hướng về giữa ngực.',{tempo:'Chuyền nhanh, đón mềm',base:[3,5,6],aliases:['Med Ball Chest Pass','Chuyền bóng tạ ngang ngực']});
+  guide('weighted_chest_dip','Nhún xà kép đeo tạ thiên ngực','Weighted Chest Dip','dip','Xà kép và đai treo tạ có khóa chắc',3,'chest_lower','triceps shoulders abs',
+    'Chỉ thêm tạ khi kiểm soát được nhún xà kép không tạ. Kiểm tra đai và lên xà từ bục vững.',
+    'Nghiêng thân nhẹ về trước, hạ trong tầm vai thoải mái. Đẩy lên mà không để tạ đu đưa.',
+    'Dùng đà từ tạ treo để bật lên','Bỏ tải ngoài và tập lại nhịp hạ.',{mode:'calisthenics',easy:'Nhún xà kép không treo tạ.',aliases:['Weighted Dip','Weighted Chest Dips']});
+  guide('landmine_chest_press','Đẩy ngực đòn neo hai tay','Landmine Chest Press','stand',bar,2,'chest_upper','shoulders triceps abs',
+    'Đứng đối diện điểm neo. Giữ chắc đầu đòn bằng cả hai tay ở giữa ngực, khuỷu hướng xuống.',
+    'Ép hai tay vào đầu đòn và đẩy chéo lên trước theo cung của thanh. Thu lại về giữa ngực.',
+    'Ưỡn thắt lưng khi đẩy đòn','Lùi chân một chút, giảm tải và giữ sườn ổn định.',{aliases:['Two Hand Landmine Press','Landmine Squeeze Press']});
+  guide('machine_pullover','Kéo máy qua đầu','Machine Pullover','pull','Máy Pullover có đệm khuỷu',2,'lats','chest_mid triceps abs',
+    'Chỉnh ghế để trục máy gần trục vai. Tựa lưng, đặt cánh tay lên đệm theo chỉ dẫn của máy.',
+    'Kéo khuỷu theo cung xuống gần sườn rồi để tay trở lên trong tầm thoải mái của vai.',
+    'Bật lưng khỏi đệm để kéo sâu hơn','Giảm tải và chỉnh điểm bắt đầu của máy.',{aliases:['Pullover Machine','Lat Pullover Machine']});
+  guide('dumbbell_pullover','Kéo tạ đơn qua đầu','Dumbbell Pullover','pull','Ghế phẳng và một tạ đơn liền khối',2,'lats','chest_mid triceps abs',
+    'Nằm dọc trên ghế, chân chắc trên sàn. Hai tay ôm chắc một đầu tạ nhẹ phía trên ngực.',
+    'Đưa tạ theo cung về phía sau đầu đến trước khi lưng ưỡn. Kéo tạ về trên ngực, giữ khuỷu hơi cong.',
+    'Đưa tạ quá sâu làm sườn bật lên','Rút ngắn cung tay và giữ lưng ổn định.',{aliases:['DB Pullover','Dumbbell Pull Over','Dumbbell Pullover Row']});
+  guide('cable_internal_rotation','Xoay vai vào trong với cáp','Cable Internal Rotation','rotate','Máy cáp nhẹ và tay cầm đơn',2,'shoulders','chest_mid lats',
+    'Đứng nghiêng, bên tập gần máy. Chỉnh cáp ngang khuỷu, gập khuỷu vuông góc và giữ sát sườn.',
+    'Dùng nhóm chóp xoay vai đưa cẳng tay về phía bụng, rồi trở ra chậm. Đổi bên sau một lượt.',
+    'Xoay cả thân hoặc để khuỷu trượt','Hạ lực cản, giữ phần cánh tay trên yên và chỉ xoay trong tầm dễ chịu.',{side:true,aliases:['Cable Shoulder Internal Rotation','Internal Shoulder Rotation','Chóp xoay','Cơ dưới vai','Rotator Cuff']});
+  guide('machine_assisted_dip','Nhún xà kép máy trợ lực','Assisted Dip','dip','Máy nhún xà kép có bệ trợ lực',2,'triceps','chest_lower shoulders',
+    'Chọn mức trợ lực theo hướng dẫn của máy. Giữ hai tay cầm, đặt gối lên bệ và giữ thân gần thẳng.',
+    'Gập khuỷu ra sau, hạ chậm đến mức vai dễ chịu rồi đẩy tay trở lên. Bước khỏi bệ theo hướng dẫn của máy.',
+    'Để bệ trợ lực bật lên khi xuống máy','Giữ tay cầm và kiểm soát bệ đến khi đã đứng vững.',{easy:'Tăng mức trợ lực theo máy.',hard:'Giảm nhẹ trợ lực khi đã kiểm soát được động tác.',aliases:['Machine Assisted Dip','Assisted Dip Machine','Assisted Dip máy','Assisted Triceps Dip']});
+  guide('vertical_hack_squat','Hack squat máy trượt thẳng đứng','Vertical Hack Squat','legs','Máy Vertical Hack Squat có ray đứng',2,'quads','glutes hams calves',
+    'Tựa lưng và vai vào đệm, đặt trọn hai chân trên bàn đạp. Chỉnh chốt an toàn và thử cách nhả khóa.',
+    'Hạ thân dọc ray thẳng đứng, giữ gót và lưng tiếp xúc đệm. Đạp bàn chân để đứng lên, gài khóa khi xong.',
+    'Nhấc gót hoặc cuộn hông khỏi đệm','Đặt lại chân và giới hạn độ sâu.',{aliases:['Vertical Hack Squat Machine','Máy hack squat đứng']});
+  guide('front_squat','Squat tạ đòn trước vai','Front Squat','legs',squatRack,3,thigh,'abs lowback',
+    'Chỉnh chốt an toàn. Đỡ thanh trên vai trước, nâng hai khuỷu và giữ đòn cân bằng khi bước ra khỏi giá.',
+    'Ngồi xuống giữa hai chân trong khi giữ khuỷu hướng trước. Đạp sàn để vai và hông cùng đi lên.',
+    'Khuỷu sụp làm thanh trượt về trước','Giảm tải, thử lại vị trí đỡ đòn hoặc tập goblet squat.',{aliases:['Barbell Front Squat','Gánh tạ trước']});
+  guide('walking_lunge','Chùng chân bước đi','Walking Lunge','lunge',bw,2,thigh,legHelp,
+    'Chọn lối đi phẳng, trống. Bước một chân về trước với khoảng cách ngang vừa đủ giữ thăng bằng.',
+    'Hạ gối sau gần sàn, đạp chân trước để tiến người lên rồi đưa chân sau bước tiếp về trước.',
+    'Bước trên một đường thẳng hẹp gây chao đảo','Giữ hai chân đi trên hai đường song song.',{mode:'calisthenics',side:true,easy:'Chùng chân tại chỗ có điểm tựa.',hard:'Dừng ngắn ở mỗi bước trước khi tiến tiếp.',aliases:['Walking Lunges']});
+  guide('forward_lunge','Chùng chân bước tới','Forward Lunge','lunge',bw,2,thigh,legHelp,
+    'Đứng thẳng với hai chân ngang hông. Bước một chân lên trước và đặt trọn bàn chân xuống sàn.',
+    'Hạ hông giữa hai chân, sau đó đạp chân trước để trở về vị trí đứng ban đầu. Đổi chân.',
+    'Mất thăng bằng khi thu chân','Giảm độ dài bước và dừng ở tư thế đứng trước lần sau.',{mode:'calisthenics',side:true,easy:'Chùng chân tại chỗ với biên độ nhỏ.',hard:'Dừng một nhịp khi hạ gối.',aliases:['Front Lunge','Chùng chân bước lên trước','Chùng chân tiến']});
+  guide('smith_reverse_lunge','Chùng chân lùi máy Smith','Smith Machine Reverse Lunge','lunge','Máy Smith',2,thigh,legHelp,
+    'Kiểm tra chốt chặn, đặt đòn tựa lên cơ lưng trên. Đặt chân trụ ở vị trí phù hợp với đường ray.',
+    'Mở móc, bước lùi một chân rồi hạ gối sau. Đạp chân trụ, thu chân sau về và đổi bên. Gài móc sau hiệp.',
+    'Gót chân trụ bị kéo lên khi xuống sâu','Gài thanh và điều chỉnh vị trí chân trụ theo ray.',{side:true,aliases:['Smith Reverse Lunge','Smith Machine Backward Lunge']});
+  guide('curtsy_lunge','Chùng chân chéo ra sau','Curtsy Lunge','lunge',bw,2,'glutes quads','hams abs',
+    'Đứng chân ngang hông, chuyển trọng lượng lên chân trụ và bước chân kia chéo nhẹ ra sau.',
+    'Giữ chậu hướng trước, hạ nhẹ cả hai gối. Đạp chân trụ để về giữa rồi đổi bên.',
+    'Bước chéo quá xa khiến gối trụ đổ vào trong','Giảm độ chéo hoặc đổi sang chùng chân lùi thẳng.',{mode:'calisthenics',side:true,easy:'Chùng chân lùi thẳng.',hard:'Dừng ngắn ở đáy khi vẫn giữ được thăng bằng.',aliases:['Curtsy Lunges','Cross Back Lunge']});
+  guide('front_foot_elevated_split_squat','Chùng chân tại chỗ kê chân trước','Front-Foot-Elevated Split Squat','lunge','Bục thấp cố định, chống trượt',2,thigh,legHelp,
+    'Đặt cả bàn chân trước lên bục thấp, mũi chân sau ở sàn và giữ hai chân cố định.',
+    'Hạ gối sau khi hông đi xuống, rồi đạp qua bàn chân trên bục để đứng lên. Đổi bên sau một lượt.',
+    'Nhón gót trước để xuống sâu','Hạ chiều cao bục hoặc giảm biên độ.',{mode:'calisthenics',side:true,easy:'Chùng chân tại chỗ trên sàn.',hard:'Hạ chậm hơn và giữ chân trước vững.',aliases:['FFESS','Front Foot Raised Split Squat']});
+  guide('barbell_bulgarian_split_squat','Squat Bulgaria kê chân sau với tạ đòn','Barbell Bulgarian Split Squat','lunge','Tạ đòn, giá có chốt chặn và bục thấp cố định',3,thigh,legHelp,
+    'Thử vị trí hai chân khi chưa có tạ. Đặt chốt chặn, đỡ đòn trên lưng trên và kê chân sau lên bục với hỗ trợ.',
+    'Hạ hông từ từ, giữ đòn ngang. Đạp chân trước để đứng lên. Trả đòn vào giá trước khi đổi bên.',
+    'Đòn nghiêng khi đứng dậy','Giảm tải, chọn bục thấp hơn và tập lại không tạ.',{side:true,easy:'Bulgarian split squat không tạ.',aliases:['Barbell Rear Foot Elevated Split Squat','Barbell RFESS']});
+  guide('smith_bulgarian_split_squat','Squat Bulgaria kê chân sau máy Smith','Smith Machine Bulgarian Split Squat','lunge','Máy Smith và bục kê chân cố định',3,thigh,legHelp,
+    'Cài chốt chặn, thử vị trí bục và chân trụ theo đường ray. Đỡ đòn trên lưng trên, kê chân sau và mở móc.',
+    'Hạ thân theo ray, giữ bàn chân trước áp sàn. Đạp chân trước đứng lên và gài đòn trước khi đổi chân.',
+    'Bục đặt quá xa làm hông xoay','Chỉnh bục và khoảng cách hai chân khi thanh đã khóa.',{side:true,easy:'Chùng chân tại chỗ trên sàn.',aliases:['Smith Bulgarian Split Squat','Smith Machine RFESS']});
+  guide('lateral_lunge','Chùng chân sang ngang','Lateral Lunge','lunge',bw,2,thigh,'hams abs',
+    'Đứng chân ngang hông. Bước rộng sang một bên, đặt trọn bàn chân xuống sàn.',
+    'Đẩy hông ra sau và gập gối bên vừa bước, chân còn lại gần thẳng. Đạp ngang về vị trí cũ rồi đổi bên.',
+    'Gối hoặc cổ chân đổ vào trong','Bước ngắn hơn và giữ bàn chân ổn định.',{mode:'calisthenics',side:true,easy:'Chuyển trọng lượng sang bên với hai chân cố định.',hard:'Dừng ngắn ở đáy trước khi đạp về.',aliases:['Side Lunge','Chùng chân ngang']});
+  guide('dumbbell_sumo_squat','Squat sumo với tạ đơn','Dumbbell Sumo Squat','legs','Một tạ đơn liền khối',2,thigh,'hams abs',
+    'Đứng rộng hơn vai một chút, mũi chân mở tự nhiên. Giữ chắc tạ bằng hai tay giữa hai đùi.',
+    'Gập hông và gối để tạ hạ thẳng giữa hai chân, giữ lưng ổn định rồi đạp sàn đứng lên.',
+    'Cúi gập lưng để tạ chạm đất','Dừng khi hông còn kiểm soát được, tạ không cần chạm sàn.',{aliases:['DB Sumo Squat']});
+  guide('barbell_sumo_squat','Squat sumo gánh tạ đòn','Barbell Sumo Squat','legs',squatRack,3,thigh,'hams abs lowback',
+    'Đặt chốt chặn, đỡ đòn trên phần cơ lưng trên. Bước ra và chọn thế chân rộng với mũi chân mở vừa phải.',
+    'Hạ hông giữa hai chân, giữ trọng tâm giữa bàn chân. Đạp sàn, giữ đòn cân bằng suốt lúc đứng lên.',
+    'Dang chân quá xa khiến bàn chân lật cạnh','Thu chân lại để gót và phần trước bàn chân đều bám sàn.',{aliases:['Wide Stance Barbell Squat','Squat sumo với tạ đòn']});
+  guide('kettlebell_goblet_squat','Goblet squat ôm tạ ấm','Kettlebell Goblet Squat','legs','Một tạ ấm',2,thigh,'abs hams',
+    'Giữ hai bên quai tạ ấm bằng hai tay, tạ sát trước ngực và khuỷu hướng xuống.',
+    'Hạ người giữa hai hông, giữ tạ gần thân. Đạp đều cả hai chân đứng lên.',
+    'Để tạ kéo thân ra trước','Đưa tạ sát ngực hơn và giảm trọng lượng.',{aliases:['KB Goblet Squat','Squat ôm tạ ấm']});
+  guide('box_squat','Squat tạ đòn xuống hộp','Box Squat','legs','Giá có thanh an toàn, tạ đòn và hộp chịu lực',2,thigh,'hams abs lowback',
+    'Thử vị trí hộp vững phía sau với trọng lượng cơ thể. Chỉnh thanh an toàn và đặt đòn trên lưng trên.',
+    'Đưa hông về sau, ngồi chạm hộp nhẹ và giữ thân chắc. Đạp sàn đứng dậy không đung đưa.',
+    'Thả rơi hông hoặc ngả lưng trên hộp','Nâng chiều cao hộp và giảm tải để kiểm soát điểm chạm.',{aliases:['Barbell Box Squat','Squat xuống bục']});
+  guide('pause_squat','Squat tạ đòn dừng ở đáy','Pause Squat','legs',squatRack,2,thigh,'abs hams lowback',
+    'Đặt chốt an toàn, đỡ đòn trên lưng trên. Chọn tải nhẹ hơn bài squat thường.',
+    'Hạ đến tầm kiểm soát, giữ yên một nhịp với thân và chân vẫn căng. Đạp sàn đứng lên không nhún.',
+    'Thả lỏng ở đáy rồi bật lên','Dừng nông hơn và giữ đều áp lực dưới cả hai bàn chân.',{aliases:['Paused Squat','Pause Back Squat']});
+  guide('safety_bar_squat','Squat với đòn có đệm và tay cầm','Safety Bar Squat','legs','Đòn Safety Squat Bar (SSB) và giá có chốt an toàn',3,thigh,'abs lowback',
+    'Đặt chốt an toàn, kê đệm của thanh lên hai vai, nắm hai tay cầm phía trước và bước ra.',
+    'Hạ hông ổn định, giữ tay cầm gần vị trí ban đầu. Đạp hai chân đứng lên rồi trả đòn vào giá.',
+    'Kéo tay cầm xuống mạnh khiến thân gập','Nắm vừa đủ giữ đòn ổn định và giảm tải.',{aliases:['Safety Squat Bar Squat','SSB Squat','Squat đòn an toàn']});
+  guide('zercher_squat','Squat Zercher ôm tạ đòn ở khuỷu','Zercher Squat','legs',squatRack,3,thigh,'abs biceps lowback',
+    'Chỉnh giá ngang khuỷu khi hơi chùng gối. Đặt thanh nhẹ vào nếp gấp hai khuỷu, giữ sát người rồi đứng lên khỏi giá.',
+    'Hạ hông trong khi giữ thanh gần thân. Đạp sàn trở lại và đưa thanh vào giá sau hiệp.',
+    'Để thanh kéo vai và lưng trôi về trước','Giảm tải. Trả đòn nếu khuỷu đau hoặc có cảm giác tê.',{easy:'Goblet squat ôm tạ trước ngực.'});
+  guide('overhead_squat','Squat giữ đòn trên đầu','Overhead Squat','legs','Gậy kỹ thuật hoặc thanh đòn nhẹ, khu tập trống',3,thigh,'abs shoulders lowback',
+    'Học với người hướng dẫn và gậy nhẹ trước. Nắm rộng vừa sức, giữ gậy ổn định trên đầu với hai tay duỗi.',
+    'Hạ chậm trong khi gậy ở trên giữa bàn chân. Dừng trước khi mất thăng bằng, rồi đạp sàn đứng lên.',
+    'Gậy trôi về trước hoặc thắt lưng ưỡn mạnh','Giảm độ sâu, quay lại luyện không tải và kiểm tra tư thế với người hướng dẫn.',{easy:'Squat không tạ, tay đưa ra trước.',hard:'Giữ gậy ổn định trong một nhịp dừng.',aliases:['Overhead Barbell Squat','OHS']});
+  guide('landmine_squat','Squat ôm đầu đòn neo','Landmine Squat','legs',bar,2,thigh,'abs hams',
+    'Đứng đối diện điểm neo chắc chắn. Hai tay giữ đầu đòn sát trước ngực, chân mở vừa phải.',
+    'Hạ người theo cung đòn, giữ gót bám sàn. Đứng dậy bằng lực chân, giữ đầu đòn gần thân.',
+    'Để đầu đòn trôi xa ngực','Điều chỉnh khoảng cách tới điểm neo khi đã đặt thanh xuống.',{aliases:['Landmine Goblet Squat']});
+  guide('landmine_hack_squat','Hack squat tựa vai vào đòn neo','Landmine Hack Squat','legs','Đòn landmine neo chắc, đệm vai và giá đỡ đầu đòn',3,'quads glutes','abs hams',
+    'Quay lưng về điểm neo, đặt đầu đòn có đệm trên một vai với người hỗ trợ. Giữ đầu đòn bằng hai tay, chân hơi tiến trước.',
+    'Tựa nhẹ vào đệm, hạ người theo cung đòn rồi đạp sàn đứng lên. Đặt thanh lên giá trước khi đổi vai giữa các hiệp.',
+    'Đệm trượt về cổ hoặc thân nghiêng','Dừng, trả đòn vào giá và chọn tải nhẹ hơn.',{easy:'Landmine squat hướng mặt về điểm neo.'});
+  guide('belt_squat','Squat đeo đai tải ở hông','Belt Squat','legs','Máy Belt Squat và đai chuyên dụng',2,thigh,'hams abs',
+    'Đeo đai đúng vị trí quanh hông. Gắn móc tải theo hướng dẫn máy và kiểm tra khóa trước khi nhả chốt.',
+    'Vịn tay cầm để giữ thăng bằng, gập gối và hông rồi đứng lên bằng lực chân. Gài lại chốt trước khi tháo đai.',
+    'Dùng tay kéo người lên','Giảm tải và chỉ tựa tay nhẹ lên tay cầm.',{aliases:['Hip Belt Squat','Belt Squat Machine']});
+  aliasesFor('incline_chest_press_machine','Đẩy ngực trên bằng máy');
   const norm = value => String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
   const searchIndex = new Map(EX.map(e => {
-    const names = [e.name,e.en,...(e.aliases || []),...(window.DK_SEARCH_NAMES?.[e.id] || [])].map(norm);
+    const rawNames = [e.name,e.en,...(e.aliases || []),...(window.DK_SEARCH_NAMES?.[e.id] || [])];
+    const names = rawNames.map(norm);
+    const original = rawNames.map(s=>s.normalize('NFC').toLowerCase());
     const primaryGroups = primary(e);
     const tags = primaryGroups.flatMap(k => [label(k),regions[k]?.[1],...Object.keys(groups).filter(parent => groups[parent].includes(k)).map(parent => MUS[parent])]);
-    return [e.id,{ names, fields:[...names,...[e.id,e.cat,e.equip,e.mode,...tags].map(norm)] }];
+    return [e.id,{ names, original, fields:[...names,...[e.id,e.cat,e.equip,e.mode,...tags].map(norm)] }];
   }));
   function matches(e,key) {
     const p = primary(e);
@@ -113,14 +396,19 @@
     const q = norm(query), tokens = q.split(' '), compact = q.replace(/ /g,'');
     const candidates = EX.filter(e => (mode === 'all' || (mode === 'beginner' ? e.lvl === 1 : mode === e.mode)) && matches(e,filter));
     if (!q) return candidates;
-    return candidates.map(e => {
-      const {names,fields} = searchIndex.get(e.id);
-      const score = names.some(x => x === q || x.replace(/ /g,'') === compact) ? 4
+    // Vietnamese tone marks distinguish, for example, “tạ đơn” and “tạ đòn”.
+    const input=String(query).trim().toLowerCase().normalize('NFC');
+    const ranked = candidates.map(e => {
+      const {names,original,fields} = searchIndex.get(e.id);
+      const score = original.includes(input) ? 5 : names.some(x => x === q || x.replace(/ /g,'') === compact) ? 4
         : names.some(x => x.startsWith(q) || x.replace(/ /g,'').includes(compact)) ? 3
         : fields.some(x => x.replace(/ /g,'').includes(compact)) ? 2
         : tokens.every(t => fields.some(x => x.includes(t))) ? 1 : 0;
       return {e,score};
-    }).filter(x => x.score).sort((a,b) => b.score-a.score).map(x => x.e);
+    }).filter(x => x.score).sort((a,b) => b.score-a.score);
+    // Long exact names should not match unrelated descriptions with the same words.
+    const exact = ranked[0]?.score>=4 && tokens.length>=4;
+    return ranked.filter(x=>!exact||x.score===ranked[0].score).map(x=>x.e);
   }
 
   window.DK_EXERCISE_LIBRARY = { regions, groups, primary, secondary, label, category, list };

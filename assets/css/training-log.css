@@ -1,0 +1,23 @@
+
+#dkTrainingLog{margin-top:24px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+#dkTrainingLog h2{margin:0 0 8px} #dkTrainingLog h3{margin:14px 0 8px}
+#dkTrainingLog button,#dkTrainingLog label[for=dkLogImport]{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:38px;padding:8px 13px;cursor:pointer}
+#dkWeeklyForm,#dkSetLog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+#dkWeeklyForm label,#dkSetLog label{display:grid;gap:4px;font-size:13px;min-width:0}
+#dkWeeklyForm input,#dkWeeklyForm select,#dkSetLog input{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px;font-size:16px}
+#dkWeeklyForm .dk-log-exercise{grid-column:1/-1}
+#dkWeeklyForm button,#dkSetLog button{background:#d80d30;color:white;border:0;border-radius:10px;padding:10px;font-weight:650;min-height:42px}
+#dkWeeklyForm #dkLogCancel{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+#dkTrainingLog [hidden],#dkSetLog[hidden]{display:none!important}
+#dkWeekControl,#dkLogTransfer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+#dkWeekRange{flex:1;min-width:140px;text-align:center}
+#dkSummary{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+#dkSummary>div{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;display:grid;gap:4px}
+#dkSummary b{font-size:22px}#dkSummary span,#dkTrainingLog small,#dkWeekCompare,#dkSetStatus{color:var(--mut);font-size:12px}
+.dk-log-summary-row,#dkLogHistory li{padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.dk-log-summary-row span{font-size:13px;color:var(--mut)}#dkLogHistory{padding:0;list-style:none}#dkLogHistory li>div{display:flex;gap:5px}
+#dkSetLog{max-width:430px;margin:8px auto;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left}
+#dkSetLog button,#dkSetStatus{grid-column:1/-1}#dkSetStatus{margin:0;overflow-wrap:anywhere}
+#dkSetLog input{min-height:34px;font-size:16px}#dkSetLog label{font-size:12px}#dkSetLog button{min-height:36px;padding:6px}
+#dkLogImport{position:absolute;width:1px;height:1px;opacity:0}
+@media(max-width:600px){#dkTrainingLog{padding:12px}#dkSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#dkSetLog{gap:4px}#pl #ps{max-height:100dvh;overflow:auto}}

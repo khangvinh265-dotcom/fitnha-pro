@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DK Fitness: tập đúng form, ăn đúng lượng, tích điểm mỗi buổi</title>
+<link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
+<link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
+<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 86 bài Calisthenics và Gym trên mô hình người 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
+<meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập 4 tuần.">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link rel="stylesheet" href="assets/css/dk-noir.css?v=2">
+<style>
+ #vw [data-v="hands"][hidden]{display:none!important}
+ @media(max-width:600px){
+   #stage #vw [data-v="hands"]{position:absolute;top:85px;right:-41px;max-width:43px;line-height:1.15;white-space:normal}
+ }
+ </style>
+ <link rel="stylesheet" href="assets/css/planner.css?v=10">
+<link rel="stylesheet" href="assets/css/studio.css?v=11">
+<link rel="stylesheet" href="assets/css/training-log.css?v=12.2">
+</head>
+<body data-view="tong-quan">
+
+<nav class="topnav" aria-label="Điều hướng chính">
+  <div class="nv">
+    <a class="logo" href="#tong-quan" aria-label="DK Fitness, về trang Tổng quan"><img src="assets/images/logo-dk-chu.webp" width="110" height="39" alt="DK Fitness"></a>
+    <div class="nl">
+      <a href="#tong-quan" class="on" aria-current="page">Tổng quan</a>
+      <a href="#luyen-tap">Luyện tập</a>
+      <a href="#lich-trinh">Lịch tập</a>
+      <a href="#dinh-duong">Dinh dưỡng</a>
+      <a href="#dong-luc">Động lực</a>
+      <a href="#thanh-tich">Bấm giờ</a>
+      <a href="#sang-lap">Nhà sáng lập</a>
+    </div>
+    <div class="nv-act">
+      <a class="pts-chip" href="#ho-so" aria-label="Điểm tích lũy của bạn"><span id="navRing"></span><b id="navPts">0</b><small>điểm</small></a>
+      <button id="deviceSwitchBtn" type="button" title="Đổi giao diện Máy tính / Điện thoại"><span class="dev-txt">Máy tính</span></button>
+      <button id="themeBtn" type="button" title="Đổi nền sáng / tối" aria-label="Đổi nền sáng hoặc tối"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+      <button id="ggAuthBtn" type="button" title="Liên kết tài khoản Google"><span id="ggAuthLabel">Đăng nhập</span></button>
+      <button id="today" type="button">Tập <span class="lg">buổi </span>hôm nay</button>
+    </div>
+  </div>
+</nav>
+
+<main id="app">
+<!-- ==================== TỔNG QUAN ==================== -->
+<div class="view on" id="tong-quan">
+  <section class="dk-hub" aria-label="Tổng quan tuần tập">
+    <div class="wrap">
+      <div class="dk-head"><div><div id="dkDate"></div><h1>Hôm nay</h1></div>
+      <button data-setup><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tạo lịch</button></div>
+      <div id="dkWeek" aria-label="Lịch tuần"></div>
+      <div class="dk-board">
+        <article id="dkBanner">
+          <div class="ring" data-engrave aria-hidden="true"></div>
+          <img id="dkFigure" alt="" src="assets/images/studio/cuon-ta.webp">
+          <div id="dkMain" aria-live="polite"></div>
+        </article>
+        <div class="dk-side"><a href="#lich-trinh" id="dkStats"></a><div id="dkLog"></div></div>
+      </div>
+      <div class="dk-head dk-sub"><h2>Tập theo nhóm cơ</h2><a href="#luyen-tap">Thư viện ↗</a></div>
+      <div id="dkGroups"></div>
+      <div id="dkHistory"></div>
+    </div>
+  </section>
+  <section class="hero">
+    <div class="wrap hero-g">
+      <div class="hero-copy">
+        <h2 class="dk-quote">Mỗi phút tập là một nét cơ được khắc lên cơ thể.</h2>
+        <p class="hero-lead">Tập đúng kỹ thuật tại nhà hoặc phòng gym. Mô hình 3D chỉ rõ cơ đang làm việc, camera chỉnh tư thế chạy ngay trên thiết bị của bạn.</p>
+        <div class="hero-cta">
+          <a class="btn pri" href="#luyen-tap">Chọn bài tập</a>
+          <a class="btn" href="#lich-trinh">Xem lịch tập</a>
+        </div>
+      </div>
+      <div class="hero-stage">
+        <div class="ring" data-engrave aria-hidden="true"></div>
+        <img src="assets/images/studio/pullup.webp" width="1200" height="1200" alt="Mô hình 3D bài Kéo xà đơn, tô đỏ cơ xô, tay trước" class="on">
+        <img src="assets/images/studio/barbell_squat.webp" width="1200" height="1200" alt="Mô hình 3D bài Gánh tạ đòn, tô đỏ đùi trước, mông">
+        <img src="assets/images/studio/deadlift.webp" width="1200" height="1200" alt="Mô hình 3D bài Deadlift kéo tạ từ sàn, tô đỏ đùi sau, mông, lưng dưới">
+        <img src="assets/images/studio/barbell_row.webp" width="1200" height="1200" alt="Mô hình 3D bài Chèo tạ đòn cúi người, tô đỏ cơ thang, lưng dưới">
+      </div>
+    </div>
+    <div class="wrap hero-bar">
+      <div class="hero-tabs" role="group" aria-label="Chọn bài mẫu để xem">
+        <button type="button" class="hero-tab" data-id="pullup" aria-pressed="true"><b>Kéo xà đơn</b><small>Cơ xô, tay trước</small></button>
+        <button type="button" class="hero-tab" data-id="barbell_squat" aria-pressed="false"><b>Gánh tạ đòn</b><small>Đùi trước, mông</small></button>
+        <button type="button" class="hero-tab" data-id="deadlift" aria-pressed="false"><b>Deadlift kéo tạ từ sàn</b><small>Đùi sau, mông, lưng dưới</small></button>
+        <button type="button" class="hero-tab" data-id="barbell_row" aria-pressed="false"><b>Chèo tạ đòn cúi người</b><small>Cơ thang, lưng dưới</small></button>
+      </div>
+      <a class="hero-open" href="#luyen-tap" data-dk-ex="pullup">Mở bài <span>Kéo xà đơn</span></a>
+    </div>
+  </section>
+
+  <section class="areas" aria-labelledby="areasH">
+    <div class="wrap ar-g">
+      <div class="ar-pic" aria-hidden="true">
+        <img src="assets/images/studio/treo-xa.webp" width="960" height="960" alt="" loading="lazy" class="on">
+        <img src="assets/images/studio/chung-chan.webp" width="960" height="960" alt="" loading="lazy">
+        <img src="assets/images/studio/cuon-ta.webp" width="960" height="960" alt="" loading="lazy">
+        <img src="assets/images/studio/hit-dat.webp" width="960" height="960" alt="" loading="lazy">
+        <img src="assets/images/studio/xa-kep.webp" width="960" height="960" alt="" loading="lazy">
+      </div>
+      <div class="ar-list">
+        <h2 id="areasH">Tất cả cho một buổi tập trọn vẹn</h2>
+        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật từng bài, lỗi thường gặp và cách sửa, kèm mô hình 3D và camera chỉnh tư thế.</span><span class="ar-n"><b>86</b> bài tập</span></a>
+        <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
+        <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
+        <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
+        <a class="ar" href="#bam-gio"><strong>Bấm giờ</strong><span class="ar-d">Đồng hồ buổi tập tính điểm theo thời gian thật, tích lũy qua sáu cấp hình thể.</span><span class="ar-n"><b>12</b> điểm mỗi phút</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="score" aria-labelledby="scoreH">
+    <div class="wrap score-g">
+      <a class="score-medal" id="homeMedal" href="#ho-so" aria-label="Xem hồ sơ thành tích"></a>
+      <div class="score-t">
+        <h2 id="scoreH">Điểm của bạn</h2>
+        <p class="score-n"><b id="homePts">0</b><span>trên 10.000 điểm</span></p>
+        <dl class="score-s">
+          <div><dt>Cấp hiện tại</dt><dd id="homeStage">Khởi đầu</dd></div>
+          <div><dt>Hôm nay</dt><dd id="homeToday">0</dd></div>
+          <div><dt>Ngày liên tiếp</dt><dd id="homeStreak">0</dd></div>
+          <div><dt>Còn để lên cấp</dt><dd id="homeNext">1.000</dd></div>
+        </dl>
+        <ol class="how" aria-label="Cách tích điểm">
+          <li><b>Bấm giờ</b> khi bắt đầu tập, dừng khi xong buổi.</li>
+          <li><b>Nhận điểm</b>: 12 điểm mỗi phút, nhân theo cường độ và cộng thưởng chuỗi ngày.</li>
+          <li><b>Bức tượng đổi dáng</b>: bớt mỡ, rõ cơ dần qua sáu cấp.</li>
+        </ol>
+        <a class="btn pri" href="#bam-gio">Bấm giờ buổi tập</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band home-energy">
+    <div class="wrap">
+      <h2>Hôm nay bạn thấy thế nào?</h2>
+      <p class="sub">Chọn mức năng lượng để nhận buổi tập vừa sức.</p>
+      <div class="en-row" id="homeEnergy" role="group" aria-label="Chọn mức năng lượng"></div>
+    </div>
+  </section>
+
+  <section class="home-found">
+    <div class="wrap">
+      <div class="hf-t">
+        <h2>Hai nhà đồng sáng lập</h2>
+        <a class="btn" href="#sang-lap">Xem phần giới thiệu</a>
+      </div>
+      <div class="hf-two" data-founder-mini></div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== LUYỆN TẬP (THU GỌN CHỨC NĂNG CHÍNH) ==================== -->
+<div class="view" id="luyen-tap">
+<section id="bai-tap">
+  <div class="lt-head" id="ltHead">
+    <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/treo-xa.webp" width="960" height="960" alt="" loading="lazy"></div>
+    <div class="wrap">
+      <div class="lt-top">
+        <div>
+          <h2>Luyện tập</h2>
+          <p class="sub">86 bài Calisthenics và Gym, có nhóm riêng cho người mới. Chọn bài để xem cách làm, mở mô hình 3D hoặc camera khi cần.</p>
+        </div>
+        <div class="lh-tools">
+          <input class="search-in" id="exSearch" type="search" placeholder="Tìm bài tập bằng Việt / Anh…" aria-label="Tìm bài tập, vùng cơ hoặc dụng cụ" autocomplete="off">
+          <button type="button" class="lt-filter-toggle" id="ltFilterBtn" aria-expanded="false" aria-controls="ltDrawer">Bộ lọc &amp; danh sách (<span data-ex-count>86</span>)</button>
+          <button type="button" class="ai-plan-btn" id="aiPlanToggleBtn" aria-expanded="false" aria-controls="aiPlanDrawer">Tự xếp lịch</button>
+        </div>
+      </div>
+      <div class="ai-plan-drawer" id="aiPlanDrawer" hidden>
+        <div class="ai-plan-hd">
+          <div>
+            <b>Tự xếp lịch 4 tuần</b>
+            <div class="ai-plan-stats" id="aiPlanProfileTxt">Chọn ngày rảnh và dụng cụ. Lịch được tính ngay trên thiết bị của bạn.</div>
+          </div>
+          <button type="button" class="lt-close-drawer" id="aiPlanCloseBtn" style="display:inline-flex">Đóng</button>
+        </div>
+        <div class="ai-plan-grid">
+          <label>Phong cách tập
+            <select id="apMode">
+              <option value="calisthenics">Calisthenics (tại nhà)</option>
+              <option value="gym">Gym (phòng tập)</option>
+              <option value="hybrid">Kết hợp (Hybrid)</option>
+            </select>
+          </label>
+          <label>Mục tiêu chính
+            <select id="apGoal">
+              <option value="mus">Tăng cơ, chuẩn form</option>
+              <option value="fat">Giảm mỡ giữ cơ</option>
+              <option value="end">Sức bền &amp; dẻo dai</option>
+            </select>
+          </label>
+          <label>Trình độ hiện tại
+            <select id="apLvl">
+              <option value="0">Mới bắt đầu</option>
+              <option value="1">Trung bình</option>
+              <option value="2">Nâng cao</option>
+            </select>
+          </label>
+          <label>Số buổi / tuần
+            <select id="apDays">
+              <option value="1">1 buổi / tuần</option>
+              <option value="2">2 buổi / tuần</option>
+              <option value="3" selected>3 buổi / tuần</option>
+              <option value="4">4 buổi / tuần</option>
+              <option value="5">5 buổi / tuần</option>
+              <option value="6">6 buổi / tuần</option>
+            </select>
+          </label>
+          <label>Thời lượng tối đa mỗi buổi
+            <select id="apMins">
+              <option value="20">20 phút</option>
+              <option value="30" selected>30 phút</option>
+              <option value="45">45 phút</option>
+              <option value="60">60 phút</option>
+              <option value="75">75 phút</option>
+              <option value="90">90 phút</option>
+            </select>
+          </label>
+          <label>Dụng cụ ở nhà
+            <select id="apGear"><option value="basic">Tường và sàn</option><option value="bar">Có xà thấp</option><option value="full">Có xà thấp và xà cao</option><option value="db">Có đôi tạ đơn</option></select>
+          </label>
+        </div>
+        <div id="apAvail" role="group" aria-label="Ngày rảnh"><b>Ngày rảnh</b><button type="button" data-avail="0" aria-pressed="false">T2</button><button type="button" data-avail="1" aria-pressed="false">T3</button><button type="button" data-avail="2" aria-pressed="false">T4</button><button type="button" data-avail="3" aria-pressed="false">T5</button><button type="button" data-avail="4" aria-pressed="false">T6</button><button type="button" data-avail="5" aria-pressed="false">T7</button><button type="button" data-avail="6" aria-pressed="false">CN</button></div>
+        <div class="ai-plan-preview" id="aiPlanPreview" aria-live="polite"></div>
+        <div class="ai-plan-acts">
+          <button type="button" class="pri" id="aiPlanGenBtn">Xem lịch đề xuất</button>
+          <small>Đổi ngày nếu lịch này chưa phù hợp.</small>
+        </div>
+        <div class="ai-plan-result" id="aiPlanResult" hidden>
+          <div id="aiPlanOutput"></div>
+          <div class="res-acts">
+            <button type="button" class="pri" id="aiPlanApplyBtn">Áp dụng vào Lịch tập 4 tuần</button>
+            <button type="button" id="aiPlanRegenBtn">Tạo phương án khác</button>
+          </div>
+        </div>
+      </div>
+      <div class="lt-drawer" id="ltDrawer">
+        <div class="lt-drawer-top">
+          <div class="seg" id="libModeSeg" role="group" aria-label="Phân loại bài tập">
+            <button data-m="all" aria-pressed="true">Tất cả (<span id="cntAll">86</span>)</button>
+            <button data-m="beginner" aria-pressed="false">Người mới (<span id="cntBeg">0</span>)</button>
+            <button data-m="calisthenics" aria-pressed="false">Calisthenics (<span id="cntCali">0</span>)</button>
+            <button data-m="gym" aria-pressed="false">Gym (<span id="cntGym">0</span>)</button>
+          </div>
+          <button type="button" class="lt-close-drawer" id="ltCloseDrawer">Đóng</button>
+        </div>
+        <div id="dkRail"></div><details id="dkMore"><summary>Lọc chi tiết</summary><div class="fl" id="fl" role="group" aria-label="Lọc theo vùng cơ chính"></div>
+        <p id="exActiveFilter" hidden></p></details>
+        <div class="cards-bar">
+          <label class="ex-lang" for="exLang">Tên bài
+            <select id="exLang"><option value="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select>
+          </label>
+          <span id="cardsCount" role="status" aria-live="polite">Hiển thị 86 bài tập</span>
+          <button type="button" id="cardsLayoutBtn" aria-pressed="false">Xem dạng lưới</button>
+        </div>
+        <div class="cards" id="cards" role="group" aria-label="Chọn bài tập" style="margin-bottom:0;border-bottom:0;padding-bottom:4px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lt-body" id="exDetail">
+    <div class="wrap">
+      <!-- Đầu bài tập & 2 nút hành động chính (bấm mới hiện 3D / Camera) -->
+      <div class="form-sheet ex-id">
+        <div class="meta-row">
+          <span class="m-pill calisthenics" id="iModePill">CALISTHENICS</span>
+          <span class="m-pill beg" id="iBegPill" hidden>Phù hợp người mới</span>
+          <span id="iMeta"></span>
+          <span class="tempo-pill" id="iTempo">Tempo: 3-1-1-0</span>
+        </div>
+        <h2 id="iName">Squat cơ bản</h2>
+        <p class="en" id="iEn"></p>
+        <div class="mus" id="iMus"></div>
+
+        <div class="lt-cta-bar">
+          <button type="button" class="pri" id="toggle3dBtn" aria-expanded="false">Xem mô hình 3D mẫu</button>
+          <button type="button" id="toggleCamBtn" aria-expanded="false">Quét camera chỉnh form</button>
+          <p class="ex-media-note" id="exMediaNote" hidden>Biến thể này có hướng dẫn chữ, chưa có mô hình 3D hoặc Camera AI riêng.</p>
+          <span class="kbd-hint"><kbd>/</kbd> Tìm bài · <kbd>Space</kbd> Dừng/Chạy 3D · <kbd>Esc</kbd> Đóng khung</span>
+        </div>
+      </div>
+
+      <!-- Khung Mô hình 3D (ẨN mặc định — bấm mới hiện) -->
+      <div class="drawer-panel" id="panel3d" hidden>
+        <div class="drawer-hd">
+          <b>Mô hình 3D minh họa: <span id="p3dTitle">Squat cơ bản</span></b>
+          <button type="button" id="close3dBtn">Thu gọn 3D</button>
+        </div>
+        <div id="stageHome">
+          <div class="stage" id="stage">
+            <canvas id="cv" aria-label="Mô hình AI 3D minh họa kỹ thuật bài tập. Kéo để xoay."></canvas>
+            <svg class="lines" id="lines" aria-hidden="true"></svg>
+            <div class="labs" id="labs" aria-hidden="true"></div>
+            <div class="m-tip" id="mTooltip" hidden></div>
+            <div class="muscle-key"><span>Cơ chính</span><span>Cơ phụ</span></div>
+            <p class="load" id="load">Đang khởi tạo mô hình AI 3D…</p>
+            <div class="vw" id="vw" role="group" aria-label="Góc nhìn 3D">
+              <button class="sb" data-v="def" aria-pressed="true">Góc chuẩn</button>
+              <button class="sb" data-v="front" aria-pressed="false">Trước</button>
+              <button class="sb" data-v="side" aria-pressed="false">Bên</button>
+              <button class="sb" data-v="back" aria-pressed="false">Sau</button>
+              <button class="sb" data-v="top" aria-pressed="false">Trên</button>
+              <button type="button" class="sb" data-v="hands" aria-pressed="false" hidden>Cận tay</button>
+            </div>
+            <div class="zm">
+              <button class="sb" id="zin" aria-label="Phóng to">+</button>
+              <button class="sb" id="zout" aria-label="Thu nhỏ">−</button>
+            </div>
+            <div class="ct">
+              <button class="sb" id="play">Tạm dừng</button>
+              <div class="sg" id="spd" role="group" aria-label="Tốc độ">
+                <button class="sb" data-s="0.5" aria-pressed="false">0,5×</button>
+                <button class="sb" data-s="1" aria-pressed="true">1×</button>
+                <button class="sb" data-s="1.5" aria-pressed="false">1,5×</button>
+              </div>
+              <button class="sb" id="lab" aria-pressed="false">Nhãn cơ</button>
+              <button class="sb" id="skinBtn" title="Đổi phong cách nhân vật 3D">Giải phẫu</button>
+              <span class="hint">Kéo xoay 360° · Bấm vào cơ để lọc bài</span>
+            </div>
+          </div>
+          <div class="motion-seek" id="motionSeek" hidden>
+            <label for="motionPhase">Tua động tác</label>
+            <input id="motionPhase" type="range" min="0" max="1000" value="0" step="1">
+            <span id="motionTime"></span>
+          </div>
+          <p class="cue" id="cue"></p>
+        </div>
+      </div>
+
+      <!-- Khung Quét Camera AI chỉnh form (ẨN mặc định — bấm mới hiện) -->
+      <div class="drawer-panel" id="panelCam" hidden>
+        <div class="drawer-hd">
+          <b>Quét Camera AI chỉnh form: <span id="pCamTitle">Squat cơ bản</span></b>
+          <button type="button" id="closeCamBtn">Đóng camera</button>
+        </div>
+        <div class="cam-wrap" id="ai-camera" style="border:0;background:transparent">
+          <div class="ai-grid">
+            <div>
+              <div class="cam-box mir" id="camBox">
+                <video id="aiVid" playsinline muted></video>
+                <canvas id="aiCv"></canvas>
+                <div class="cam-empty" id="camEmpty">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                  <h3>Camera AI sẵn sàng soi form</h3>
+                  <p>Đặt máy theo hướng dẫn của bài. Góc khớp được ước tính từ hình ảnh 2D trên thiết bị. Bạn có thể thử mẫu 3D trước khi mở camera.</p>
+                </div>
+                <div class="cam-hud-top" id="camHudTop" hidden>
+                  <span class="status-pill" id="aiStatus"><span class="dot"></span><span id="aiStatusTxt">Đang khởi động AI…</span></span>
+                  <div class="cam-mini-btns">
+                    <button id="aiVoiceBtn" aria-pressed="true">Giọng nói: Bật</button>
+                    <button id="aiFlipBtn">Đổi cam</button>
+                  </div>
+                </div>
+              </div>
+              <div class="cam-hud-bot" id="camHudBot" hidden>
+                  <div class="live-cue" id="liveCue">
+                    <small id="liveCueTag">HƯỚNG DẪN</small>
+                    <b id="liveCueTxt">Vào khung hình để bắt đầu phân tích…</b>
+                  </div>
+                  <div class="live-cnt">
+                    <b id="liveCnt">0</b>
+                    <span id="liveCntLbl">LẦN TẬP</span>
+                  </div>
+              </div>
+              <div class="metrics-row">
+                <div class="m-box"><span id="m1Lbl">Góc gối</span><b id="m1Val">—</b><small id="m1Hint">Chuẩn: ≤ 95°</small></div>
+                <div class="m-box"><span id="m2Lbl">Độ nghiêng lưng</span><b id="m2Val">—</b><small id="m2Hint">Chuẩn: &lt; 42°</small></div>
+                <div class="m-box"><span>Khung hình đạt</span><b id="m3Val">—</b><small>Cập nhật trực tiếp</small></div>
+              </div>
+            </div>
+
+            <div class="ai-panel">
+              <div class="ai-card">
+                <h3>Điều khiển soi form</h3>
+                <div class="seg" id="aiModeSeg" role="group" aria-label="Lọc bài Camera AI" hidden>
+                  <button data-m="all" aria-pressed="true">Tất cả</button>
+                  <button data-m="calisthenics" aria-pressed="false">Calisthenics</button>
+                  <button data-m="gym" aria-pressed="false">Gym</button>
+                </div>
+                <div class="ai-ex-list" id="aiExList" hidden></div>
+                <select class="ai-sel" id="aiExSelect" aria-label="Đổi nhanh bài tập soi AI"></select>
+                <p class="angle-tip" id="aiAngleTip"></p><small style="color:var(--mut)">AI ước tính theo hình chiếu 2D. Máy không xác nhận được lực hỗ trợ, độ chắc của dụng cụ hay lưng có chạm thảm. Với bài một bên, đặt bên tập gần máy và đổi bên sau mỗi hiệp.</small>
+                <div class="ai-actions">
+                  <button class="pri" id="aiStartBtn">Bật Camera &amp; Bắt đầu</button>
+                  <button id="aiDemoBtn">Chạy mô phỏng thử</button>
+                </div>
+              </div>
+
+              <div class="ai-card" id="aiReportCard">
+                <h3>Báo cáo Ưu &amp; Nhược điểm</h3>
+                <div id="aiReportEmpty" style="color:var(--mut);font-size:14px">
+                  Tập ít nhất 1 lần (hoặc giữ Plank vài giây) rồi bấm <b>Dừng &amp; Xem báo cáo</b> để xem điểm form và lỗi cần chỉnh.
+                </div>
+                <div id="aiReportBody" hidden>
+                  <div class="rep-head">
+                    <div class="score-ring"><b id="repScore">88</b><span>/ 100 điểm form</span></div>
+                    <span class="grade-tag good" id="repGrade">Xuất sắc</span>
+                  </div>
+                  <p id="repSummary" style="margin:0 0 12px;font-size:14px;color:var(--mut)"></p>
+                  <div class="fb-cols">
+                    <div class="fb-box pros"><h4>Ưu điểm</h4><ul id="repPros"></ul></div>
+                    <div class="fb-box cons"><h4>Cần điều chỉnh</h4><ul id="repCons"></ul></div>
+                  </div>
+                  <div class="snap-wrap" id="repSnaps" hidden></div>
+                </div>
+              </div>
+
+              <div class="ai-card" id="aiHistCard" hidden>
+                <h3>Lịch sử soi form gần đây</h3>
+                <div class="hist-list" id="aiHistList"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hướng dẫn Form mẫu gọn gàng -->
+      <div class="form-sheet ex-how">
+        <div class="info">
+          <h3>Bốn điểm khóa form</h3>
+          <div class="check-grid" id="iChecks"></div>
+
+          <h3>Các bước thực hiện</h3>
+          <ol id="iSteps"></ol>
+
+          <h3>Lỗi thường gặp và cách sửa</h3>
+          <div class="err-cards" id="iErr"></div>
+
+          <h3>Nhịp thở</h3>
+          <p class="br" id="iBr"></p>
+
+          <h3>Số hiệp và số lần theo trình độ</h3>
+          <div class="dose" id="iDose"></div>
+
+          <div class="vr">
+            <p><b>Bài dễ hơn</b><span id="iEasy"></span></p>
+            <p><b>Bài khó hơn</b><span id="iHard"></span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ==================== DINH DƯỠNG ==================== -->
+<div class="view" id="dinh-duong">
+<header class="vh">
+  <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/cuon-ta.webp" width="960" height="960" alt="" loading="lazy"></div>
+  <div class="wrap"><h2>Dinh dưỡng</h2><p class="sub">Nhập số đo để biết BMI theo chuẩn châu Á, năng lượng cần mỗi ngày và lượng đạm phù hợp với mục tiêu tăng cơ hoặc giảm mỡ.</p></div>
+</header>
+<section id="bmi" class="band">
+  <div class="wrap">
+    <div>
+      <h3 class="sec-h3">Số đo của bạn</h3>
+      <form class="fm" id="bmiF" novalidate>
+        <div class="fd full"><span>Giới tính</span><div class="seg" id="sex" role="group" aria-label="Giới tính"><button type="button" data-v="m">Nam</button><button type="button" data-v="f">Nữ</button></div></div>
+        <label>Tuổi<input id="age" type="number" inputmode="numeric" min="13" max="90"></label>
+        <label>Chiều cao (cm)<input id="hgt" type="number" inputmode="decimal" min="120" max="230"></label>
+        <label>Cân nặng (kg)<input id="wgt" type="number" inputmode="decimal" min="30" max="250" step="0.1"></label>
+        <label>Vòng eo (cm, tùy chọn)<input id="waist" type="number" inputmode="decimal" min="40" max="200"></label>
+        <label class="full">Mức vận động hiện tại
+          <select id="act">
+            <option value="1.2">Ít vận động: ngồi nhiều, chưa tập</option>
+            <option value="1.375">Nhẹ: tập 1–3 buổi mỗi tuần</option>
+            <option value="1.55">Vừa: tập 3–5 buổi mỗi tuần</option>
+            <option value="1.725">Nhiều: tập 6–7 buổi mỗi tuần</option>
+            <option value="1.9">Rất nhiều: lao động nặng hoặc tập 2 lần/ngày</option>
+          </select>
+        </label>
+        <div class="fd full"><span>Chuẩn phân loại BMI</span><div class="seg" id="std" role="group" aria-label="Chuẩn BMI"><button type="button" data-v="asia">Châu Á (người Việt)</button><button type="button" data-v="who">Quốc tế WHO</button></div></div>
+      </form>
+      <p class="smp" id="smp">Đang hiển thị số liệu mẫu. Nhập số đo của bạn để tính lại.</p>
+    </div>
+    <div>
+      <p class="lb">Chỉ số BMI</p>
+      <div class="bt"><span class="bv" id="bVal">—</span><span class="bc" id="bCat"></span></div>
+      <div class="ga"><div class="gb" id="gb"></div><span class="gm" id="gm"></span><div class="gt" id="gt"></div></div>
+      <div class="kf" id="kf"></div>
+      <p class="adv" id="adv"></p>
+      <button class="pri" id="useGoal">Áp dụng mục tiêu này cho lịch tập</button>
+      <p class="note">BMI không phân biệt mỡ và cơ. Năng lượng tính theo công thức Mifflin–St Jeor (sai số ±10%).</p>
+    </div>
+  </div>
+</section>
+
+<section id="tu-van" class="band">
+  <div class="wrap">
+    <div class="sec-top">
+      <div>
+        <h2>Ăn gì để giảm hoặc tăng cân</h2>
+        <p class="sub">Các con số tính từ số đo bạn nhập ở trên. Chọn mục tiêu để xem cần ăn bao nhiêu và nên ưu tiên món nào.</p>
+      </div>
+      <div class="seg" id="nuGoal" role="group" aria-label="Mục tiêu dinh dưỡng">
+        <button type="button" data-g="lose">Giảm cân</button>
+        <button type="button" data-g="keep">Giữ dáng, tăng cơ</button>
+        <button type="button" data-g="gain">Tăng cân</button>
+      </div>
+    </div>
+    <div class="nu-grid">
+      <div class="nu-target">
+        <p class="lb">Năng lượng nên ăn mỗi ngày</p>
+        <div class="nu-kcal"><b id="nuKcal">—</b><span>kcal</span></div>
+        <p class="nu-rate" id="nuRate"></p>
+        <div class="nu-macro"><svg id="nuDonut" viewBox="0 0 120 120" role="img" aria-label="Tỉ lệ đạm, tinh bột, chất béo"></svg><ul id="nuMacro"></ul></div>
+        <dl class="nu-facts" id="nuFacts"></dl>
+      </div>
+      <div class="nu-plate">
+        <h3>Đĩa ăn mỗi bữa</h3>
+        <svg id="nuPlate" viewBox="0 0 240 240" role="img" aria-label="Tỉ lệ đĩa ăn"></svg>
+        <ul class="plate-leg" id="nuPlateLeg"></ul>
+      </div>
+      <div class="nu-tips">
+        <h3 id="nuTipsH">Nguyên tắc</h3>
+        <ol id="nuTips"></ol>
+      </div>
+    </div>
+    <h3 class="nu-h3">Thực đơn mẫu một ngày</h3>
+    <div class="meals" id="nuMeals"></div>
+    <div class="food-hd">
+      <h3 class="nu-h3">Thực phẩm cần thiết</h3>
+      <div class="fl" id="nuCats" role="group" aria-label="Lọc nhóm thực phẩm"></div>
+    </div>
+    <button class="dk-start" data-journal>Nhật ký ăn uống hôm nay ↗</button><div class="foods" id="nuFoods"></div>
+    <p class="note">Năng lượng và lượng đạm là ước tính tham khảo cho khẩu phần thông dụng. Nếu bạn đang mang thai, có bệnh lý như tiểu đường, bệnh thận, tim mạch hoặc đang dùng thuốc, hãy hỏi bác sĩ hay chuyên gia dinh dưỡng trước khi đổi chế độ ăn.</p>
+  </div>
+</section>
+</div>
+
+<!-- ==================== LỊCH TẬP ==================== -->
+<div class="view" id="lich-trinh">
+<header class="vh">
+  <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/chung-chan.webp" width="960" height="960" alt="" loading="lazy"></div>
+  <div class="wrap"><h2>Lịch tập 4 tuần</h2><p class="sub">Chọn ngày rảnh và số phút tối đa. Lịch tự chia buổi tập, dành chỗ cho nghỉ ngơi và giảm tải ở tuần 4.</p></div>
+</header>
+<section id="lich" class="band">
+  <div class="wrap">
+    <button class="dk-start" data-setup>Tự xếp lịch theo từng bước ↗</button><div class="pc">
+      <fieldset><legend>Phong cách tập</legend><div class="seg" id="planMode"><button data-v="calisthenics">Calisthenics</button><button data-v="gym">Gym</button><button data-v="hybrid">Kết hợp</button></div></fieldset>
+      <fieldset><legend>Mục tiêu</legend><div class="seg" id="goal"><button data-v="mus">Tăng cơ, chuẩn form</button><button data-v="fat">Giảm mỡ</button><button data-v="end">Sức bền</button></div></fieldset>
+      <fieldset><legend>Trình độ</legend><div class="seg" id="lvl"><button data-v="0">Mới bắt đầu</button><button data-v="1">Trung bình</button><button data-v="2">Nâng cao</button></div></fieldset>
+      <fieldset><legend>Ngày tập</legend><div class="seg" id="days"><button data-v="0">T2</button><button data-v="1">T3</button><button data-v="2">T4</button><button data-v="3">T5</button><button data-v="4">T6</button><button data-v="5">T7</button><button data-v="6">CN</button></div></fieldset>
+      <fieldset><legend>Tối đa mỗi buổi</legend><div class="seg" id="mins"><button data-v="20">20p</button><button data-v="30">30p</button><button data-v="45">45p</button><button data-v="60">60p</button><button data-v="75">75p</button><button data-v="90">90p</button></div></fieldset>
+    </div>
+    <p><a href="#thanh-tich">Nhật ký rep, tạ và tiến độ tuần ↗</a></p>
+<div id="splitSuggest">
+      <div>
+        <span>Lịch tự xếp theo ngày rảnh</span>
+        <b id="splitLabel">Toàn thân A · Toàn thân B · Toàn thân A</b>
+      </div>
+      <div class="seg" id="splitPresets" role="group" aria-label="Chọn nhanh số buổi tập mỗi tuần">
+        <button type="button" data-n="1">1 buổi</button>
+        <button type="button" data-n="2">2 buổi</button>
+        <button type="button" data-n="3">3 buổi</button>
+        <button type="button" data-n="4">4 buổi</button>
+        <button type="button" data-n="5">5 buổi</button>
+        <button type="button" data-n="6">6 buổi</button>
+      </div>
+    </div>
+    <div class="dk-guide">
+      <div class="dk-gear">
+        <label id="homeGear">Dụng cụ ở nhà
+          <select id="planGear"><option value="basic">Tường và sàn</option><option value="bar">Có xà thấp</option><option value="full">Có xà thấp và xà cao</option><option value="db">Có đôi tạ đơn</option></select>
+        </label>
+        <label><input id="planIncrease" type="checkbox"> Tăng dần ở tuần 2–3 khi đã tập vững</label>
+      </div>
+      <p id="planWhy" aria-live="polite"></p>
+      <details><summary>Cách xếp lịch và lưu ý khi tập</summary>
+        <p>Lịch dành cho người lớn khỏe mạnh. 3 buổi Full Body; 4 buổi Upper/Lower; 5 buổi Push/Pull/Leg/Upper/Lower; 6 buổi Push/Pull/Leg hai vòng. Người mới và lịch toàn thân sát ngày được giảm tải. Chọn thời lượng phù hợp và nghỉ thêm khi cần.</p>
+        <p>Chỉ bật tăng dần khi bạn hoàn thành các hiệp với tư thế ổn định và còn sức. Mỗi tuần thêm 1 lần hoặc 5 giây mỗi hiệp nếu thời gian cho phép. Tuần 4 tập nhẹ hơn. Nếu đau, hãy dừng bài. Khi đang chấn thương hoặc có hạn chế vận động, hãy hỏi chuyên gia trước khi tập.</p>
+        <p>Tham khảo <a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM</a>, <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842" target="_blank" rel="noopener">Mayo Clinic</a>, <a href="https://jeffnippard.com/products/fundamentals-hypertrophy-program" target="_blank" rel="noopener">Jeff Nippard</a> và <a href="https://www.nerdfitness.com/blog/beginner-body-weight-workout-burn-fat-build-muscle/" target="_blank" rel="noopener">Steve Kamb</a>.</p>
+      </details>
+    </div>
+    <div class="sm">
+      <div class="st"><span>Tuần này đã tập</span><b id="stDone">0/0</b><i class="pg"><u id="stBar"></u></i></div>
+      <div class="st"><span>Năng lượng tiêu hao</span><b id="stK">0</b><small>kcal/tuần, ước tính theo MET</small></div>
+      <div class="st"><span>Thời gian tập</span><b id="stM">0</b><small>phút mỗi tuần</small></div>
+    </div>
+    <h3 class="h3">Chu kỳ 4 tuần</h3>
+    <div class="ws" id="ws" role="group" aria-label="Xem tuần trong chu kỳ"></div>
+    <p class="rpe">Mức gắng sức 6/10 là vừa sức, vẫn còn dư vài lần lặp. Mỗi buổi gồm 5 phút khởi động và 2 phút thả lỏng. Dừng khi đau. Chọn tên bài để xem cách tập.</p>
+    <div class="rows" id="rows"></div>
+    <div class="pa"><button id="undo">Hoàn tác đổi bài</button><button id="restart">Bắt đầu lại từ tuần 1</button></div>
+  </div>
+</section>
+</div>
+
+<!-- ==================== ĐỘNG LỰC ==================== -->
+<div class="view" id="dong-luc">
+<header class="vh">
+  <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/hit-dat.webp" width="960" height="960" alt="" loading="lazy"></div>
+  <div class="wrap"><h2>Động lực</h2><p class="sub">Ngày mệt không có nghĩa là ngày bỏ tập. Chọn mức gần nhất với cảm giác của bạn để nhận buổi tập vừa sức. Điểm danh lần đầu mỗi ngày được cộng 10 điểm.</p></div>
+</header>
+  <section id="nang-luong" class="band">
+    <div class="wrap">
+      <div class="sec-top">
+        <div>
+          <h2>Hôm nay bạn thấy thế nào?</h2>
+        </div>
+      </div>
+      <div class="en-row" id="enLevels" role="group" aria-label="Chọn mức năng lượng"></div>
+      <div class="en-result" id="enResult" hidden>
+        <div>
+          <p class="en-msg" id="enMsg"></p>
+          <p class="en-note" id="enNote"></p>
+        </div>
+        <div class="en-plan">
+          <p class="lb">Buổi tập vừa sức</p>
+          <h3 id="enPlanH"></h3>
+          <p id="enPlanP"></p>
+          <button type="button" id="enGo">Hẹn giờ và bắt đầu</button>
+        </div>
+      </div>
+      <div class="en-kit">
+        <div class="breath">
+          <div class="br-orb" id="brOrb" aria-live="polite"><span id="brTxt">Sẵn sàng</span></div>
+          <div>
+            <h3>Nạp lại trong 64 giây</h3>
+            <p>Thở hộp: hít vào 4 giây, giữ 4 giây, thở ra 4 giây, giữ 4 giây. Bốn vòng giúp nhịp tim chậm lại và đầu óc tỉnh táo trước khi tập.</p>
+            <button type="button" id="brBtn">Bắt đầu thở</button>
+          </div>
+        </div>
+        <ul class="quick">
+          <li><b>Uống 300 ml nước</b>Thiếu nước nhẹ cũng đủ làm bạn thấy uể oải. Uống trước khi quyết định có tập hay không.</li>
+          <li><b>Ăn nhẹ trước 45 phút</b>Một quả chuối với hộp sữa chua cho đủ năng lượng mà không nặng bụng.</li>
+          <li><b>Nhạc 120–140 nhịp</b>Danh sách nhạc nhanh giúp nhịp tập đều và quên cảm giác mệt.</li>
+          <li><b>Thay đồ tập ngay</b>Mặc đồ tập là đã bước được nửa đường. Phần còn lại dễ hơn bạn nghĩ.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="the-lat" class="band">
+    <div class="wrap">
+      <div class="sec-top">
+        <div>
+          <h2>Lật một lá, nhận một lời nhắn</h2>
+          <p class="sub">Mỗi lá là một lời động viên khác nhau kèm một thử thách nhỏ. Lật lá đầu tiên trong ngày được cộng 10 điểm chuyên cần.</p>
+        </div>
+        <div class="ft-act"><button type="button" id="ftShuffle">Chia bài mới</button><span id="ftCount" aria-live="polite"></span></div>
+      </div>
+      <div class="deck" id="deck"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ==================== BẤM GIỜ & THÀNH TÍCH ==================== -->
+<div class="view" id="thanh-tich">
+<header class="vh">
+  <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/xa-kep.webp" width="960" height="960" alt="" loading="lazy"></div>
+  <div class="wrap"><h2>Bấm giờ và tích điểm</h2><p class="sub">Bật đồng hồ khi bắt đầu, bấm “Kết thúc và nhận điểm” khi xong. Đồng hồ vẫn chạy đúng khi bạn chuyển tab hoặc tải lại trang.</p></div>
+</header>
+  <section id="bam-gio" class="band">
+    <div class="wrap">
+      <div class="tm-grid">
+        <div class="chrono">
+          <svg id="tmDial" viewBox="0 0 320 320" aria-hidden="true"></svg>
+          <div class="chrono-face" aria-live="off">
+            <span class="ch-lbl" id="tmLbl">Thời gian tập</span>
+            <b id="tmTime">00:00</b>
+            <span class="ch-pts" id="tmPts">+0 điểm</span>
+            <span class="ch-state" id="tmState">Sẵn sàng</span>
+          </div>
+        </div>
+        <div class="tm-ctl">
+          <fieldset><legend>Chế độ</legend>
+            <div class="seg" id="tmMode"><button type="button" data-v="up">Bấm giờ tự do</button><button type="button" data-v="down">Hẹn giờ đếm ngược</button></div>
+          </fieldset>
+          <fieldset id="tmPreBox"><legend>Thời lượng</legend>
+            <div class="seg" id="tmPre"><button type="button" data-v="10">10 phút</button><button type="button" data-v="15">15</button><button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="45">45</button><button type="button" data-v="60">60</button></div>
+          </fieldset>
+          <fieldset><legend>Cường độ</legend>
+            <div class="int" id="tmInt"></div>
+          </fieldset>
+          <div class="tm-btns">
+            <button type="button" class="pri" id="tmStart">Bắt đầu</button>
+            <button type="button" id="tmFinish" disabled>Kết thúc và nhận điểm</button>
+            <button type="button" id="tmReset" disabled>Hủy</button>
+          </div>
+          <div class="cheer" id="tmCheer">
+            <p id="tmCheerTxt" aria-live="polite">Đặt điện thoại xuống, bấm Bắt đầu. Cứ 5 phút sẽ có một lời cổ vũ.</p>
+            <button type="button" id="tmLow">Mình đang đuối sức</button>
+          </div>
+          <p class="tm-rule"><b>Luật tính điểm:</b> 12 điểm mỗi phút × hệ số cường độ, +50 khi tập đủ 20 phút, +10 mỗi ngày trong chuỗi (tối đa +70) ở buổi đầu tiên của ngày. Tối đa 1.500 điểm mỗi ngày. Chuỗi 10 ngày liên tiếp thưởng thêm 1.200 điểm. Buổi tập hoàn thành trong trình chạy lịch tập và báo cáo soi form AI cũng được cộng điểm.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="ho-so" class="band">
+    <div class="wrap pr-grid">
+      <div class="pr-av"><div class="medal" id="prMedal"></div></div>
+      <div class="pr-info">
+        <p class="lb">Hình thể của bạn</p>
+        <h2 id="prStage">Khởi đầu</h2>
+        <p id="prSub"></p>
+        <div class="pr-track" id="prTrack"><i id="prFill"></i></div>
+        <div class="pr-ticks" id="prTicks"></div>
+        <dl class="pr-stats">
+          <div><dt>Tổng điểm</dt><dd id="prTotal">0</dd></div>
+          <div><dt>Hôm nay</dt><dd id="prToday">0</dd></div>
+          <div><dt>Chuỗi ngày</dt><dd id="prStreak">0</dd></div>
+          <div><dt>Phút đã tập</dt><dd id="prMins">0</dd></div>
+        </dl>
+        <h3 class="pr-h3">10 ngày gần nhất</h3>
+        <div class="days10" id="prDays"></div>
+        <h3 class="pr-h3">Lịch sử tích điểm</h3>
+        <ol class="plog" id="prLog"></ol>
+        <div class="pr-act"><button type="button" id="prSeason">Bắt đầu mùa mới</button><span id="prSeasonHint">Đưa điểm về 0 để chinh phục lại sáu múi.</span></div>
+        <div class="gg-profile-bar" id="ggProfileBar">
+          <div>
+            <b id="ggProfTitle">Chưa liên kết tài khoản Google</b>
+            <small id="ggProfSub">Đăng nhập Google để gắn hồ sơ Gmail với tiến trình tập luyện của bạn.</small>
+          </div>
+          <button type="button" class="pri" id="ggProfBtn">Liên kết Google</button>
+        </div>
+      </div>
+    </div>
+    <div class="wrap stages" id="prStages"></div>
+<section class="wrap" id="dkTrainingLog" aria-label="Nhật ký sức mạnh">
+<h2>Nhật ký sức mạnh</h2><p class="sub">Ghi số rep, số tạ, thời gian thực tế. Dữ liệu lưu trên trình duyệt. Không tự lấy rep mô phỏng làm kết quả.</p>
+<form id="dkWeeklyForm">
+<label class="dk-log-exercise">Bài tập <select id="dkLogExercise" required></select></label>
+<label><span id="dkLogAmountLabel">Số rep thực tế</span><input id="dkLogAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label>
+<label>Tổng tạ ngoài (kg, tùy chọn)<input id="dkLogKg" type="number" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Bỏ trống nếu không ghi"></label>
+<label>Ngày tập<input id="dkLogDate" type="date" required></label><button id="dkLogSubmit" type="submit">Ghi hiệp</button><button id="dkLogCancel" type="button" hidden>Hủy sửa</button>
+</form><small>Ví dụ hai tạ đơn 10 kg: nhập tổng 20 kg; bài một bên ghi riêng mỗi bên. Với calisthenics không tạ, để trống kg.</small>
+<p id="dkWeeklyStatus" role="status"></p>
+<div id="dkWeekControl"><button id="dkWeekPrev" type="button" aria-label="Tuần trước">‹</button><b id="dkWeekRange"></b><button id="dkWeekNext" type="button" aria-label="Tuần sau">›</button><button id="dkWeekNow" type="button">Tuần này</button></div>
+<div id="dkSummary"></div><p id="dkWeekCompare"></p>
+<h3>Tiến độ theo bài</h3><div id="dkExSummary"></div><details><summary>Lịch sử từng hiệp · Sửa/xóa</summary><ol id="dkLogHistory"></ol></details>
+<div id="dkLogTransfer"><button id="dkLogExport" type="button">Xuất nhật ký JSON</button><label for="dkLogImport">Nhập nhật ký JSON</label><input type="file" id="dkLogImport" accept=".json,application/json"></div>
+</section>
+  </section>
+
+</div>
+
+<!-- ==================== NHÀ SÁNG LẬP (nội dung sửa trong assets/js/dk-founders.js) ==================== -->
+<div class="view" id="sang-lap">
+  <section class="fd-hero">
+    <div class="wrap fd-head">
+      <h2>Hai nhà đồng sáng lập</h2>
+      <p class="sub">Thanh đòn chỉ cân khi hai bên nặng bằng nhau. DK Fitness được dựng lên theo cách đó.</p>
+    </div>
+    <div class="wrap fd-two" id="fdBar"></div>
+  </section>
+  <section class="band fd-why">
+    <div class="wrap fd-why-g">
+      <h2>Vì sao có DK Fitness</h2>
+      <div class="fd-story">
+        <p>Không phải ai cũng có điều kiện đến phòng gym. DK Fitness ra đời để những người đó vẫn tập được tại nhà, đúng kỹ thuật và có lộ trình rõ ràng.</p>
+        <ul>
+          <li><b>Kỹ thuật trước, mức tạ sau</b><span>Mỗi bài có bốn điểm khóa form, lỗi thường gặp và cách sửa. Mô hình 3D tô đỏ nhóm cơ đang tập.</span></li>
+          <li><b>Hình ảnh ở lại trên máy bạn</b><span>Camera chỉnh tư thế phân tích ngay trên thiết bị, không tải video lên mạng.</span></li>
+          <li><b>Ai cũng có chỗ bắt đầu</b><span>Có nhóm bài riêng cho người mới, và mỗi bài đều kèm một bài dễ hơn, một bài khó hơn.</span></li>
+        </ul>
+        <a class="btn pri" href="#luyen-tap">Vào thư viện bài tập</a>
+      </div>
+    </div>
+  </section>
+</div>
+</main>
+<dialog id="dkSheet" aria-labelledby="dkTitle"><div class="dk-top"><span id="dkStep"></span><button aria-label="Đóng" data-close>×</button></div>
+<div id="dkBody"></div><div id="dkFoot"></div></dialog>
+
+<div class="lvl" id="lvUp" hidden role="dialog" aria-modal="true" aria-labelledby="lvUpName">
+  <div class="lvl-card">
+    <div id="lvUpAv"></div>
+    <p class="lvl-new">Lên cấp mới</p>
+    <h2 id="lvUpName"></h2>
+    <p id="lvUpSub"></p>
+    <button type="button" class="pri" id="lvUpOk">Tập tiếp</button>
+  </div>
+</div>
+<div id="gain" hidden aria-hidden="true"></div>
+
+<footer>
+  <div class="frieze" aria-hidden="true"></div>
+  <div class="wrap ft-g">
+    <div class="ft-brand">
+      <img src="assets/images/logo-dk-den.webp" width="640" height="640" alt="Logo DK Fitness, Gym, Calisthenics" loading="lazy">
+      <p>Tập Calisthenics và Gym đúng kỹ thuật với mô hình 3D và camera nhận diện tư thế.</p>
+    </div>
+    <div>
+      <h3>Khu vực</h3>
+      <a href="#luyen-tap">Luyện tập</a><a href="#lich-trinh">Lịch tập</a><a href="#dinh-duong">Dinh dưỡng</a><a href="#dong-luc">Động lực</a><a href="#thanh-tich">Bấm giờ và tích điểm</a>
+    </div>
+    <div>
+      <h3>Nhà đồng sáng lập</h3>
+      <a href="#sang-lap">Phạm Trần Quốc Khánh</a><a href="#sang-lap">Trương Ngọc Vĩnh Khang</a>
+    </div>
+    <div class="ft-safe">
+      <h3>Tập an toàn</h3>
+      <ul>
+        <li>Ưu tiên kỹ thuật chuẩn trước khi tăng mức tạ hoặc tốc độ.</li>
+        <li>Khởi động khớp 3–5 phút, làm 1–2 hiệp nhẹ trước bài tạ nặng.</li>
+        <li>Đau nhói ở khớp, tê lưng dưới hoặc chóng mặt: dừng lại ngay.</li>
+        <li>Ngủ đủ 7–9 tiếng, uống đủ nước và ăn đủ đạm.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="wrap ft-note">
+    <p>Thông tin và chấm điểm AI chỉ hỗ trợ tập luyện, không thay thế bác sĩ hay chuyên gia y tế.</p>
+    <p>Một số tên tìm kiếm bổ sung lấy từ <a href="https://movekit.com" rel="noopener" target="_blank">MoveKit</a> theo <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a>.</p>
+  </div>
+</footer>
+
+<nav class="mob-tabbar" aria-label="Điều hướng nhanh trên điện thoại">
+  <a href="#tong-quan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+    <span>Tổng quan</span>
+  </a>
+  <a href="#luyen-tap">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+    <span>Luyện tập</span>
+  </a>
+  <a href="#lich-trinh">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
+    <span>Lịch tập</span>
+  </a>
+  <a href="#dinh-duong">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4.5 0 8 3.6 8 8.2 0 4.8-3.6 8.8-8 9.8-4.4-1-8-5-8-9.8C4 6.6 7.5 3 12 3Z"/><path d="M12 3v8M12 11l4-3"/></svg>
+    <span>Dinh dưỡng</span>
+  </a>
+  <a href="#dong-luc">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.8 3.2 5 6.2 5 9.5a5 5 0 1 1-10 0c0-1.6.6-3.1 1.6-4.5.3 1.4 1.1 2.2 2 2.5-.6-2.5-.2-5.1 1.4-7.5Z"/></svg>
+    <span>Động lực</span>
+  </a>
+  <a href="#thanh-tich">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+    <span>Bấm giờ</span>
+  </a>
+</nav>
+
+<div class="pl" id="pl" hidden role="dialog" aria-modal="true" aria-labelledby="plT">
+  <div id="plSt"></div>
+  <div class="ps" id="ps">
+    <div class="pt"><span class="pph" id="plPh">Khởi động</span><span class="pel" id="plEl">0:00</span><button id="plCamBtn" class="pl-cam-btn" aria-pressed="true">Đếm bằng camera: Bật</button><button id="plSnd" aria-pressed="true">Âm thanh</button><button id="plX">Thoát</button></div>
+    <div class="pbar"><i id="plPr"></i></div>
+    <div class="pl-cam mir" id="plCam" hidden>
+      <video id="plVid" playsinline muted></video>
+      <canvas id="plCv"></canvas>
+      <div class="pl-gate idle" id="plGate"><b id="plGateN"></b><span id="plGateTxt">Đang mở camera…</span></div>
+    </div>
+    <h2 id="plT">Sẵn sàng</h2>
+    <p class="pset" id="plSet"></p>
+    <div class="pbig" id="plBig">0:00</div>
+    <p class="psub" id="plSub"></p>
+<form id="dkSetLog" hidden><label><span id="dkSetAmountLabel">Rep thực tế</span><input id="dkSetAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label><label>Tổng tạ (kg, tùy chọn)<input id="dkSetKg" type="number" min="0" max="1000" step="0.01" inputmode="decimal"></label><button type="submit">Lưu hiệp &amp; tiếp</button><p id="dkSetStatus" role="status"></p></form>
+    <div class="pb">
+      <button id="plPrev">Lùi lại</button>
+      <button id="plPause">Tạm dừng</button>
+      <button id="plNext" class="pri">Xong hiệp</button>
+    </div>
+    <div class="pb"><button id="plAiBtn">Soi form bài này bằng Camera AI</button></div>
+    <p class="pnx" id="plNx"></p>
+  </div>
+  <div class="pdn" id="plDn" hidden>
+    <h2>Hoàn thành buổi tập</h2>
+    <div class="pdk" id="plDk"></div>
+    <h3>Sau khi tập</h3>
+    <ul id="plCool"></ul>
+    <div class="pb"><button class="pri" id="plSave">Đánh dấu đã tập</button><button id="plClose">Đóng</button></div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<!-- Hộp thoại chọn thiết bị khi vào web -->
+<div class="gate-modal" id="deviceGate" hidden role="dialog" aria-modal="true" aria-labelledby="devGateTitle">
+  <div class="gate-card">
+    <div class="gate-hd">
+      <img src="assets/images/logo-dk-den.webp" alt="DK Fitness" onerror="this.style.display='none'">
+      <div>
+        <h2 id="devGateTitle">Bạn đang dùng máy tính hay điện thoại?</h2>
+        <p>Chọn thiết bị để DK Fitness tối ưu bố cục gọn đẹp nhất (đổi lại được bất cứ lúc nào).</p>
+      </div>
+    </div>
+    <div class="dev-grid">
+      <button type="button" class="dev-opt rec" id="pickDesktopBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        <b>Máy tính (PC / Laptop)</b>
+        <small>Bố cục 2 cột rộng rãi, cuộn chuột nhanh &amp; phím tắt tiện lợi.</small>
+      </button>
+      <button type="button" class="dev-opt" id="pickMobileBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+        <b>Điện thoại (Mobile)</b>
+        <small>Giao diện 1 cột gọn gàng, nút bấm lớn thao tác 1 tay.</small>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Hộp thoại liên kết đăng nhập Google -->
+<div class="gate-modal" id="ggModal" hidden role="dialog" aria-modal="true" aria-labelledby="ggModalTitle">
+  <div class="gate-card">
+    <button type="button" class="gate-close" id="ggCloseBtn" aria-label="Đóng">×</button>
+    <div class="gate-hd">
+      <img src="assets/images/logo-dk-den.webp" alt="DK Fitness" onerror="this.style.display='none'">
+      <div>
+        <h2 id="ggModalTitle">Liên kết đăng nhập Google</h2>
+        <p id="ggModalSub">Đăng nhập bằng tài khoản Google để đồng bộ hồ sơ tập luyện DK Fitness.</p>
+      </div>
+    </div>
+    <div class="gg-box" id="ggLoggedInBox" hidden>
+      <div class="gg-profile-bar" style="margin-top:0">
+        <div>
+          <b id="ggCurName">—</b>
+          <small id="ggCurEmail">—</small>
+        </div>
+        <button type="button" id="ggSignOutBtn">Đăng xuất</button>
+      </div>
+    </div>
+    <div class="gg-box" id="ggSignInBox">
+      <div id="ggOAuthWrap" hidden>
+        <div id="ggBtnSlot"></div>
+      </div>
+      <form class="gg-form" id="ggQuickForm">
+        <input id="ggEmailIn" type="email" required placeholder="Nhập địa chỉ Gmail của bạn (vd: tenban@gmail.com)">
+        <input id="ggNameIn" type="text" placeholder="Tên hiển thị (không bắt buộc)">
+        <div class="gg-row">
+          <button type="submit" class="pri" style="flex:1">Liên kết Gmail ngay</button>
+        </div>
+      </form>
+      <div class="gg-sep">Hoặc kích hoạt nút Google OAuth chính thức</div>
+      <div class="gg-form">
+        <input id="ggClientIdIn" type="text" placeholder="Dán Google OAuth Client ID (…apps.googleusercontent.com)">
+        <div class="gg-row">
+          <button type="button" id="ggSaveClientBtn">Lưu Client ID &amp; hiện nút Google</button>
+          <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--co)">Lấy Client ID miễn phí ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/js/data.js?v=studio9"></script>
+<script src="assets/js/exercise-aliases.js?v=studio2"></script>
+<script src="assets/js/exercise-library.js?v=12.1"></script>
+<script src="assets/js/dk-stations.js?v=studio9"></script>
+<script src="assets/js/dk-anatomy.js?v=studio2"></script>
+<script src="assets/js/mannequin3d-pro.js?v=studio9"></script>
+<script src="assets/js/ai-coach.js?v=20261220-cali2"></script>
+<script src="assets/js/dk-patterns.js?v=2"></script>
+<script src="assets/js/dk-founders.js?v=2"></script>
+<script src="assets/js/planner.js?v=12.1"></script>
+<script src="assets/js/training-log.js?v=12.2"></script>
+<script src="assets/js/app.js?v=12.2"></script>
+<script src="assets/js/chatbot.js?v=11.1"></script>
+<script src="assets/js/studio.js?v=12.2"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+.dk-guide{padding:20px 0;line-height:1.55;font-size:15px;color:inherit}
+.dk-guide p,.dk-guide details{margin:10px 0 0}
+.dk-guide details a,.dk-guide summary{text-decoration:underline;text-underline-offset:3px;color:inherit}
+.dk-guide summary,.dk-gear label{cursor:pointer}
+.dk-gear{display:flex;align-items:center;gap:14px 36px;flex-wrap:wrap}
+.dk-gear label:not([hidden]){display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:600}
+#planGear{border:1px solid currentColor;max-width:100%;padding:9px 12px;color:inherit;background:transparent;font:inherit}
+#planGear option{background:white;color:#1a1a1a}
+#planIncrease{width:19px;height:19px;accent-color:var(--co,#b51227)}
+#apAvail{margin:16px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#apAvail button{padding:8px 12px;min-height:40px;border:1px solid var(--line,#ccc);color:inherit;background:transparent;cursor:pointer}
+#apAvail button[aria-pressed=true]{background:var(--co,#ad1026);color:#fff}
+.dk-preview{padding:0;margin:10px 0;list-style:none}
+.dk-preview li{padding:12px 0;border-top:1px solid var(--line,#ddd);font-size:15px;line-height:1.55}
+.dk-preview li b{font-weight:650}
+#aiPlanDrawer [hidden]{display:none!important}
+#lich .dr .ac{gap:8px}
+#lich .ac [data-easy]{white-space:normal}
+#lich .ac [data-easy][aria-pressed=true]{border-color:currentColor}
+#lich .xs .xi{max-width:100%}
+#lich .xs .xn{white-space:normal}
+#lich #splitSuggest>div{min-width:0;max-width:100%}
+#lich #splitLabel{overflow-wrap:anywhere}
+@media(max-width:680px){.dk-gear label{font-size:14px}.dk-gear label:last-child{display:grid;grid-template-columns:20px 1fr}#lich .dr .ac{display:flex;flex-wrap:wrap;flex-direction:row}#lich .dr .ac button{min-width:0;flex:1 1 115px;white-space:normal}}

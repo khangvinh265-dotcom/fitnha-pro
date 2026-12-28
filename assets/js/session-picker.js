@@ -1,4 +1,4 @@
-/* DK Studio 13 — session exercise chooser. Only the caller changes the draft. */
+/* DK Studio 14 — session exercise chooser. Only the caller changes the draft. */
 (() => {
   'use strict';
   const icons = {
@@ -65,13 +65,15 @@
     const $ = selector => dialog.querySelector(selector);
     const select = $('#dkPickerFocus'), list = $('#dkPickerList'), input = $('#dkPickerSearch');
     select.value = focus || '';
+    const cache = new Map();
     const row = e => {
+      if(cache.has(e.id))return cache.get(e.id);
       const id = escape(e.id);
       const main = describe(library.primary(e)), support = describe(library.secondary(e));
       const media = e.guideOnly
         ? '<span class="dp-guide">'+icon('book')+'Hướng dẫn chữ</span>'
         : '<img loading="lazy" src="assets/images/thumb/'+id+'.webp" alt="">';
-      return `<button type="button" data-pick="${id}">
+      const markup = `<button type="button" data-pick="${id}">
         <span class="dp-media">${media}<span>${level[e.lvl] || ''}</span></span>
         <span class="dp-copy"><strong lang="${lang==='en' ? 'en' : 'vi'}">${escape(name(e))}</strong>
           <span><b>Cơ chính</b> ${main}</span><span><b>Cơ phụ</b> ${support}</span>
@@ -79,7 +81,13 @@
         </span>
         <span class="dp-choose">${icon(original?'swap':'add')}${original?'Đổi':'Thêm'}</span>
       </button>`;
+      const template=document.createElement('template');
+      template.innerHTML=markup;
+      const button=template.content.firstElementChild;
+      cache.set(e.id,button);
+      return button;
     };
+    let previous;
     function render() {
       const query = input.value.trim();
       const selected = new Set(focus ? [focus] : targets);
@@ -123,7 +131,11 @@
       if (outside && (query || !visible.length)) {
         note += '<button type="button" data-everywhere>Tìm trong tất cả · '+buckets.all.length+' kết quả ↗</button>';
       }
-      list.innerHTML = note + visible.map(row).join('');
+      const signature = note+'|'+visible.map(e=>e.id).join(',');
+      if(previous===signature)return;
+      previous=signature;
+      list.innerHTML=note;
+      list.append(...visible.map(row));
       list.scrollTop = 0;
     }
     function dismiss() {

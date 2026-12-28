@@ -1,4 +1,4 @@
-/* Studio 11 — daily training overview. Session contents always come from the planner. */
+/* Studio 14 — daily training overview. Session contents always come from the planner. */
 (() => {
 'use strict';
 const $=s=>document.querySelector(s), F=window.fitnha, {S,planner:P,EX}=F, L=window.DK_EXERCISE_LIBRARY;
@@ -9,7 +9,7 @@ const groups=[
  ['quads','Đùi trước','goblet_squat'],['hams','Đùi sau','rdl'],['glutes','Mông','lunge'],
  ['calves','Bắp chân','calf'],['lowback','Lưng dưới','deadlift'],['obliques','Bụng chéo','side_plank'],['cardio','Cardio','jack']
 ];
-const img=id=>`<img alt="" src="assets/images/thumb/${id}.webp">`;
+const img=id=>`<img alt="" loading="lazy" decoding="async" src="assets/images/thumb/${id}.webp">`;
 const badge=(g,current)=>`<button data-group="${g[0]}" aria-pressed="${current===g[0]}">${img(g[2])}<span>${g[1]}</span></button>`;
 $('#aiPlanToggleBtn').removeAttribute('aria-expanded');
 $('#aiPlanToggleBtn').setAttribute('aria-controls','dkSheet');
@@ -23,8 +23,16 @@ function rail(){
 document.addEventListener('dk-region',rail);rail();
 const key='dk.studio.daily.v1',localDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const today=()=>localDate(new Date()),fmt=n=>n.toLocaleString('vi-VN');
-let logs={};
-try{logs=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let logs={},storageOK=true,shownDay;
+function readDaily(){
+ try {
+  const raw=localStorage.getItem(key),saved=raw===null?{}:JSON.parse(raw);
+  if(!saved||Array.isArray(saved)||typeof saved!=='object')throw Error();
+  logs=saved;
+  storageOK=true;
+ }catch{storageOK=false}
+}
+readDaily();
 const log=()=>{
  const value=logs[today()];
  return {water:Number(value?.water)||0,food:Array.isArray(value?.food)?value.food.filter(id=>Number.isInteger(id)&&F.foods[id]):[]};
@@ -34,40 +42,71 @@ function totals(){
  return {water:x.water,kcal:x.food.reduce((a,id)=>a+F.foods[id][3],0),protein:x.food.reduce((a,id)=>a+F.foods[id][4],0)};
 }
 function record(change){
- const entry=log();change(entry);logs[today()]=entry;
- try{localStorage.setItem(key,JSON.stringify(logs))}catch{alert('Không thể lưu lâu dài trên trình duyệt này.')}
+ readDaily();
+ if(!storageOK){alert('Không đọc được nhật ký. Dữ liệu cũ vẫn được giữ nguyên.');return}
+ const entry=log(),day=today();
+ const raw=logs[day];
+ if(raw!==undefined&&(!raw||typeof raw!=='object'||Array.isArray(raw)||
+    (raw.food!==undefined&&(!Array.isArray(raw.food)||raw.food.length!==entry.food.length)))){
+  alert('Nhật ký hôm nay có mục không đọc được. Dữ liệu vẫn được giữ nguyên.');return;
+ }
+ change(entry);
+ const next={...logs,[day]:{...raw,...entry}};
+ try{localStorage.setItem(key,JSON.stringify(next));logs=next}
+ catch{alert('Chưa lưu được. Hãy kiểm tra bộ nhớ và quyền lưu dữ liệu của trình duyệt.')}
  quick();
 }
 function quick(){
- const t=totals();
- $('#dkLog').innerHTML=`<div class="dk-between"><b>Nhật ký hôm nay</b><button data-journal aria-label="Ghi đồ ăn và nước">＋</button></div>
- <div class="dk-pair"><button data-journal>${fmt(t.kcal)} <small>kcal</small></button><button data-water="250" title="Thêm 250 ml nước">${fmt(t.water)} <small>ml</small><span> +250</span></button></div>`;
+ const t=totals(),focus=$('#dkLog').contains(document.activeElement);
+ shownDay=today();
+ $('#dkLog').innerHTML=`<button class="daily-open" data-journal aria-label="Mở nhật ký ăn uống"><b>Ăn uống</b><span aria-hidden="true">＋</span></button>
+ <div class="dk-pair"><button data-journal aria-label="Đã ghi ${fmt(t.kcal)} kcal, thêm món ăn">${fmt(t.kcal)} <small>kcal</small></button>
+ <button data-water="250" aria-label="Đã uống ${fmt(t.water)} ml, thêm 250 ml nước" title="Thêm 250 ml nước">${fmt(t.water)} <small>ml</small> <span>+250</span></button></div>`;
+ if(focus)$('#dkLog [data-water]').focus({preventScroll:true});
 }
-let chosen=F.weekInfo().dow;
+let chosen=F.weekInfo().dow,shownWeek,slots=[];
+const label=i=>['Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy','Chủ nhật'][i];
+const images={U:'pullup',L:'chung-chan',A:'cuon-ta',B:'day-vai',R:'chung-chan',P:'hit-dat',Q:'barbell_row',G:'barbell_squat'};
+const section={U:'Thân trên',L:'Thân dưới',P:'Buổi đẩy',Q:'Buổi kéo',G:'Chân và mông'};
+const marked=(d)=>!!S.done[shownWeek+':'+d];
+function preview(){
+ const {dow,week}=F.weekInfo(),days=S.plan.days,active=slots[chosen];
+ const next=days.find(d=>d>chosen)??days[0],wraps=next<=chosen;
+ const workout=active||(wraps?P.session(S.plan,days.indexOf(next),(week+1)%4):slots[next]);
+ const title=active?(section[active.type]||active.title):'Ngày nghỉ';
+ const tag=chosen===dow?(active?.location||(active?.type==='R'?'Tập nhẹ':active?S.plan.mode==='gym'?'Phòng gym':'Tại nhà':'Phục hồi')):label(chosen);
+ const focus=active?.title.split(' · ')[1];
+ const description=active?`${focus?focus+'<br>':''}${active.items.length} bài · ${active.mins} phút${chosen===dow?'':' · '+(active.location||(active.type==='R'?'Tập nhẹ':S.plan.mode==='gym'?'Phòng gym':'Tại nhà'))}`:`Buổi tới · ${label(next)}${wraps?' tuần sau':''}<br>${section[workout.type]||workout.title} · ${workout.mins} phút`;
+ const src='assets/images/studio/'+(images[active?.type]||'pullup')+'.webp';
+ if($('#dkFigure').getAttribute('src')!==src)$('#dkFigure').src=src;
+ $('#dkMain').innerHTML=`<div class="dk-kicker">${tag} <i></i> Tuần ${week+1}/4</div><h2>${title}</h2><p>${description}</p><div class="dk-actions">${active?`<button data-start="${chosen}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.8Q3 1 4 1.5L14 7.4Q15 8 14 8.6L4 14.5Q3 15 3 14.2Z" fill="currentColor"/></svg>${marked(chosen)?'Tập lại':'Bắt đầu'}</button>`:`<button ${wraps?'data-upcoming':`data-day="${next}"`}>Xem buổi tới →</button>`}<a href="#lich-trinh">Lịch tập ↗</a></div>`;
+}
 function overview(){
- const {dow,week,WKEY,get}=F.weekInfo(),days=S.plan.days,marked=d=>!!S.done[WKEY+':'+d],count=days.filter(marked).length;
+ const {dow,week,WKEY,get}=F.weekInfo(),days=S.plan.days;
+ if(shownWeek!==WKEY||shownDay!==today())chosen=dow;
+ shownWeek=WKEY;
+ const count=days.filter(marked).length;
  const dateAt=i=>{const d=new Date(WKEY+'T12:00:00');d.setDate(d.getDate()+i);return d};
- const active=get(chosen), after=Array.from({length:7},(_,i)=>(chosen+i+1)%7).find(d=>days.includes(d));
- const next=active?chosen:after, wraps=!active&&next<chosen;
- const workout=active||(wraps?P.session(S.plan,days.indexOf(next),(week+1)%4):get(next));
- const label=i=>P.dayNames[i]==='CN'?'Chủ nhật':'Thứ '+(i+2);
+ slots=P.dayNames.map((_,d)=>days.includes(d)?get(d):null);
  $('#dkDate').textContent=label(dow)+' · '+dateAt(dow).toLocaleDateString('vi-VN',{day:'numeric',month:'long'});
- $('#dkWeek').innerHTML=P.dayNames.map((v,d)=>`<button data-day="${d}" aria-label="${label(d)}, ${marked(d)?'đã tập':get(d)?.title||'nghỉ'}" aria-pressed="${chosen===d}" class="${d===dow?'is-now':''}"><span>${v}</span><b>${dateAt(d).getDate()}</b><i>${marked(d)?'✓':days.includes(d)?'●':''}</i></button>`).join('');
- const title=active?active.title:'Ngày nghỉ';
- const tag=chosen===dow?'Hôm nay':label(chosen);
- const description=active?`${active.items.length} bài  ·  ${active.mins} phút  ·  ${active.location||(active.type==='R'?'Tập nhẹ':S.plan.mode==='gym'?'Phòng gym':'Tại nhà')}`:`Buổi tới · ${label(next)}${wraps?' tuần sau':''}<br>${workout.title} · ${workout.mins} phút`;
- $('#dkFigure').src='assets/images/studio/'+(active?({U:'pullup',L:'chung-chan',A:'cuon-ta',B:'day-vai',R:'chung-chan',P:'hit-dat',Q:'barbell_row',G:'barbell_squat'})[active.type]:'pullup')+'.webp';
- $('#dkMain').innerHTML=`<div class="dk-kicker">${tag} <i></i> Tuần ${week+1}</div><h2>${title}</h2><p>${description}</p><div class="dk-actions">${active?`<button data-start="${chosen}">▶  ${marked(chosen)?'Tập lại':'Bắt đầu'}</button>`:`<button ${wraps?'data-upcoming':`data-day="${next}"`}>Xem buổi tới  →</button>`}<a href="#lich-trinh">Lịch tập ↗</a></div>`;
- $('#dkStats').innerHTML=`<div class="dk-meter" style="--turn:${360*count/days.length}deg"><b>${count}/${days.length}</b></div><div><b>Tiến độ tuần</b><small>${count===days.length?'Đã hoàn thành':`Còn ${days.length-count} buổi`}</small></div><span>↗</span>`;
- const recent=Object.values(S.done).filter(x=>x?.ids&&x.date<=today()).sort((a,b)=>b.date.localeCompare(a.date));
+ $('#dkWeek').innerHTML=P.dayNames.map((v,d)=>`<button data-day="${d}" aria-label="${label(d)}, ${dateAt(d).toLocaleDateString('vi-VN')}, ${marked(d)?'đã tập':slots[d]?.title||'nghỉ'}" aria-pressed="${chosen===d}" ${d===dow?'aria-current="date" class="is-now"':''}><span>${v}</span><b>${dateAt(d).getDate()}</b><i>${marked(d)?'✓':days.includes(d)?'●':''}</i></button>`).join('');
+ preview();
+ $('#dkStats').innerHTML=`<div class="dk-meter" style="--turn:${360*count/days.length}deg"><b>${count}/${days.length}</b></div><div><b>Tiến độ tuần</b><small>${count===days.length?'Hoàn thành':`Còn ${days.length-count} buổi`}</small></div><span aria-hidden="true">↗</span>`;
+ const date=today();
+ const recent=Object.values(S.done).filter(x=>Array.isArray(x?.ids)&&typeof x.date==='string'&&x.date<=date).sort((a,b)=>b.date.localeCompare(a.date));
  $('#dkHistory').innerHTML=recent.length?`<h2>Nhóm cơ vừa tập</h2>`+recent.slice(0,3).map(s=>{
  const mus=[...new Set(s.ids.flatMap(id=>book[id]?.pri||[]))].map(k=>window.FITNHA_DATA.MUS[k]).filter(Boolean);
  return `<p><b>${new Date(s.date+'T12:00:00').toLocaleDateString('vi-VN')}</b>  ${mus.join(' · ')||'Vận động nhẹ'}</p>`
  }).join(''):'';
 }
 overview();quick();
-document.addEventListener('dk-plan',overview);
+document.addEventListener('dk-new-day',()=>{chosen=F.weekInfo().dow;overview();quick();if(sheet.open&&$('#dkFood'))journal()});
+document.addEventListener('dk-plan',()=>{if(document.body.dataset.view==='tong-quan')overview()});
 document.addEventListener('kkp:view',e=>{if(e.detail==='tong-quan'){chosen=F.weekInfo().dow;overview();quick()}});
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null){readDaily();quick();if(sheet.open&&$('#dkFood'))journal()}});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&shownDay!==today()){overview();quick();if(sheet.open&&$('#dkFood'))journal()}
+});
 const sheet=$('#dkSheet'), body=$('#dkBody'), foot=$('#dkFoot');
 function panel(step,title,content,actions){
  $('#dkStep').textContent=step;
@@ -77,12 +116,14 @@ function panel(step,title,content,actions){
  body.scrollTop=0;
 }
 function journal(){
+ const selected=$('#dkFood')?.value;
  const {water,kcal,protein}=totals();
- panel('Hôm nay','Ghi nhanh',`<div class="dk-between"><b>${fmt(water)} ml nước</b><div><button data-water="-250" ${!water?'disabled':''}>−</button> <button data-water="250">+250 ml</button></div></div>
+ panel('Hôm nay','Nhật ký ăn uống',`<div class="dk-between"><b>${fmt(water)} ml nước</b><div><button aria-label="Bớt 250 ml nước" data-water="-250" ${!water?'disabled':''}>−</button> <button data-water="250">+250 ml</button></div></div>
  <h3>${fmt(kcal)} kcal · ${fmt(protein)} g đạm</h3>
  ${log().food.map((id,i)=>`<div class="dk-between">${F.foods[id][1]} · ${F.foods[id][2]}<button aria-label="Xóa khẩu phần" data-remove="${i}">×</button></div>`).join('')}
  <label>Thêm một khẩu phần<select id="dkFood">${F.foods.map((f,i)=>`<option value="${i}">${f[1]} · ${f[2]} · ${f[3]} kcal</option>`).join('')}</select></label>
- <p>Số liệu ước tính theo khẩu phần. Nhật ký lưu trên thiết bị này.</p>`,'<button data-add>+ Thêm món</button><button data-close>Xong</button>');
+ <p>Năng lượng và đạm được ước tính theo khẩu phần. Nhật ký lưu trong trình duyệt này.</p>`,'<button data-add>+ Thêm món</button><button data-close>Xong</button>');
+ if(selected)$('#dkFood').value=selected;
 }
 let step=0,draft;
 const choices=(field,opts)=>`<div class="dk-options">${opts.map(([v,n,id])=>`<button data-field="${field}" data-value="${v}" aria-pressed="${draft[field]===v}">${id?img(id):''}${n}</button>`).join('')}</div>`;
@@ -108,7 +149,11 @@ document.addEventListener('click',e=>{
    $('#dkRail').scrollLeft=$('#dkRail [data-group="'+d.group+'"]').offsetLeft-$('#dkRail').offsetLeft-6;
    if(fromHome)setTimeout(()=>$('#dkRail').scrollIntoView({block:'start'}),100);
  }else if('setup' in d)window.dkSetup();
- else if('day' in d){chosen=+d.day;overview()}
+ else if('day' in d){
+   chosen=+d.day;
+   for(const item of $('#dkWeek').children)item.setAttribute('aria-pressed',Number(item.dataset.day)===chosen);
+   preview();
+ }
  else if('upcoming' in d){
    const {week}=F.weekInfo();
    if(week===3){

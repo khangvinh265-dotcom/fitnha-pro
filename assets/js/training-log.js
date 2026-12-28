@@ -19,10 +19,10 @@ function numeric(value){
  if(typeof value!=='string'||!/^\d+(?:[.,]\d+)?$/.test(value.trim()))return NaN;
  return Number(value.trim().replace(',','.'));
 }
-function validate(x){
+function validate(x,latest=today()){
  // Original v1 exports have no confirmation field. Explicit drafts must never count.
  if(!x||typeof x.id!=='string'||!x.id.trim()||x.id.length>150||typeof x.exercise!=='string'||!Object.hasOwn(book,x.exercise))return null;
- if((x.confirmed!==undefined&&x.confirmed!==true)||x.draft||x.done===false||!validDate(x.date)||x.date>today())return null;
+ if((x.confirmed!==undefined&&x.confirmed!==true)||x.draft||x.done===false||!validDate(x.date)||x.date>latest)return null;
  const kind=typeFor(x.exercise), amount=numeric(x.amount);
  if(x.kind!==kind||!Number.isInteger(amount)||amount<1||amount>(kind==='time'?3600:500))return null;
  const kg=x.kg==null||x.kg===''?null:numeric(x.kg);
@@ -30,14 +30,15 @@ function validate(x){
  return {id:x.id,exercise:x.exercise,date:x.date,kind,amount,kg:kg===null?null:Math.round(kg*100)/100,side:[1,2].includes(x.side)?x.side:null};
 }
 function clean(rows){
- const m=new Map();
- if(Array.isArray(rows))for(const row of rows){const x=validate(row);if(x)m.set(x.id,x)}
+ const m=new Map(),latest=today();
+ if(Array.isArray(rows))for(const row of rows){const x=validate(row,latest);if(x)m.set(x.id,x)}
  return [...m.values()];
 }
-function weekStats(rows,start){
+function weekStats(rows,start){return summarize(clean(rows),start)}
+function summarize(rows,start){
  const end=shift(start,7),by=new Map(),days=new Set();
  let reps=0,seconds=0,volume=0,sets=0;
- for(const x of clean(rows)){
+ for(const x of rows){
   if(x.date<start||x.date>=end)continue;
   sets++;days.add(x.date);
   const t=by.get(x.exercise)||{id:x.exercise,sets:0,reps:0,seconds:0,volume:0,maxKg:null};
@@ -56,36 +57,50 @@ function weekStats(rows,start){
 // Re-read before each write so an older tab cannot silently erase unrelated history.
 // Preserve records from other library versions, including unknown exercises.
 function createStore(storage){
- let rows=new Map(),error='';
+ let rows=new Map(),error='',cached=null;
  const fail=message=>{error=message;return false};
- const snapshot=raw=>{rows=new Map(clean(raw).map(x=>[x.id,x]));error=''};
+ function snapshot(raw,source){
+  rows=new Map(clean(raw).map(x=>[x.id,x]));
+  cached={source,raw,day:today()};error='';
+ }
  const get=id=>rows.has(id)?{...rows.get(id)}:null;
  const all=()=>Array.from(rows.values(),row=>({...row}));
+ function range(start,end){
+  const result=[];
+  for(const row of rows.values())if(row.date>=start&&row.date<=end)result.push({...row});
+  return result;
+ }
+ function lastKg(id){
+  let last;
+  for(const row of rows.values())if(row.exercise===id&&row.kg!==null&&(!last||last.date<=row.date))last=row;
+  return last?.kg??'';
+ }
  function read(){
   let source;
   try{source=storage.getItem(key)}catch{return fail('Trình duyệt không cho phép đọc nhật ký.')}
-  if(source===null)return [];
+  if(cached&&source===cached.source&&cached.day===today()){error='';return cached.raw}
   try{
-   const raw=JSON.parse(source);
-   if(Array.isArray(raw))return raw;
+   const raw=source===null?[]:JSON.parse(source);
+   if(Array.isArray(raw)){snapshot(raw,source);return raw}
   }catch{}
   return fail('Không đọc được nhật ký đã lưu. Dữ liệu cũ được giữ nguyên.');
  }
  function refresh(){
-  const raw=read();if(!raw)return false;
-  snapshot(raw);return true;
+  return !!read();
  }
- function write(raw){
-  try{storage.setItem(key,JSON.stringify(raw))}
+ function write(raw,apply){
+  let source;
+  try{source=JSON.stringify(raw);storage.setItem(key,source)}
   catch{return fail('Không lưu được nhật ký. Kiểm tra dung lượng và quyền lưu của trình duyệt.')}
-  snapshot(raw);return true;
+  // Update the index only after the browser accepts the write.
+  apply();cached={source,raw,day:today()};error='';return true;
  }
  function upsert(input){
   if(input?.confirmed!==true)return fail('Vui lòng xác nhận kết quả thực tế.');
   const item=validate(input);
   if(!item)return fail('Kiểm tra ngày tập, số kg và số lần hoặc số giây thực tế.');
   const raw=read();if(!raw)return false;
-  const old=clean(raw).find(x=>x.id===item.id);
+  const old=rows.get(item.id);
   if(old&&linked(item.id)&&(old.date!==item.date||old.exercise!==item.exercise||old.side!==item.side))
    return fail('Bài, bên tập và ngày của hiệp đã xác nhận phải khớp với buổi tập.');
   if(!old&&raw.some(x=>x?.id===item.id))return fail('Mã hiệp trùng với dữ liệu cũ. Nhật ký được giữ nguyên.');
@@ -96,24 +111,24 @@ function createStore(storage){
    else if(!replaced){updated.push(item);replaced=true}
   }
   if(!replaced)updated.push(item);
-  return write(updated);
+  return write(updated,()=>rows.set(item.id,item));
  }
  function remove(id){
   if(typeof id!=='string'||!id.trim())return fail('Mã hiệp không hợp lệ.');
   const raw=read();if(!raw)return false;
-  if(!clean(raw).some(x=>x.id===id)){snapshot(raw);return true}
-  return write(raw.filter(x=>x?.id!==id));
+  if(!rows.has(id))return true;
+  return write(raw.filter(x=>x?.id!==id),()=>rows.delete(id));
  }
  function merge(items){
   if(!Array.isArray(items)||items.some(x=>!validate(x)))return fail('Tệp nhật ký không hợp lệ.');
   const raw=read();if(!raw)return false;
   const existing=new Set(raw.map(x=>x?.id));
   const extra=clean(items).filter(x=>!existing.has(x.id));
-  if(!extra.length){snapshot(raw);return 0}
-  return write([...raw,...extra])?extra.length:false;
+  if(!extra.length)return 0;
+  return write([...raw,...extra],()=>extra.forEach(x=>rows.set(x.id,x)))?extra.length:false;
  }
  refresh();
- return {all,get,upsert,remove,refresh,merge,error:()=>error};
+ return {all,get,range,lastKg,upsert,remove,refresh,merge,error:()=>error};
 }
 root.DK_TRAIN_LOG_MODEL={validate,clean,weekStats,monday,shift,today,createStore};
 if(typeof document==='undefined')return;
@@ -121,8 +136,9 @@ const $=s=>document.querySelector(s);
 const store=createStore({getItem:k=>root.localStorage.getItem(k),setItem:(k,v)=>root.localStorage.setItem(k,v)});
 const status=$('#dkWeeklyStatus');
 let week=monday(today()),editing=null,active=null,manualEdited=false;
-const fmt=n=>Number(n).toLocaleString('vi-VN',{maximumFractionDigits:2});
-const vnDate=s=>new Date(s+'T12:00:00').toLocaleDateString('vi-VN');
+const fmt=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format;
+const localDate=new Intl.DateTimeFormat('vi-VN');
+const vnDate=s=>localDate.format(new Date(s+'T12:00:00'));
 function announce(action,id=null,date=null){
  render();
  document.dispatchEvent(new CustomEvent('dk-training-log',{detail:{action,id,date}}));
@@ -164,8 +180,8 @@ function editRow(x){
 const node=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e};
 const nameFor=id=>root.fitnha?.S?.exLang==='en'?book[id].en:book[id].name;
 function render(){
- const rows=store.all();
- const end=shift(week,6),stat=weekStats(rows,week),prior=weekStats(rows,shift(week,-7));
+ const end=shift(week,6),priorStart=shift(week,-7),rows=store.range(priorStart,end);
+ const stat=summarize(rows,week),prior=summarize(rows,priorStart);
  $('#dkWeekRange').textContent=vnDate(week)+' – '+vnDate(end);$('#dkWeekNext').disabled=week>=monday(today());
  $('#dkSummary').replaceChildren();
  for(const [k,v] of [['Ngày tập',stat.days],['Hiệp đã ghi',stat.sets],['Rep thực tế',stat.reps],['Khối lượng tạ (kg × rep)',fmt(stat.volume)],['Giây giữ/tập',stat.seconds]]){
@@ -173,14 +189,20 @@ function render(){
  }
  $('#dkWeekCompare').textContent='Tuần trước · '+prior.sets+' hiệp · '+prior.reps+' rep · '+fmt(prior.volume)+' kg × rep.';
  const table=$('#dkExSummary');table.replaceChildren();
- if(!stat.exercises.length)table.append(node('p','Tuần này chưa ghi hiệp nào.'));
+ if(!stat.exercises.length)table.append(node('p','Chưa có hiệp nào trong tuần này.'));
  else for(const x of stat.exercises){
   const el=node('div');el.className='dk-log-summary-row';
   el.append(node('b',nameFor(x.id)),node('span',x.sets+' hiệp · '+(x.reps?x.reps+' rep':x.seconds+' giây')+' · '+(x.maxKg===null?'không ghi tạ':'tạ cao nhất '+fmt(x.maxKg)+' kg')+' · '+fmt(x.volume)+' kg × rep'));
   table.append(el);
  }
+ if(historyPanel.open)renderHistory();
+}
+const historyPanel=$('#dkTrainingLog details');
+historyPanel.addEventListener('toggle',()=>{if(historyPanel.open)renderHistory()});
+function renderHistory(){
  const hist=$('#dkLogHistory');hist.replaceChildren();
- const chosen=rows.filter(x=>x.date>=week&&x.date<=end).reverse().sort((a,b)=>b.date.localeCompare(a.date));
+ const chosen=store.range(week,shift(week,6)).reverse().sort((a,b)=>b.date.localeCompare(a.date));
+ if(!chosen.length)hist.append(node('li','Ghi một hiệp để xem và chỉnh sửa ở đây.'));
  for(const x of chosen){
   const li=node('li');
   const detail=node('span',vnDate(x.date)+' · '+nameFor(x.exercise)+' · '+x.amount+(x.kind==='time'?' giây':' rep')+(x.kg===null?'':' × '+fmt(x.kg)+' kg')+(x.side?' · bên '+x.side:''));
@@ -228,7 +250,7 @@ function begin(st,id,sessionDate=today()){
  active={id,exercise,date:sessionDate,kind:k,side:st.side??null};
  $('#dkSetAmountLabel').textContent=k==='time'?'Giây thực tế':'Rep thực tế';a.max=k==='time'?3600:500;
  a.value=old?.amount??'';manualEdited=!!old;
- w.value=old?old.kg??'':store.all().reverse().find(x=>x.exercise===exercise&&x.kg!==null)?.kg??'';
+ w.value=old?old.kg??'':store.lastKg(exercise);
  logStatus.textContent=old?'Hiệp này đã lưu, có thể sửa.':'Chỉ lưu kết quả bạn xác nhận.';
 }
 function cameraCount(value){
@@ -271,7 +293,9 @@ function syncDate(){
 }
 document.addEventListener('visibilitychange',syncDate);
 document.addEventListener('kkp:view',syncDate);
-document.addEventListener('DOMContentLoaded',render);
+document.addEventListener('dk-new-day',syncDate);
+// The saved language is initialized by app.js, after this script.
+document.addEventListener('DOMContentLoaded',()=>{if(root.fitnha?.S?.exLang==='en')render()});
 if(store.error())status.textContent=store.error();
 render();
 })(typeof window==='undefined'?globalThis:window);

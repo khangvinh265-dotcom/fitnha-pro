@@ -20,4 +20,36 @@
 #dkSetLog button,#dkSetStatus{grid-column:1/-1}#dkSetStatus{margin:0;overflow-wrap:anywhere}
 #dkSetLog input{min-height:34px;font-size:16px}#dkSetLog label{font-size:12px}#dkSetLog button{min-height:36px;padding:6px}
 #dkLogImport{position:absolute;width:1px;height:1px;opacity:0}
+#dkTrainingLog{font-variant-numeric:tabular-nums;scroll-margin-top:82px}
+#dkTrainingLog button,#dkTrainingLog label[for=dkLogImport],#dkWeeklyForm :is(select,input),#dkTrainingLog summary{min-height:44px;touch-action:manipulation}
+#dkTrainingLog label[for=dkLogImport]{display:inline-flex;align-items:center}
+#dkTrainingLog :is(button,summary):focus-visible,#dkLogTransfer:has(#dkLogImport:focus-visible) label{outline:2px solid var(--rt);outline-offset:1px}
+#dkTrainingLog summary{cursor:pointer;padding:12px 0;font-weight:600}
+#dkTrainingLog .sub{font-size:15px;line-height:1.5;margin-bottom:15px}
+#dkTrainingLog small{display:block;margin-top:8px;line-height:1.5;font-size:13px}
+#dkWeeklyStatus:empty{display:none}
+#dkWeeklyStatus{font-size:14px;color:var(--rt)}
+#dkWeekControl{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#dkWeekPrev,#dkWeekNext{min-width:44px;font-size:21px;line-height:1}
+#dkTrainingLog button:disabled{cursor:default;opacity:.45}
+#dkSummary>div{align-content:start}
+#dkSummary b{overflow-wrap:anywhere;line-height:1.25}
+#dkLogHistory li{align-items:center}
+#dkLogHistory li>div{margin-left:auto}
+#dkLogHistory li>span{font-size:14px}
+#dkTrainingLog #dkSetLog input{min-height:44px}
+@media(min-width:850px){
+ #dkWeeklyForm{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ #dkWeeklyForm #dkLogCancel{grid-column:4}
+ #dkTrainingLog{padding:26px}
+}
+@media(max-width:600px){
+ #dkWeekControl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px}
+ #dkWeekRange{font-size:14px;line-height:1.3;min-width:0;text-wrap:balance}
+ #dkWeekNow,#dkSummary>div:nth-child(4){grid-column:1/-1}
+ #dkSummary>div:nth-child(4){grid-row:3}
+ #dkTrainingLog #dkLogTransfer{display:grid;grid-template-columns:1fr 1fr;font-size:14px}
+ #dkTrainingLog #dkLogTransfer :is(label,button){text-align:center;justify-content:center;padding:8px;font:inherit}
+ #dkLogDate{max-width:100%;appearance:none}
+}
 @media(max-width:600px){#dkTrainingLog{padding:12px}#dkSummary{grid-template-columns:repeat(2,minmax(0,1fr))}#dkSetLog{gap:4px}#pl #ps{max-height:100dvh;overflow:auto}}

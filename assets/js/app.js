@@ -34,7 +34,10 @@
   S.plan.days = [...new Set(S.plan.days.map(Number).filter(d => d >= 0 && d < 7))].slice(0, 6);
   if (!['calisthenics', 'gym', 'hybrid'].includes(S.plan.mode)) S.plan.mode = 'calisthenics';
   if (!S.plan.swaps || typeof S.plan.swaps !== 'object') S.plan.swaps = {};
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch { toast('Chưa lưu được thay đổi. Hãy kiểm tra quyền lưu và dung lượng trình duyệt.'); }
+  };
 
   if (S.theme) document.documentElement.setAttribute('data-theme', S.theme);
   $('#themeBtn').onclick = () => {
@@ -45,7 +48,85 @@
   let tT = 0;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; }, 3200); }
 
-  const E = window.createMannequin3D({ MUS, EXM });
+  // Keep one stable API for the coach, the library and the workout player.
+  const E = {ok:false,stage:$('#stage'),ready:ensureEngine};
+  const scripts=new Map();
+  function loadScript(src) {
+    if(!scripts.has(src)) scripts.set(src,new Promise((resolve,reject)=>{
+      const el=document.createElement('script');
+      el.onload=resolve;
+      el.onerror=()=>{scripts.delete(src);el.remove();reject(new Error('Failed to load '+src))};
+      el.src=src;
+      document.head.append(el);
+    }));
+    return scripts.get(src);
+  }
+  let starting;
+  function ensureEngine(){
+    if(E.ok)return Promise.resolve(true);
+    if(starting)return starting;
+    const status=$('#load');
+    status.hidden=false;status.textContent='Đang tải mô hình 3D…';
+    E.stage.setAttribute('aria-busy','true');
+    starting=Promise.all([
+      'assets/vendor/three.min.js','assets/js/dk-stations.js?v=studio9',
+      'assets/js/dk-anatomy.js?v=studio2','assets/js/mannequin3d-pro.js?v=14'
+    ].map(loadScript)).then(()=>{
+      const engine=window.createMannequin3D({MUS,EXM});
+      if(!engine.ok)return false;
+      Object.assign(engine,{onView:E.onView,onMuscleClick:E.onMuscleClick,onProgress:E.onProgress});
+      Object.assign(E,engine);
+      E.suspend(true);
+      $('#motionSeek').hidden=false;
+      status.hidden=true;
+      return true;
+    }).catch(()=>{
+      status.hidden=false;
+      status.textContent='Chưa tải được mô hình 3D. Kiểm tra kết nối rồi thử lại.';
+      return false;
+    }).finally(()=>{
+      E.stage.removeAttribute('aria-busy');starting=null;
+    }).then(ok=>{
+      if(!ok){
+        const retry=document.createElement('button');
+        retry.textContent='Thử lại';retry.type='button';retry.className='pri';
+        retry.onclick=()=>PL.on?mountPlayer():showModel();
+        status.append(retry);
+      }
+      return ok;
+    });
+    return starting;
+  }
+  async function showModel(){
+    if(!await ensureEngine()||!is3dOpen||PL.on||EXM[S.ex].guideOnly)return;
+    E.resize();E.setEx(S.ex,{snap:true});
+    E.speed(libSpd);E.play(libPlay);
+    E.labels($('#lab').getAttribute('aria-pressed')==='true');
+    E.suspend(AI.isRunning()||$('#dkSession').open);
+    setViewBtns('def');
+  }
+  function playerModel(st){
+    const nextId=st.ph==='rest'?(PL.st[PL.i+1]?.id||'stand'):st.id;
+    const textOnly=!!EXM[nextId]?.guideOnly;
+    $('#plSt').style.visibility=textOnly?'hidden':'';
+    $('#pl').classList.toggle('text-only',textOnly);
+    $('#plCamBtn').hidden=textOnly&&!camPref;
+    if(!E.ok||E.stage.parentNode!==$('#plSt'))return;
+    E.suspend(textOnly);
+    if(textOnly)return;
+    if(E.cur()!==nextId||st.ph==='work')E.setEx(nextId);
+    E.speed(st.ph==='rest'?0.6:1);E.play(!PL.pz);
+  }
+  async function mountPlayer(){
+    const session=PL.logSession;
+    if(!E.ok)$('#plSt').append(E.stage);
+    if(!await ensureEngine()||!PL.on||session!==PL.logSession)return;
+    E.mount($('#plSt'));
+    E.labels($('#lab').getAttribute('aria-pressed')==='true');
+    if(PL.fin){E.setEx('stand');E.speed(1);E.play(true);E.suspend(false)}
+    else playerModel(PL.st[PL.i]);
+  }
+
   const AI = window.createAICoach({ EX: EX.filter(e => !e.guideOnly), EXM, S, save, E, toast });
   window.fitnha = { E, AI, S, EX };
 
@@ -66,18 +147,23 @@
       btn.setAttribute('aria-expanded', is3dOpen);
       btn.textContent = is3dOpen ? 'Thu gọn mô hình 3D' : 'Xem mô hình 3D mẫu';
     }
-    if (E.ok && !PL.on) {
-      E.suspend(!is3dOpen);
-      if (is3dOpen) {
-        requestAnimationFrame(() => {
-          E.resize && E.resize();
-          E.setEx(S.ex, { snap: true });
-          setViewBtns('def');
-        });
-        $('#stageHome').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    if(!PL.on){
+      if(is3dOpen){
+        showModel();
+        $('#stageHome').scrollIntoView({behavior:'smooth',block:'center'});
+      }else if(E.ok)E.suspend(true);
     }
   }
+  document.addEventListener('kkp:view',e=>{
+    if(e.detail==='luyen-tap'){activateLibrary();return}
+    if(!PL.on){
+      if(isCamOpen)setCamOpen(false);
+      if(is3dOpen)set3dOpen(false);
+    }
+  });
+  new MutationObserver(()=>{
+    if(E.ok&&is3dOpen&&!PL.on)E.suspend($('#dkSession').open||AI.isRunning());
+  }).observe($('#dkSession'),{attributes:true,attributeFilter:['open']});
   function setCamOpen(open) {
     if (open && EXM[S.ex].guideOnly) return;
     isCamOpen = !!open;
@@ -85,7 +171,7 @@
     if (panel) panel.hidden = !isCamOpen;
     if (btn) {
       btn.setAttribute('aria-expanded', isCamOpen);
-      btn.textContent = isCamOpen ? 'Đóng camera chỉnh form' : 'Quét camera chỉnh form';
+      btn.textContent = isCamOpen ? 'Đóng camera chỉnh form' : 'Kiểm tra tư thế với camera';
     }
     if (isCamOpen) {
       AI.setEx(S.ex);
@@ -167,16 +253,46 @@
     current.hidden = !Library.groups[S.filt];
     current.textContent = current.hidden ? '' : `Đang xem toàn bộ vùng ${Library.label(S.filt)}. Chọn một vùng ở trên để lọc cụ thể.`;
   }
+  // Create each card once. Switching exercises only changes the selected state.
+  const cardCache=new Map();
+  let previousList=[],cardLanguage,selectedCard;
   function renderCards(list = exList()) {
-    if ($('#cardsCount')) $('#cardsCount').textContent = `Hiển thị ${list.length} / ${EX.length} bài tập`;
-    if (!list.length) { $('#cards').innerHTML = '<p class="ex-empty">Không tìm thấy bài phù hợp. Thử từ khóa khác hoặc đổi bộ lọc.</p>'; return; }
-    $('#cards').innerHTML = list.map(e => `<button type="button" class="card" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${Library.primary(e).map(Library.label).join(', ')}</i></button>`).join('');
+    const box=$('#cards');
+    if (cardLanguage!==S.exLang){
+      cardCache.clear();previousList=[];cardLanguage=S.exLang;
+    }
+    if (!list.length) {
+      box.innerHTML='<div class="ex-empty"><p>Không tìm thấy bài phù hợp.</p><button type="button" class="chip" data-clear-filter>Xem tất cả bài tập</button></div>';
+      $('#cardsCount').textContent='Không có kết quả';
+      previousList=[];
+      return;
+    }
+    if(previousList.length!==list.length||list.some((e,i)=>e!==previousList[i])){
+      $('#cardsCount').textContent=list.length===EX.length?EX.length+' bài tập':list.length+' / '+EX.length+' bài tập';
+      const fragment=document.createDocumentFragment();
+      for(const e of list){
+        if(!cardCache.has(e.id)){
+          const tpl=document.createElement('template');
+          tpl.innerHTML=`<button type="button" class="card" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${Library.primary(e).map(Library.label).join(', ')}</i></button>`;
+          cardCache.set(e.id,tpl.content.firstElementChild);
+        }
+        fragment.appendChild(cardCache.get(e.id));
+      }
+      box.replaceChildren(fragment);previousList=list;
+    }
+    if(selectedCard)selectedCard.setAttribute('aria-pressed','false');
+    selectedCard=cardCache.get(S.ex);
+    if(selectedCard)selectedCard.setAttribute('aria-pressed','true');
+  }
+  function activateLibrary(){
+    if(!previousList.length)syncResults();
   }
   function syncResults() {
     const list = exList();
     const detail = $('#exDetail');
+    $('#cards').scrollTop=0;
     detail.hidden = !list.length;
-    if (list.length && !list.some(x => x.id === S.ex)) pick(list[0].id);
+    if (list.length && !list.some(x => x.id === S.ex)) pick(list[0].id,false,list);
     else {
       if (!list.length) { if (is3dOpen) set3dOpen(false); if (isCamOpen) setCamOpen(false); }
       renderCards(list);
@@ -215,16 +331,17 @@
     $('#iDose').innerHTML = LV.map((l, i) => `<div><span>${l}</span><b>${e.dose[i]}</b></div>`).join('');
     $('#iEasy').textContent = e.easy; $('#iHard').textContent = e.hard;
   }
-  function pick(id, scroll) {
+  function pick(id, scroll,list) {
     if (!EXM[id]) return;
     if (EXM[id].guideOnly) { if (is3dOpen) set3dOpen(false); if (isCamOpen) setCamOpen(false); }
     $('#exDetail').hidden = false;
-    S.ex = id; save(); renderCards(); renderInfo();
+    S.ex = id; save(); renderCards(list); renderInfo();
     if (E.ok && !PL.on && is3dOpen) { E.setEx(id); setViewBtns('def'); }
     if (isCamOpen && !PL.on) AI.setEx(id);
     if (scroll) setTimeout(()=>{
       if(document.body.dataset.view==='luyen-tap')$(is3dOpen?'#stageHome':isCamOpen?'#panelCam':'#exDetail').scrollIntoView({behavior:'smooth',block:is3dOpen?'center':'start'});
     },150);
+    if(list)return;
     const c = $(`#cards [data-id="${id}"]`);
     if (c) { const box = $('#cards'); box.scrollTo({ left: c.offsetLeft - box.offsetLeft - 8, behavior: 'smooth' }); }
   }
@@ -255,7 +372,7 @@
   $('#libModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.libMode = b.dataset.m; save(); renderLibMode(); syncResults(); });
   const exLang = $('#exLang');
   exLang.value = S.exLang;
-  exLang.addEventListener('change', () => { S.exLang = exLang.value; save(); renderCards(); renderInfo(); });
+  exLang.addEventListener('change', () => { S.exLang = exLang.value; save(); renderCards(); renderInfo(); renderPlan(); });
   $('#exSearch').addEventListener('input', e => { S.search = e.target.value; setSearchOpen(true); syncResults(); });
   $('#fl').addEventListener('click', e => {
     const b = e.target.closest('[data-f]'); if (!b) return;
@@ -263,9 +380,12 @@
     $(`#fl [data-f="${b.dataset.f}"]`)?.focus({preventScroll:true});
   });
   $('#cards').addEventListener('click', e => {
+    if(e.target.closest('[data-clear-filter]')){
+      window.fitnha.filterMode('all');$('#exSearch').focus();return;
+    }
     const b = e.target.closest('[data-id]');
     if (!b) return;
-    pick(b.dataset.id);
+    pick(b.dataset.id,false,previousList);
     $('#exDetail').scrollIntoView({block:'start',behavior:'smooth'});
     if (document.documentElement.dataset.device !== 'mobile' && window.innerWidth >= 1024) {
       setSearchOpen(false);
@@ -279,10 +399,10 @@
   $('#zin').onclick = () => E.zoom && E.zoom(0.85);
   $('#zout').onclick = () => E.zoom && E.zoom(1.18);
   let libPlay = true, libSpd = 1;
-  if (E.ok) {
+  {
     const seek = $('#motionPhase'), readout = $('#motionTime');
     const seconds = v => v.toFixed(1).replace('.',',');
-    $('#motionSeek').hidden = false;
+
     E.onProgress = (fraction,duration) => {
       if (!is3dOpen || PL.on) return;
       seek.value = Math.round(fraction*1000);
@@ -331,9 +451,9 @@
   $('#std').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.prof.std = b.dataset.v; fillProf(); renderBMI(); save(); });
   $('#useGoal').onclick = () => { if (!bmiGoal) return; S.plan.goal = bmiGoal; S.plan.swaps = {}; UNDO.length = 0; save(); renderPlan(); toast(`Lịch tập đã chuyển sang mục tiêu “${GOAL[bmiGoal].n}”.`); };
 
-  const now = new Date(), dow = (now.getDay() + 6) % 7, mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+  let now = new Date(), dow = (now.getDay() + 6) % 7, mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const WKEY = ymd(mon); if (!/^\d{4}-\d\d-\d\d$/.test(S.plan.start || '')) S.plan.start = WKEY;
+  let WKEY = ymd(mon); if (!/^\d{4}-\d\d-\d\d$/.test(S.plan.start || '')) S.plan.start = WKEY;
   const pw = () => { const [y, m, d] = S.plan.start.split('-').map(Number); return ((Math.round((mon - new Date(y, m - 1, d)) / 864e5 / 7) % 4) + 4) % 4; };
   let viewW = pw();
   const DS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
@@ -346,6 +466,21 @@
   const rpeOf=w=>Math.max(...sortedDays().map((_,j)=>planner.session(S.plan,j,w).rpe));
   const doseStr=it=>it.sets+' × '+(it.kind==='time' && it.v>=120 && it.v%60===0 ? it.v/60+' phút' : it.v+(it.kind==='time'?' giây':' lần'))+(it.side?' mỗi bên':'');
   const pendingLight=new Set();
+  let midnight;
+  function refreshDate(){
+    const current=new Date();
+    if(ymd(current)!==ymd(now)){
+      now=current;dow=(now.getDay()+6)%7;
+      mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow);
+      WKEY=ymd(mon);viewW=pw();pendingLight.clear();UNDO.length=0;
+      renderPlan();document.dispatchEvent(new Event('dk-new-day'));
+    }
+    clearTimeout(midnight);
+    midnight=setTimeout(refreshDate,new Date(current.getFullYear(),current.getMonth(),current.getDate()+1)-current+100);
+  }
+  refreshDate();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()});
+  window.addEventListener('pageshow',refreshDate);
   function sessFor(day,week=viewW){
     const j=sortedDays().indexOf(day);
     if(j<0)return null;
@@ -373,7 +508,7 @@
     const list=p.days.map((d,j)=>{
       const s=planner.session(p,j,0);
       return '<li><b>'+DS[d]+' · '+s.title+(s.location?' · '+s.location:'')+' · '+s.mins+' phút</b><div>'+
-        s.items.map(it=>(it.name||EXM[it.id].name)+' '+doseStr(it)).join(' · ')+'</div></li>';
+        s.items.map(it=>(it.name||exName(EXM[it.id]))+' '+doseStr(it)).join(' · ')+'</div></li>';
     });
     const html='<b>Tuần đầu · '+p.days.length+' buổi</b><ol class="dk-preview">'+list.join('')+'</ol><p>'+planWarning(p)+'</p>'+
       '<p>Đã tính 5 phút khởi động, các khoảng nghỉ và 2 phút thả lỏng. Dừng nếu thấy đau. Nếu đang chấn thương, hãy hỏi chuyên gia trước khi tập.</p>';
@@ -416,7 +551,7 @@
       const light=pendingLight.has(viewW+'.'+d);
       const head=s.type==='R'?'Giữ nhịp dễ chịu, có thể nói chuyện.':'Nghỉ '+s.items[0].rest+' giây giữa hiệp hoặc lâu hơn nếu cần.';
       const cards=s.items.map((it,i)=>{
-        const name=it.name||EXM[it.id].name;
+        const name=it.name||exName(EXM[it.id]);
         const dose=(EXM[it.id]&&!EXM[it.id].guideOnly?'<img class="dk-set" alt="" loading="lazy" src="assets/images/thumb/'+it.id+'.webp">':'')+'<b>'+name+'</b><span>'+doseStr(it)+'</span>';
         const more=it.slot && planner.alternative(P,j,i,viewW);
         return '<span class="xi">'+(it.name?'<span class="xn">'+dose+'</span>':'<button class="xn" data-id="'+it.id+'">'+dose+'</button>')+
@@ -521,18 +656,21 @@
     Object.assign(PL, { logSession: s.uid, on: true, st: s.steps, sess: s, day: dow, i: 0, el: 0, kc: 0, pz: false, fin: false, last: performance.now(), ret: document.activeElement });
     $('#pl').hidden = false; $('#ps').hidden = false; $('#plDn').hidden = true; document.body.style.overflow = 'hidden';
     $('#plSnd').setAttribute('aria-pressed', S.snd);
-    if (E.ok) { E.suspend(false); E.mount($('#plSt')); E.labels($('#lab').getAttribute('aria-pressed') === 'true'); }
+    mountPlayer();
     PL.cam = camPref; updateCamBtn(); go(0); $('#plNext').focus(); openCam();
   }
   function go(i) {
-    PL.i = i; const st = PL.st[i]; if (!st) { finish(); return; }
+    PL.i = i; PL.uiStamp=''; $('#ps').scrollTop=0; const st = PL.st[i]; if (!st) { finish(); return; }
     PL.cnt = 0; PL.left = st.secs || 0; setupStepCam(st); window.DK_TRAIN_LOG.begin(st,st.logId || PL.logSession+':'+i,PL.sess.date);
-    const nextId=st.ph==='rest'?(PL.st[i+1]?.id||'stand'):st.id; const textOnly=!!EXM[nextId]?.guideOnly; $('#plSt').style.visibility=textOnly?'hidden':'';
-    if (E.ok) { const id=textOnly?'stand':nextId; if (E.cur() !== id || st.ph === 'work') E.setEx(id); E.speed(st.ph === 'rest' ? 0.6 : 1); E.play(!PL.pz); }
+    playerModel(st);
     if (st.ph !== 'rest') beep(880, 0.15); ui();
   }
   function ui() {
     const st = PL.st[PL.i]; if (!st) return;
+    // Avoid replacing static instructions five times each second while a set is open.
+    const stamp=[PL.i,Math.floor(PL.el),Math.ceil(PL.left),PL.cnt,PL.pz,PL.cam,PL.camReady].join('/');
+    if(!PL.camDrive&&stamp===PL.uiStamp)return;
+    PL.uiStamp=stamp;
     $('#plPr').style.width = (PL.i / PL.st.length * 100) + '%'; $('#plEl').textContent = mmss(PL.el);
     const nx = PL.st.slice(PL.i + 1).find(x => x.ph !== 'rest');
     if (st.ph === 'rest') {
@@ -542,7 +680,7 @@
     } else {
       const e = EXM[st.id]; $('#plPh').textContent = st.ph === 'cool' ? 'Thả lỏng' : st.ph === 'warm' ? 'Khởi động' : st.round ? `Bài chính · vòng ${st.round}/${st.of}` : 'Bài chính';
       $('#plT').textContent = nameOf(st); $('#plAiBtn').hidden = !e || !!e.guideOnly;
-      if (st.reps) { $('#plSet').textContent = `Hiệp ${st.set}/${st.of} · ${st.reps} lần${st.side ? ' · Bên ' + st.side + '/2' : e?.side ? ' mỗi bên' : ''}`; $('#plBig').textContent = e?.guideOnly ? `${st.reps} lần` : PL.camDrive ? `${PL.cnt}/${st.loops}` : `${st.reps} rep mục tiêu`; $('#plSub').textContent = e ? `Tempo ${e.tempo} · ${e.breath}` : 'Tập chậm chuẩn form.'; if(e?.guideOnly)$('#plSub').textContent='Tự đếm: '+e.steps.join(' ')+' Nhập kết quả thực tế rồi lưu hiệp.'; $('#plNext').textContent = 'Tiếp (không ghi)'; }
+      if (st.reps) { $('#plSet').textContent = `Hiệp ${st.set}/${st.of} · ${st.reps} lần${st.side ? ' · Bên ' + st.side + '/2' : e?.side ? ' mỗi bên' : ''}`; $('#plBig').textContent = e?.guideOnly ? `${st.reps} lần` : PL.camDrive ? `${PL.cnt}/${st.loops}` : `${st.reps} rep mục tiêu`; $('#plSub').textContent = e ? `Tempo ${e.tempo} · ${e.breath}` : 'Tập chậm chuẩn form.'; if(e?.guideOnly)$('#plSub').textContent=e.steps.join(' '); $('#plNext').textContent = 'Tiếp (không ghi)'; }
       else { $('#plSet').textContent = st.ph === 'warm' || st.ph === 'cool' ? `${st.secs} giây` : `Làm liên tục ${st.secs} giây${st.side ? ' · Bên ' + st.side + '/2' : ''}`; $('#plBig').textContent = mmss(PL.left); $('#plSub').textContent = st.note || (e ? e.breath : ''); $('#plNext').textContent = st.ph==='work'?'Tiếp (không ghi)':'Bỏ qua'; }
     }
     $('#plNx').textContent = nx ? `Sau đó: ${nameOf(nx)}` : 'Thở đều và nghỉ khi cần.';
@@ -550,6 +688,7 @@
     renderCam(st); if (PL.camDrive) $('#plSub').textContent = camMsg();
   }
   function finish() {
+    $('#pl').classList.remove('text-only');$('#plSt').style.visibility='';if(E.ok)E.suspend(false);
     PL.fin = true; PL.camDrive = false; PL.camReady = false; AI.closePlayerCam(); $('#plCam').hidden = true;
     $('#ps').hidden = true; $('#plDn').hidden = false; if (E.ok) { E.setEx('stand'); E.speed(1); E.play(true); }
     const works = window.DK_TRAIN_LOG.sessionCount(PL.logSession);
@@ -559,12 +698,14 @@
   function plClose(resume=true) {
     PL.on = false; PL.camDrive = false; PL.camReady = false; PL.camOpening = false; AI.closePlayerCam(); $('#plCam').hidden = true;
     $('#pl').hidden = true; document.body.style.overflow = '';
-    if (E.ok) { E.mount($('#stageHome')); E.setEx(EXM[S.ex].guideOnly ? 'stand' : S.ex); E.speed(libSpd); E.play(libPlay); setViewBtns('def'); E.suspend(!is3dOpen); }
+    if(!E.ok)$('#stageHome').prepend(E.stage);
+    if (E.ok) { E.suspend(true); E.mount($('#stageHome')); if(is3dOpen)E.setEx(EXM[S.ex].guideOnly ? 'stand' : S.ex); E.speed(libSpd); E.play(libPlay); setViewBtns('def'); E.suspend(!is3dOpen); }
     if(resume) window.DKSession.resume();
   }
   setInterval(() => {
+    if(!PL.on||PL.fin)return;
     const t = performance.now(), dt = (t - PL.last) / 1000; PL.last = t;
-    if (!PL.on || PL.pz || PL.fin) return; const st = PL.st[PL.i]; if (!st) return;
+    if (PL.pz) return; const st = PL.st[PL.i]; if (!st) return;
     PL.el += dt; PL.kc += st.met * kg() * dt / 3600;
     if (PL.camDrive) {
       if (!AI.isRunning()) {
@@ -593,10 +734,10 @@
   $('#plSave').onclick = () => plClose();
   $('#plSnd').onclick = () => { S.snd = !S.snd; save(); $('#plSnd').setAttribute('aria-pressed', S.snd); };
   document.addEventListener('keydown', e => { if (!PL.on || (e.target.matches('input,select,textarea') && e.key!=='Escape')) return; if (e.key === 'Escape') { e.preventDefault(); plClose(); } else if (e.key === 'ArrowRight' && !PL.fin) go(PL.i + 1); });
-  $('#today').onclick = () => {viewW=pw();renderPlan();startWorkout(dow);};
+  $('#today').onclick = () => {if(viewW!==pw()){viewW=pw();renderPlan()}startWorkout(dow);};
 
-  renderLibMode(); renderFilters(); renderInfo(); syncResults();
-  if (E.ok) { E.setEx(EXM[S.ex].guideOnly ? 'stand' : S.ex, { snap: true }); E.suspend(true); }
+  renderLibMode(); renderFilters(); renderInfo();
+
   fillProf(); renderBMI(); renderPlan();
 
   /* Cho khối giao diện bên dưới dùng: áp dụng lịch AI và đóng khung tìm kiếm */
@@ -605,7 +746,7 @@
       S.libMode='all'; S.search=''; $('#exSearch').value='';renderLibMode();setMuscleFilter(key);
     },
     weekInfo:()=>({dow,WKEY,week:pw(),get:d=>sessFor(d,pw())}),
-    startDay(d){viewW=pw();renderPlan();startWorkout(d);},
+    startDay(d){if(viewW!==pw()){viewW=pw();renderPlan()}startWorkout(d);},
     playWorkout:plOpen,refreshPlan:renderPlan,
     foods:[],save,
     closeSearch() { if (!$('#ltHead').classList.contains('search-open')) return false; setSearchOpen(false); return true; }
@@ -629,7 +770,7 @@
   function speak(msg) { try { if (!('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(msg); u.lang = 'vi-VN'; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) {} }
   const shuffle = a => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
-  const VIEWS = $$('.view'); let kicked3D = false;
+  const VIEWS = $$('.view');
   function showView(id) {
     const v = document.getElementById(id); if (!v || !v.classList.contains('view')) return false;
     const changed = !v.classList.contains('on');
@@ -648,10 +789,6 @@
       if (fab) fab.setAttribute('aria-expanded', 'false');
     }
     if (changed) {
-      if (id === 'luyen-tap' && FIT.E && FIT.E.ok && !kicked3D) {
-        kicked3D = true;
-        requestAnimationFrame(() => { try { if (FIT.E.cur()) FIT.E.setEx(FIT.E.cur(), { snap: true }); } catch (e) {} });
-      }
       document.dispatchEvent(new CustomEvent('kkp:view', { detail: id }));
     }
     return changed;
@@ -670,12 +807,12 @@
 
   const PKEY = 'kkp.points.v1', MAX = 10000, DAY_CAP = 1500, BONUS10 = 1200, PER_MIN = 12;
   const STAGES = [
-    { at: 0, n: 'Khởi đầu', d: 'Bụng còn mỡ, cơ chưa lộ rõ. Mọi hành trình đều bắt đầu từ đây.' },
-    { at: 1000, n: 'Làm quen', d: 'Thể lực khá lên, vai bắt đầu có khối, vòng bụng gọn đi một chút.' },
-    { at: 2500, n: 'Săn chắc', d: 'Vòng eo gọn lại, ngực và cánh tay rõ đường nét hơn.' },
-    { at: 4500, n: 'Định hình', d: 'Dáng chữ V xuất hiện, đường giữa bụng bắt đầu lộ ra.' },
-    { at: 7000, n: 'Rõ cơ', d: 'Bốn múi trên đã hiện, đường cơ chéo hông rõ dần.' },
-    { at: 10000, n: 'Sáu múi', d: 'Đủ sáu múi, cơ bắp rõ nét từ vai tới đùi. Bạn đã chạm điểm tối đa.' }
+    { at: 0, n: 'Khởi đầu', d: 'Ghi buổi đầu tiên để bắt đầu tích điểm.' },
+    { at: 1000, n: 'Làm quen', d: 'Bạn đã vượt mốc 1.000 điểm.' },
+    { at: 2500, n: 'Săn chắc', d: 'Bạn đã đạt một phần tư chặng đường.' },
+    { at: 4500, n: 'Định hình', d: 'Bạn đã vượt mốc 4.500 điểm.' },
+    { at: 7000, n: 'Rõ cơ', d: 'Bạn đã vượt mốc 7.000 điểm.' },
+    { at: 10000, n: 'Sáu múi', d: 'Bạn đã đạt điểm tối đa của mùa này.' }
   ];
   const INT = { light: { n: 'Nhẹ', x: 'Đi bộ, giãn cơ, yoga', f: 1 }, mod: { n: 'Vừa', x: 'Calisthenics, Gym theo lịch', f: 1.25 }, hard: { n: 'Cao', x: 'HIIT, tạ nặng, chạy nhanh', f: 1.5 } };
   let P = { total: 0, train: {}, mins: 0, log: [], bonus: {}, bonus10: false, aiDay: {}, timer: null };
@@ -733,7 +870,7 @@
     const t = P.total, p = t / MAX, si = stageIx(t), st = STAGES[si], nx = STAGES[si + 1], td = P.train[today()] || 0, sk = streak();
     if ($('#navPts')) { $('#navPts').textContent = nf(t); $('#navRing').innerHTML = ringMini(p); }
     $('#homeMedal').innerHTML = medalSVG(p); $('#homeStage').textContent = st.n; $('#homePts').textContent = nf(t); $('#homeToday').textContent = nf(td); $('#homeStreak').textContent = sk; $('#homeNext').textContent = nx ? nf(nx.at - t) : '0';
-    $('#prMedal').innerHTML = medalSVG(p); $('#prStage').textContent = st.n; $('#prSub').textContent = nx ? `${st.d} Còn ${nf(nx.at - t)} điểm nữa để lên cấp “${nx.n}”.` : st.d;
+    if(document.body.dataset.view==='thanh-tich')$('#prMedal').innerHTML=medalSVG(p); $('#prStage').textContent = st.n; $('#prSub').textContent = nx ? `${st.d} Còn ${nf(nx.at - t)} điểm nữa để lên cấp “${nx.n}”.` : st.d;
     $('#prFill').style.width = (p * 100) + '%'; $('#prTrack').querySelectorAll('u').forEach(x => x.remove());
     STAGES.slice(1, -1).forEach(s => { const u = document.createElement('u'); u.style.left = (s.at / MAX * 100) + '%'; $('#prTrack').appendChild(u); });
     $('#prTicks').innerHTML = STAGES.map((s, i) => `<span class="${t >= s.at ? 'got' : ''}" style="left:${s.at / MAX * 100}%">${i ? '<em>' + s.n + '</em>' + nf(s.at) : '0'}</span>`).join('');
@@ -741,7 +878,7 @@
     const tk = today();
     $('#prDays').innerHTML = Array.from({ length: 10 }, (_, i) => { const k = shift(tk, i - 9), v = P.train[k] || 0, [, m, d] = k.split('-'); return `<div class="d10${v ? ' on' : ''}${k === tk ? ' today' : ''}">${+d}/${+m}<b>${v ? nf(v) : '–'}</b></div>`; }).join('');
     $('#prLog').innerHTML = P.log.length ? P.log.slice(0, 30).map(l => { const d = new Date(l.ts); return `<li><span>${esc(l.reason)}${l.min ? ` · ${l.min} phút` : ''}</span><small>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}, ${d.getDate()}/${d.getMonth() + 1}</small><b>+${nf(l.pts)}</b></li>`; }).join('') : '<li><span class="empty">Chưa có điểm nào.</span></li>';
-    $('#prStages').innerHTML = STAGES.map((s, i) => `<div class="stg${t >= s.at ? ' got' : ''}${i === si ? ' cur' : ''}"><div class="av">${avatarSVG(s.at / MAX)}</div><b>${s.n}</b><small>${i === si ? 'Bạn đang ở đây' : nf(s.at) + ' điểm'}</small></div>`).join('');
+    if(document.body.dataset.view==='thanh-tich')$('#prStages').innerHTML = STAGES.map((s, i) => `<div class="stg${t >= s.at ? ' got' : ''}${i === si ? ' cur' : ''}"><div class="av">${avatarSVG(s.at / MAX)}</div><b>${s.n}</b><small>${i === si ? 'Bạn đang ở đây' : nf(s.at) + ' điểm'}</small></div>`).join('');
     renderTimer();
   }
   function floatGain(n) { const g = $('#gain'); if (!g) return; g.hidden = true; void g.offsetWidth; g.textContent = '+' + nf(n); g.hidden = false; clearTimeout(floatGain.t); floatGain.t = setTimeout(() => { g.hidden = true; }, 1750); }
@@ -771,7 +908,7 @@
     const frac = down ? clamp(ms / total, 0, 1) : (ms % 3600000) / 3600000; $('#tmArc').setAttribute('stroke-dashoffset', (arcLen * (1 - frac)).toFixed(1));
     const lit = Math.floor(frac * 60); if (lit !== lastLit) { lastLit = lit; tkEls.forEach((el, i) => el.setAttribute('stroke', i < lit ? '#C8102E' : 'rgba(255,255,255,.55)')); }
     $('#tmHand').setAttribute('transform', `rotate(${((ms % 60000) / 60000 * 360).toFixed(1)} 160 160)`);
-    $('#tmStart').textContent = T.run ? 'Tạm dừng' : ms > 0 ? 'Tiếp tục' : 'Bắt đầu'; $('#tmFinish').disabled = ms < 1000; $('#tmReset').disabled = ms < 1000;
+    $('#tmStart').textContent = T.run ? 'Tạm dừng' : ms > 0 ? 'Tiếp tục' : 'Bắt đầu'; $('#tmFinish').disabled = ms < 1000; $('#tmReset').disabled = !T.run && !ms;
     $$('#tmMode [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === T.mode));
     $$('#tmPre [data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === T.target));
     $$('#tmInt [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === T.int));
@@ -787,7 +924,7 @@
   $('#tmFinish').onclick = finishTimer;
   $('#tmReset').onclick = () => { T.run = false; T.acc = 0; saveT(); renderTimer(); };
   $('#tmLow').onclick = () => { const msg = 'Hạ cường độ xuống một nấc nhưng đừng dừng đồng hồ. Hít thở sâu 5 lần rồi tiếp tục nhé!'; $('#tmCheerTxt').textContent = msg; speak(msg); };
-  setInterval(() => { if (!T.run) return; if (T.mode === 'down' && elapsed() >= T.target * 60000) { T.acc = T.target * 60000; T.run = false; finishTimer(); return; } renderTimer(); }, 250);
+  setInterval(() => { if (!T.run) return; if (T.mode === 'down' && elapsed() >= T.target * 60000) { T.acc = T.target * 60000; T.run = false; finishTimer(); return; } if(!document.hidden&&document.body.dataset.view==='thanh-tich')renderTimer(); }, 250);
 
   const EN = [
     { n: 'Cạn kiệt', s: 'gần hết pin', msg: 'Hôm nay hãy ưu tiên phục hồi.', note: 'Nghỉ ngơi đúng cách cũng là một phần của tập luyện.', min: 10, int: 'light', plan: '10 phút giãn cơ và đi bộ nhẹ', pd: 'Xoay khớp, giãn cơ, đi bộ chậm.' },
@@ -994,7 +1131,12 @@
     toast('Đã áp dụng đúng lịch vừa xem. Bắt đầu từ tuần 1.');
   };
   FIT.foods=FOODS;
-  renderAll(); renderEnergy(); deal(); renderNutri();
+  renderAll(); renderEnergy(); renderNutri();
+  document.addEventListener('dk-new-day',()=>{renderAll();renderEnergy();renderNutri()});
+  document.addEventListener('kkp:view',e=>{
+    if(e.detail==='thanh-tich')renderAll();
+    if(e.detail==='dong-luc'&&!$('#deck').childElementCount)deal();
+  });
 
   /* ===== Chọn thiết bị (Máy tính / Điện thoại) khi vào web ===== */
   const DEV_KEY = 'dk_device_mode';
@@ -1027,7 +1169,12 @@
   /* ===== Liên kết đăng nhập Google (Google OAuth + Gmail nhanh) ===== */
   const GG_USER_KEY = 'dk_google_user', GG_CID_KEY = 'dk_google_client_id';
   const ggModal = $('#ggModal'), ggAuthBtn = $('#ggAuthBtn'), ggProfBtn = $('#ggProfBtn');
-  function loadGgUser() { try { return JSON.parse(localStorage.getItem(GG_USER_KEY) || 'null'); } catch (e) { return null; } }
+  function loadGgUser() {
+    try {
+      const u=JSON.parse(localStorage.getItem(GG_USER_KEY)||'null');
+      return typeof u?.email==='string'&&u.email.trim()&&(!u.name||typeof u.name==='string')?u:null;
+    }catch{return null}
+  }
   function saveGgUser(u) { try { if (u) localStorage.setItem(GG_USER_KEY, JSON.stringify(u)); else localStorage.removeItem(GG_USER_KEY); } catch (e) {} }
   function decodeJwt(tok) {
     try {
@@ -1048,9 +1195,9 @@
         ggAuthBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg><span id="ggAuthLabel">Đăng nhập</span>';
       }
     }
-    if ($('#ggProfTitle')) $('#ggProfTitle').textContent = u ? `Đã liên kết Google: ${u.name || u.email}` : 'Chưa liên kết tài khoản Google';
-    if ($('#ggProfSub')) $('#ggProfSub').textContent = u ? u.email : 'Đăng nhập Google để gắn hồ sơ Gmail với tiến trình tập luyện của bạn.';
-    if (ggProfBtn) ggProfBtn.textContent = u ? 'Quản lý tài khoản' : 'Liên kết Google';
+    if ($('#ggProfTitle')) $('#ggProfTitle').textContent = u ? (u.oauth?'Google · ':'Hồ sơ trên máy · ')+(u.name || u.email) : 'Hồ sơ trên máy';
+    if ($('#ggProfSub')) $('#ggProfSub').textContent = u ? u.email : 'Dữ liệu tập luyện chỉ lưu trên trình duyệt này.';
+    if (ggProfBtn) ggProfBtn.textContent = u ? 'Quản lý hồ sơ' : 'Tạo hồ sơ';
     if ($('#ggLoggedInBox')) $('#ggLoggedInBox').hidden = !u;
     if ($('#ggSignInBox')) $('#ggSignInBox').hidden = !!u;
     if (u) {
@@ -1058,10 +1205,27 @@
       if ($('#ggCurEmail')) $('#ggCurEmail').textContent = u.email;
     }
   }
-  function initGoogleOAuth(cid) {
+  let googleScript;
+  async function initGoogleOAuth(cid) {
     const wrap = $('#ggOAuthWrap'), slot = $('#ggBtnSlot');
     if (!wrap || !slot) return;
-    if (!cid || !window.google || !google.accounts || !google.accounts.id) { wrap.hidden = true; return; }
+    wrap.hidden=true;
+    if(!cid)return;
+    if(!window.google?.accounts?.id){
+      wrap.hidden=false;slot.textContent='Đang tải nút đăng nhập…';
+      try{
+        await (googleScript ||= new Promise((resolve,reject)=>{
+          const tag=document.createElement('script');
+          tag.onload=resolve;tag.onerror=()=>{tag.remove();reject()};
+          tag.src='https://accounts.google.com/gsi/client';document.head.append(tag);
+        }));
+      }catch{
+        googleScript=null;
+        slot.textContent='Chưa tải được Google. Bạn vẫn có thể dùng hồ sơ trên máy.';
+        return;
+      }
+    }
+    if($('#ggClientIdIn').value.trim()!==cid)return;
     try {
       google.accounts.id.initialize({
         client_id: cid,
@@ -1075,7 +1239,7 @@
         }
       });
       slot.innerHTML = '';
-      google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', width: 320, text: 'signin_with', locale: 'vi' });
+      google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', width: Math.min(320,slot.clientWidth||260), text: 'signin_with', locale: 'vi' });
       wrap.hidden = false;
     } catch (e) { wrap.hidden = true; }
   }
@@ -1100,7 +1264,7 @@
       saveGgUser({ name, email, picture: '', oauth: false });
       renderGgUI();
       ggModal.hidden = true;
-      toast(`Đã liên kết Gmail: ${email}`);
+      toast('Đã lưu hồ sơ trên trình duyệt này.');
     });
   }
   if ($('#ggSaveClientBtn')) {
@@ -1115,7 +1279,7 @@
     $('#ggSignOutBtn').onclick = () => {
       saveGgUser(null);
       renderGgUI();
-      toast('Đã đăng xuất tài khoản Google.');
+      toast('Đã đóng hồ sơ trên trình duyệt này.');
     };
   }
   renderGgUI();

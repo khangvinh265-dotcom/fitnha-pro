@@ -1992,7 +1992,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   let curSkin = 'anatomy';
   let A = null, cur = null, hl = true, hoverMuscle = null, focusMuscle = null;
   function paint() {
-    dirty = true;
+    invalidate();
     const e = EXM[cur];
     const sk = SKINS[curSkin] || SKINS.porcelain;
     bodyMat.color.setHex(sk.body);
@@ -2092,8 +2092,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
     camera.lookAt(cam.tx, cam.ty, cam.tz);
   }
 
-  let LB = [], showLab = false;
+  let LB = [], showLab = false, labelledEx = null, labelsShown = null;
   function buildLabels() {
+    labelledEx = cur;
     labs.textContent = ''; LB = [];
     const e = EXM[cur];
     if (e) {
@@ -2114,9 +2115,13 @@ window.createMannequin3D = function({ MUS, EXM }) {
     for (const o of LB) o.w = o.el.offsetWidth || 80;
   }
   function placeLabels() {
-    const on = showLab && hl && LB.length > 0 && stage.clientHeight >= 320;
-    labs.hidden = !on; lines.style.display = on ? '' : 'none';
+    const on = showLab && hl && !!EXM[cur] && stage.clientHeight >= 320;
+    if (on !== labelsShown) {
+      labs.hidden = !on; lines.style.display = on ? '' : 'none';
+      labelsShown = on;
+    }
     if (!on) return;
+    if (labelledEx !== cur) buildLabels();
     const w = stage.clientWidth, h = stage.clientHeight;
     M.chest.getWorldPosition(tv);
     const cd = tv.distanceTo(camera.position);
@@ -2124,16 +2129,16 @@ window.createMannequin3D = function({ MUS, EXM }) {
     const cx = (tv.x + 1) / 2 * w;
     const Ls = [], Rs = [];
     for (const o of LB) {
-      let best = o.ms[0], bd = 1e9;
+      let bd = 1e9;
       for (const m of o.ms) {
-        // Hidden wardrobe meshes still supply the label anchor on this joint.
-        m.getWorldPosition(tv2);
-        const d = tv2.distanceTo(camera.position);
-        if (d < bd) { bd = d; best = m; }
+        // The renderer already updated all world matrices, including hidden anchors.
+        tv.setFromMatrixPosition(m.matrixWorld);
+        const d = tv.distanceToSquared(camera.position);
+        if (d < bd) { bd = d; tv2.copy(tv); }
       }
-      best.getWorldPosition(tv2); tv2.project(camera);
+      tv2.project(camera);
       o.x = (tv2.x + 1) / 2 * w; o.y = (1 - tv2.y) / 2 * h;
-      o.far = bd > cd + 0.04; o.sd = o.x < cx ? -1 : 1;
+      o.far = bd > (cd + 0.04) ** 2; o.sd = o.x < cx ? -1 : 1;
       (o.sd < 0 ? Ls : Rs).push(o);
     }
     const lay = arr => {
@@ -2194,7 +2199,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     cbp.forEach((o, i) => { o.scale.set(0.036, 0.46, 0.036); o.position.set((i ? -1 : 1) * (w / 2 - 0.04), top + 0.21, -0.41); });
   }
 
-  let dirty = true;
+  let dirty = true, frame = null;
   let clock = 0, loops = 0, playing = true, spd = 1, vis = true, suspended = false, last = 0, lastCue = null;
   function draw(dt) {
     const phase = clock % 1;
@@ -2238,13 +2243,27 @@ window.createMannequin3D = function({ MUS, EXM }) {
     ren.render(scene, camera);
     placeLabels();
   }
+  // Keep a single pending frame. Hidden and settled scenes sleep until invalidated.
+  function visible() { return !!A && vis && !suspended && !document.hidden; }
+  function schedule() {
+    if (!visible()) {
+      if (frame != null) cancelAnimationFrame(frame);
+      frame = null; last = 0;
+    } else if (frame == null) {
+      frame = requestAnimationFrame(loop);
+    }
+  }
+  function invalidate() { dirty = true; schedule(); }
   function loop(t) {
-    requestAnimationFrame(loop);
-    const dt = Math.min(0.15, (t - (last || t)) / 1000); last = t;
-    if (!vis || suspended || document.hidden || !A) return;
-    if (!playing && !dirty && Math.abs(cam.th-cam.gth)%360 < 0.02 &&
+    frame = null;
+    if (!visible()) { last = 0; return; }
+    if (!playing && !dirty && Math.abs(((cam.th-cam.gth)%360+540)%360-180) < 0.02 &&
         Math.abs(cam.ph-cam.gph) < 0.02 && Math.abs(cam.r-cam.gr*cam.zf) < 0.001 &&
-        Math.abs(cam.tx-cam.gtx)+Math.abs(cam.ty-cam.gty)+Math.abs(cam.tz-cam.gtz) < 0.001) return;
+        Math.abs(cam.tx-cam.gtx)+Math.abs(cam.ty-cam.gty)+Math.abs(cam.tz-cam.gtz) < 0.001) {
+      last = 0;
+      return;
+    }
+    const dt = Math.min(0.15, (t - (last || t)) / 1000); last = t;
     dirty = false;
     if (playing) {
       clock += dt * spd / A.dur;
@@ -2252,17 +2271,20 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if (l !== loops) { loops = l; if (api.onLoop) api.onLoop(); }
     }
     draw(dt);
+    schedule();
   }
   function theme() {
-    dirty = true;
+    invalidate();
     const c = new T.Color(getComputedStyle(stage).backgroundColor);
     scene.background = c;
     floorM.color.copy(c).multiplyScalar(0.36);
   }
+  let stageWidth = 0, stageHeight = 0;
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
-    dirty = true;
+    if (!w || !h || (stageWidth === w && stageHeight === h)) return;
+    stageWidth = w; stageHeight = h;
+    invalidate();
     ren.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -2270,7 +2292,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (A) frameCam(false);
   }
   new ResizeObserver(resize).observe(stage);
-  new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; }).observe(stage);
+  new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; invalidate(); }).observe(stage);
+  document.addEventListener?.('visibilitychange', invalidate);
   styleScene();
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme); } catch (e) {}
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -2299,7 +2322,6 @@ window.createMannequin3D = function({ MUS, EXM }) {
     stage.classList.add('drag');
   });
   cv.addEventListener('pointermove', e => {
-    dirty = true;
     const p = pts.get(e.pointerId);
     if (!p) {
       const mkKey = hitMuscle(e.clientX, e.clientY);
@@ -2307,7 +2329,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if (mkKey && tipEl) {
         const rect = stage.getBoundingClientRect();
         tipEl.hidden = false;
-        tipEl.textContent = `${MUS[mkKey]} · Bấm để gợi ý bài tập`;
+        const text = `${MUS[mkKey]} · Bấm để gợi ý bài tập`;
+        if (tipEl.textContent !== text) tipEl.textContent = text;
         tipEl.style.left = clamp(e.clientX - rect.left + 14, 12, rect.width - 210) + 'px';
         tipEl.style.top = clamp(e.clientY - rect.top - 36, 56, rect.height - 80) + 'px';
         cv.style.cursor = 'pointer';
@@ -2317,6 +2340,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       }
       return;
     }
+    invalidate();
     if (downPos && Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) dragged = true;
     if (pts.size === 2) {
       p.x = e.clientX; p.y = e.clientY;
@@ -2335,9 +2359,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (tipEl) tipEl.hidden = true;
   });
   const up = e => {
-    dirty = true;
+    invalidate();
     pts.delete(e.pointerId);
-    if (!dragged && downPos) {
+    if (e.type === 'pointerup' && !dragged && downPos) {
       const mkKey = hitMuscle(e.clientX, e.clientY);
       if (mkKey && api.onMuscleClick) api.onMuscleClick(mkKey);
     }
@@ -2350,6 +2374,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (!e.ctrlKey) return;
     e.preventDefault();
     cam.zf = clamp(cam.zf * Math.exp(e.deltaY * 0.01), 0.45, 2.2);
+    invalidate();
   }, { passive: false });
   cv.addEventListener('dblclick', () => { api.view('def'); api.onView && api.onView('def'); });
 
@@ -2393,7 +2418,6 @@ window.createMannequin3D = function({ MUS, EXM }) {
     cur = id;
     focusMuscle = null;
     paint();
-    buildLabels();
     const b = A._b;
     const pr = A.prop || 'none';
     updateMat();
@@ -2491,7 +2515,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     frameCam(!!o.snap);
     if (o.snap) { cam.th = cam.gth; cam.ph = cam.gph; cam.r = cam.gr * cam.zf; }
     clock = o.t || 0; loops = Math.floor(clock * (A.alternating ? 2 : 1));
-    draw(0);
+    if (visible()) draw(0);
   };
   api.focusMuscle = k => {
     focusMuscle = k;
@@ -2502,18 +2526,18 @@ window.createMannequin3D = function({ MUS, EXM }) {
       setView('front'); api.onView && api.onView('front');
     }
   };
-  api.play = b => { playing = b; };
+  api.play = b => { playing = b; schedule(); };
   api.seek = fraction => {
     if (!A || !Number.isFinite(fraction)) return;
     clock = Math.floor(clock) + clamp(fraction,0,1-1e-7);
     loops = Math.floor(clock * (A.alternating ? 2 : 1));
-    dirty = true;
+    invalidate();
   };
   api.isPlaying = () => playing;
-  api.suspend = b => { suspended = b; dirty = true; };
+  api.suspend = b => { suspended = b; invalidate(); };
   api.speed = v => { spd = v; };
-  api.view = v => { if (A) { setView(v); frameCam(false); } };
-  api.zoom = f => { cam.zf = clamp(cam.zf * f, 0.45, 2.2); };
+  api.view = v => { if (A) { setView(v); frameCam(false); invalidate(); } };
+  api.zoom = f => { cam.zf = clamp(cam.zf * f, 0.45, 2.2); invalidate(); };
   api.labels = b => { showLab = b; paint(); };
   api.setSkin = name => {
     if (!Object.hasOwn(SKINS, name)) return;
@@ -2537,10 +2561,10 @@ window.createMannequin3D = function({ MUS, EXM }) {
     const points = new Array(33);
     const project = (i, joint) => {
       joint.getWorldPosition(tv);
-      points[i] = {
-        x: 0.5 + 0.75 * (sin*(tv.x-bounds.cx)+cos*(tv.z-bounds.cz)) / span,
-        y: 0.5 - (tv.y - bounds.cy) / span, visibility: id === 'db_row' && i % 2 ? 0.8 : 1
-      };
+      const pt = points[i] ||= {};
+      pt.x = 0.5 + 0.75 * (sin*(tv.x-bounds.cx)+cos*(tv.z-bounds.cz)) / span;
+      pt.y = 0.5 - (tv.y - bounds.cy) / span;
+      pt.visibility = id === 'db_row' && i % 2 ? 0.8 : 1;
     };
     return seconds => {
       pose(clip, sample(clip, (seconds / clip.dur) % 1), true);
@@ -2567,7 +2591,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     (el.id === 'stageHome' ? el : stage).appendChild(cueEl);
     resize();
     if (A) frameCam(true);
+    invalidate();
   };
-  requestAnimationFrame(loop);
   return api;
 };

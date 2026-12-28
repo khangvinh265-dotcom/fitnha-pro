@@ -43,9 +43,16 @@
     return `<path d="${d}" fill="${solid ? 'currentColor' : 'none'}"${solid ? '' : ' stroke="currentColor" stroke-width="1.2" stroke-linejoin="miter"'}/>`;
   }
   /* Vành vòng tròn tiếp tuyến: mỗi vòng là một bánh tạ nhìn trực diện, nối nhau bằng thanh đòn */
-  function plates(r, n, s, w = 1.2) {
-    let o = ''; for (let i = 0; i < n; i++) { const a = i / n * TAU, p = pol(r, a), b = (i + 1) / n * TAU, t0 = pol(r + s * .72, a + s * .8 / r), t1 = pol(r - s * .72, b - s * .8 / r); o += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(s)}" fill="none" stroke="currentColor" stroke-width="${w}"/><circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(s * .3)}" fill="currentColor"/><path d="M${f(t0[0])} ${f(t0[1])} L${f(t1[0])} ${f(t1[1])}" stroke="currentColor" stroke-width="${w}"/>`; }
-    return o;
+  function plates(r,n,s,w=1.2) {
+    // A single stroke and fill path replace three SVG nodes per weight.
+    const disc=(x,y,radius)=>`M${f(x-radius)} ${f(y)}a${f(radius)} ${f(radius)} 0 1 0 ${f(2*radius)} 0a${f(radius)} ${f(radius)} 0 1 0 ${f(-2*radius)} 0Z`;
+    let lines='',dots='';
+    for(let i=0;i<n;i++){
+      const a=i/n*TAU,b=(i+1)/n*TAU,[x,y]=pol(r,a);
+      lines+=disc(x,y,s)+'M'+pol(r+s*.72,a+s*.8/r).map(f).join(' ')+'L'+pol(r-s*.72,b-s*.8/r).map(f).join(' ');
+      dots+=disc(x,y,s*.3);
+    }
+    return `<path d="${lines}" stroke="currentColor" fill="none" stroke-width="${w}"/><path d="${dots}" fill="currentColor"/>`;
   }
   function ladder(r0, r1, n, w = 2.4) { let d = ''; for (let i = 0; i < n; i++) { const a = i / n * TAU, p = pol(r0, a), q = pol(r1, a); d += `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`; } return `<path d="${d}" stroke="currentColor" stroke-width="${w}" fill="none"/>`; }
   /* Vành người tập, đầu hướng ra ngoài */
@@ -94,16 +101,37 @@
   keys.forEach((k, i) => { fr += `<g transform="translate(${i * 150 + 6} 6)">${FIG[k].s}</g><g transform="translate(${i * 150 + 97} 35) scale(.4)">${i % 2 ? KB : DB}</g>`; });
   const root = document.documentElement.style;
   root.setProperty('--frieze', uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${keys.length * 150} 76" width="${keys.length * 150}" height="76">${fr}</svg>`));
-  document.querySelectorAll('[data-engrave]').forEach(el => { el.innerHTML = engrave(); });
-
-  /* Vành khắc xoay chậm theo thao tác cuộn */
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let raf = 0;
-    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; root.setProperty('--spin', (scrollY * .03).toFixed(2) + 'deg'); }); }, { passive: true });
+  const visible=new Set();
+  const animated=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let raf=0,pattern;
+  function spinVisible(){
+    raf=0;
+    const angle=(scrollY*.03).toFixed(2)+'deg';
+    visible.forEach(el=>el.style.setProperty('--spin',angle));
   }
+  function showPattern(el){
+    if(el.hasAttribute('data-engrave')&&!el.firstElementChild)el.innerHTML=pattern ||= engrave();
+  }
+  const rings=document.querySelectorAll('[data-engrave],.medal,.fd-plate,#deck');
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting} of entries){
+        if(isIntersecting){showPattern(target);visible.add(target)}
+        else visible.delete(target);
+      }
+      if(animated&&visible.size&&!raf)raf=requestAnimationFrame(spinVisible);
+    },{rootMargin:'100px'});
+    rings.forEach(el=>io.observe(el));
+  }else rings.forEach(showPattern);
+  if(animated)addEventListener('scroll',()=>{
+    if(visible.size&&!raf)raf=requestAnimationFrame(spinVisible);
+  },{passive:true});
 
   /* Trang chủ: chọn bài mẫu ở hero, và ảnh xem trước của sáu khu vực */
-  const swap = (imgs, i) => imgs.forEach((im, k) => im.classList.toggle('on', k === i));
+  const swap = (imgs, i) => imgs.forEach((im,k)=>{
+    if(k===i&&im.dataset.src){im.src=im.dataset.src;delete im.dataset.src}
+    im.classList.toggle('on',k===i);
+  });
   const hero = document.querySelector('.hero');
   if (hero) {
     const tabs = [...hero.querySelectorAll('.hero-tab')], imgs = [...hero.querySelectorAll('.hero-stage img')], open = hero.querySelector('.hero-open');

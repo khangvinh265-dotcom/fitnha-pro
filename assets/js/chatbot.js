@@ -483,6 +483,15 @@
   const $ = s => root.querySelector(s);
   const msgsEl = $('#cbMsgs'), win = $('#kkpChatWin'), fab = $('#kkpChatFab');
 
+  // Keep the assistant reachable without covering controls on a narrow screen.
+  const compactChat=matchMedia('(max-width:820px)');
+  function placeAssistant(){
+    if(compactChat.matches)document.querySelector('#today').before(fab);
+    else root.prepend(fab);
+  }
+  compactChat.addEventListener('change',placeAssistant);
+  placeAssistant();
+
   function updateModeLabel() {
     $('#cbKbCnt').textContent = userKB.length;
     $('#cbModeLbl').textContent = deepseekUrl

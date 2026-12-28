@@ -1,4 +1,4 @@
-/* Studio 13. The draft describes targets and inputs, never the source of logged results. */
+/* Studio 14. The draft describes targets and inputs, never the source of logged results. */
 (function(root){
 'use strict';
 const log=root.DK_TRAIN_LOG, dates=root.DK_TRAIN_LOG_MODEL;
@@ -44,13 +44,18 @@ const counts=draft=>{
  const rows=draft.items.flatMap(it=>it.rows),saved=rows.map(r=>log.get(r.id)).filter(Boolean);
  return {total:rows.length,done:saved.length,saved};
 };
+function adjustRest(timer,delta,now=Date.now()){
+ if(!timer||timer.end<=now)return null;
+ const end=Math.min(now+900000,timer.end+delta*1000);
+ return end>now?{...timer,end}:null;
+}
 function confirmed(draft,item,row){
  const kg=String(row.kg).trim().replace(',','.');
  if(kg&&!/^\d+(?:\.\d{1,2})?$/.test(kg))return false;
  if(!/^\d+$/.test(row.amount))return false;
  return log.upsert({id:row.id,date:draft.date,exercise:logExercise(item),kind:item.kind,kg:kg||null,amount:row.amount,side:row.side,confirmed:true});
 }
-root.DK_SESSION_MODEL={makeItem,addSet,steps,counts,confirmed,keyFor,logExercise};
+root.DK_SESSION_MODEL={makeItem,addSet,steps,counts,confirmed,keyFor,logExercise,adjustRest};
 if(typeof document==='undefined')return;
 const F=root.fitnha,S=F.S,$=q=>document.querySelector(q);
 const box=$('#dkSession'),list=$('#wsCards'),msg=$('#wsMessage');
@@ -68,21 +73,26 @@ function tell(s){
  clearTimeout(alertTimer);
  alertTimer=setTimeout(()=>{msg.textContent=''},4200);
 }
+// A day may also contain entries from an older or newer version. Keep them intact.
+function rawDrafts(date){
+ const raw=localStorage.getItem(ns+date);
+ const data=raw===null?[]:JSON.parse(raw);
+ if(!Array.isArray(data))throw Error('draft format');
+ return data;
+}
 function read(date){
  try{
-  const data=JSON.parse(localStorage.getItem(ns+date)||'[]');
-  if(!Array.isArray(data))return [];
-  return data.filter(d=>d?.date===date&&typeof d.uid==='string'&&Array.isArray(d.items)&&
-   d.items.every(i=>i&&valid(i.id)&&Array.isArray(i.rows)&&i.rows.every(r=>r?.id?.startsWith(d.uid+':'))));
+  return rawDrafts(date).filter(d=>d?.date===date&&typeof d.uid==='string'&&Array.isArray(d.items)&&
+   d.items.every(i=>i&&valid(i.id)&&Array.isArray(i.rows)&&i.rows.every(r=>typeof r?.id==='string'&&r.id.startsWith(d.uid+':'))));
  }catch{return []}
 }
 function store(){
  if(!draft)return false;
  try{
-  const entries=read(draft.date).filter(d=>d.uid!==draft.uid);
+  const entries=rawDrafts(draft.date).filter(d=>d?.uid!==draft.uid);
   localStorage.setItem(ns+draft.date,JSON.stringify([draft,...entries]));
   return true;
- }catch{tell('Không lưu được bản nháp. Hãy kiểm tra bộ nhớ trình duyệt.');return false}
+ }catch{tell('Không lưu được buổi tập. Hãy kiểm tra dung lượng và quyền lưu của trình duyệt.');return false}
 }
 // Preserve manual completion marks and previous sessions sharing the same actual day.
 function updateDay(date,defer=false){
@@ -91,8 +101,10 @@ function updateDay(date,defer=false){
  const ids=finished.flatMap(d=>d.items.filter(i=>i.rows.some(r=>log.get(r.id))).map(i=>i.id));
  const original=prev?.fromWorkouts?prev.manual:prev;
  if(ids.length){
-  S.done[key]={date,fromWorkouts:true,manual:original||null,ids:[...new Set([...(original?.ids||[]),...ids])],
+  const next={date,fromWorkouts:true,manual:original||null,ids:[...new Set([...(original?.ids||[]),...ids])],
     title:finished[0].title,mins:original?.mins||0};
+  if(prev?.fromWorkouts&&prev.title===next.title&&JSON.stringify(prev.ids)===JSON.stringify(next.ids))return;
+  S.done[key]=next;
  }else if(prev?.fromWorkouts){
   if(original)S.done[key]=original;else delete S.done[key];
  }else return;
@@ -101,13 +113,16 @@ function updateDay(date,defer=false){
 }
 function summaries(){
  const today=dates.today();
- const entries=read(today).filter(d=>d.touched||counts(d).done);
+ const html=read(today).map(d=>{
+  const n=counts(d);
+  if(!d.touched&&!n.done)return '';
+  const done=n.done&&d.finished;
+  return `<button data-workout="${esc(d.uid)}"><span>${done?'Đã kết thúc':'Đang tập'} · ${esc(d.title)} <small>${n.done}/${n.total} hiệp</small></span>${done?'Xem lại':'Tiếp tục'}  →</button>`;
+ }).join('');
  for(const el of document.querySelectorAll('.ws-resume')){
-  el.hidden=!entries.length;
-  el.innerHTML=entries.map(d=>{
-   const n=counts(d);
-   return `<button data-workout="${esc(d.uid)}"><span>${n.done&&d.finished?'Đã kết thúc':'Đang tập'} · ${esc(d.title)} <small>${n.done}/${n.total} hiệp</small></span>${n.done&&d.finished?'Xem lại':'Tiếp tục'}  →</button>`
-  }).join('');
+  if(el._workoutHTML===html)continue;
+  el.hidden=!html;
+  el.innerHTML=html;el._workoutHTML=html;
  }
 }
 function create(plan,source){
@@ -128,7 +143,7 @@ function show(){
  render();$('#wsScroll').scrollTop=scroll;
 }
 function leave(){
- scroll=$('#wsScroll').scrollTop;box.close();summaries();
+ scroll=$('#wsScroll').scrollTop;clearTimeout(restTimer);box.close();summaries();
 }
 function canWrite(){
  if(draft.date===dates.today())return true;
@@ -141,27 +156,29 @@ function extend(){
  if(touched()&&reopen)updateDay(draft.date);
  render();
 }
-function render(){
+function render(index){
  const total=counts(draft);
  $('#wsTitle').textContent=draft.title;
  $('#wsDate').textContent='DK FITNESS   /   '+displayDate(draft.date);
  const other=draft.source!==draft.date;
  $('#wsNote').textContent=other?'Dùng lịch '+displayDate(draft.source)+'. Kết quả ghi ngày '+displayDate(draft.date)+'.':
    'Khởi động 5 phút · Chọn tên bài để xem kỹ thuật.';
- if(draft.items.some(i=>i.side))$('#wsNote').textContent+=' Với bài một bên, ghi riêng mỗi bên.';
+ if(draft.items.some(i=>i.side))$('#wsNote').textContent+=' Ghi riêng bên trái (T) và phải (P).';
  $('#wsCount').innerHTML=`<b>${total.done} / ${total.total} hiệp</b><span>Nhật ký tuần ↗</span>`;
  $('#wsProgress').max=Math.max(1,total.total);$('#wsProgress').value=total.done;
  box.querySelector('[data-act=finish]').textContent=draft.finished?'Đã xong':'Hoàn tất';
  box.querySelector('[data-act=finish]').disabled=!total.done;
  box.querySelector('[data-act=guide]').disabled=!draft.items.length;
- list.innerHTML=draft.items.map(card).join('')||'<div class="ws-empty">Chọn bài tập đầu tiên để bắt đầu buổi riêng của bạn.</div>';
+ if(index>=0&&list.children[index]&&list.children.length===draft.items.length){
+  list.children[index].outerHTML=card(draft.items[index],index);
+ }else list.innerHTML=draft.items.map(card).join('')||'<div class="ws-empty">Nhấn “Thêm bài” để chọn bài tập đầu tiên.</div>';
  tick();
 }
 function card(it,index){
  const e=book[it.id],guide=e?.guideOnly,amount=it.rows.length/(it.side?2:1);
  const done=it.rows.filter(r=>log.get(r.id)).length;
  const unit=it.kind==='time'?'giây':'rep';
- const thumb=guide?'<span class="ws-book">Hướng<br>dẫn chữ</span>':!e?'<span class="ws-book">Đi bộ</span>':`<img src="assets/images/thumb/${it.id}.webp" alt="">`;
+ const thumb=guide?'<span class="ws-book">Hướng<br>dẫn chữ</span>':!e?'<span class="ws-book">Đi bộ</span>':`<img loading="lazy" decoding="async" src="assets/images/thumb/${it.id}.webp" alt="">`;
  const title=esc(nameOf(it)),alt=e?esc(S.exLang==='en'?e.name:e.en):'';
  const media=e&&!guide?'<button data-act="model">3D</button><button data-act="camera">Camera AI</button>':'';
  const blocked=done?'disabled title="Bỏ dấu hiệp đã ghi trước khi đổi hoặc xóa bài"':'';
@@ -178,9 +195,9 @@ function card(it,index){
  <div class="ws-cols ws-label"><span>Hiệp</span><span>Kg</span><span>${unit==='rep'?'Rep':'Giây'}</span><span>Ghi</span></div>
  ${it.rows.map((r,j)=>rowHtml(it,r,j,title)).join('')}
  <div class="ws-edit"><button data-act="minus" aria-label="Bớt hiệp cuối" ${amount<=1||tail.some(r=>log.get(r.id))?'disabled':''}>−</button>
- <button data-act="plus">＋ Hiệp</button>
+ <button data-act="plus" aria-label="Thêm hiệp">＋ Hiệp</button>
  <label>Nghỉ <input type="number" data-rest min="0" max="900" step="1" inputmode="numeric" value="${esc(it.rest)}"> giây</label></div>
- ${done?'<p class="ws-hint">Chạm số đã ghi để sửa. Bỏ dấu ✓ trước khi đổi hoặc xóa bài.</p>':''}
+ ${done?'<p class="ws-hint">Chạm vào số để sửa. Bỏ dấu ✓ để hủy ghi hiệp.</p>':''}
  </section>`:''}</article>`;
 }
 function rowHtml(it,r,j,title){
@@ -197,16 +214,27 @@ function rowHtml(it,r,j,title){
  <button data-act="up" aria-label="Tăng · ${label}">+</button></div>
  <button class="ws-check" data-act="${action}" aria-pressed="${!!locked}" aria-label="${locked?'Bỏ ghi':saved?'Lưu sửa':'Ghi'} · ${label}">${saved&&!locked?'Lưu':'✓'}</button></div>`;
 }
+// Wake at the next displayed second only. A backgrounded tab or a closed sheet does no timer work.
+let restTimer;
 function tick(){
- if(!box.open||!draft)return;
+ clearTimeout(restTimer);
+ if(!box.open||!draft||document.hidden)return;
  const timer=draft.rest;
- const seconds=timer?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):0;
- $('#wsRest').hidden=!seconds;
- if(!seconds)return;
- $('#wsClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
- $('#wsRestName').textContent='Nghỉ · '+timer.name;
+ const ms=timer&&log.get(timer.id)?timer.end-Date.now():0;
+ const seconds=Math.ceil(ms/1000);
+ if(!(seconds>0)){
+  $('#wsRest').hidden=true;
+  draft.rest=null;
+  return;
+ }
+ const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ const label='Nghỉ · '+timer.name;
+ if($('#wsClock').textContent!==clock)$('#wsClock').textContent=clock;
+ if($('#wsRestName').textContent!==label)$('#wsRestName').textContent=label;
+ if($('#wsRest').hidden)$('#wsRest').hidden=false;
+ restTimer=setTimeout(tick,ms-(seconds-1)*1000+5);
 }
-setInterval(tick,300);
+document.addEventListener('visibilitychange',tick);
 function locate(target){
  const index=Number(target.closest('[data-item]')?.dataset.item);
  const item=draft.items[index],j=Number(target.closest('[data-row]')?.dataset.row);
@@ -231,14 +259,25 @@ function modify(index){
   list.querySelector('[data-ex="'+id+'"]').scrollIntoView({block:'nearest'});
  }});
 }
-function confirmSet(it,row,undo){
+function confirmSet(it,row,undo,index){
  const old=log.get(row.id);
  if(!undo&&!canWrite())return;
- if(!undo&&!store())return;
+ if(!undo){
+  const timed=it.kind==='time';
+  if(!/^\d+$/.test(row.amount)||Number(row.amount)<1||Number(row.amount)>(timed?3600:500)){
+   tell(timed?'Nhập số giây từ 1 đến 3.600.':'Nhập số rep từ 1 đến 500.');return;
+  }
+  const kg=String(row.kg).trim().replace(',','.');
+  if(kg&&(!/^\d+(?:\.\d{1,2})?$/.test(kg)||Number(kg)>1000)){
+   tell('Nhập từ 0 đến 1.000 kg, tối đa 2 số thập phân. Không dùng tạ thì để trống.');return;
+  }
+  if(!store())return;
+ }
  busy=true;
  const ok=undo?log.remove(row.id):confirmed(draft,it,row);
  busy=false;
- if(!ok){tell('Kiểm tra số nguyên dương, kg từ 0 đến 1.000 và bộ nhớ trình duyệt.');return}
+ if(!ok){tell(log.error()||'Chưa lưu được hiệp. Hãy kiểm tra lại kết quả.');return}
+ if(editing&&editing!==row.id)index=undefined;
  editing=null;
  if(undo){
    if(draft.rest?.id===row.id)draft.rest=null;
@@ -247,7 +286,9 @@ function confirmSet(it,row,undo){
  }else if(!old){
    draft.rest=it.rest?{id:row.id,end:Date.now()+it.rest*1000,name:nameOf(it)}:null;
  }
- touched();updateDay(draft.date);render();
+ const stored=touched();updateDay(draft.date);render(index);
+ if(!stored)return;
+ msg.textContent='';
  if(undo)tell('Đã bỏ ghi hiệp.');
  else if(old)tell('Đã cập nhật hiệp.');
 }
@@ -264,14 +305,22 @@ box.addEventListener('input',e=>{
  if(el.hasAttribute('data-rest')){
   if(el.value===''||!el.validity.valid)return;
   item.rest=Number(el.value);
-  if(item.rows.some(r=>r.id===draft.rest?.id)&&draft.rest.end>Date.now())draft.rest.end=Date.now()+1000*item.rest;
   tick();touched();
  }else if(el.dataset.input&&row&&!el.readOnly){
   row[el.dataset.input]=el.value;touched();
  }
 });
 box.addEventListener('change',e=>{
- if(e.target.hasAttribute('data-rest'))e.target.value=locate(e.target).item.rest;
+ if(e.target.hasAttribute('data-rest')){
+  const item=locate(e.target).item;
+  if(!e.target.value||!e.target.validity.valid)tell('Thời gian nghỉ từ 0 đến 900 giây.');
+  e.target.value=item.rest;
+  if(item.rows.some(r=>r.id===draft.rest?.id)){
+   if(!item.rest)draft.rest=null;
+   else draft.rest.end=Date.now()+1000*item.rest;
+   tick();touched();
+  }
+ }
 });
 box.addEventListener('click',e=>{
  const target=e.target.closest('[data-act],input[readonly]');
@@ -280,7 +329,7 @@ box.addEventListener('click',e=>{
  const action=target.dataset.act;
  if(!action&&row){
   const field=target.dataset.input;
-  editRow(row);render();
+  const previous=editing;editRow(row);render(previous&&previous!==row.id?undefined:index);
   const input=list.children[index].querySelector('[data-row="'+item.rows.indexOf(row)+'"] [data-input="'+field+'"]');
   input.focus();input.select();return;
  }
@@ -303,7 +352,9 @@ box.addEventListener('click',e=>{
   if(item.rows.some(r=>log.get(r.id)))return;
   if(!confirm('Xóa '+nameOf(item)+' khỏi riêng buổi này?'))return;
   draft.items.splice(index,1);break;
- case 'toggle':item.open=!item.open;break;
+ case 'toggle':
+  item.open=!item.open;touched();render(index);
+  list.children[index].querySelector('[data-act=toggle]').focus({preventScroll:true});return;
  case 'plus':
   if(item.rows.length>=(item.side?60:30)){tell('Tối đa 30 hiệp mỗi bài.');return}
   addSet(draft.uid,item);extend();return;
@@ -312,13 +363,20 @@ box.addEventListener('click',e=>{
   if(item.rows.length<=k||item.rows.slice(-k).some(r=>log.get(r.id)))return;
   item.rows.splice(-k);break;
  }
- case 'up':case 'down':
+ case 'up':case 'down':{
+  const previous=editing;
   editRow(row);
-  row.amount=String(Math.min(item.kind==='time'?3600:500,Math.max(1,(parseInt(row.amount,10)||0)+(action==='up'?1:-1))));break;
- case 'confirm':case 'undo':confirmSet(item,row,action==='undo');return;
- case 'skip':draft.rest=null;break;
+  row.amount=String(Math.min(item.kind==='time'?3600:500,Math.max(1,(parseInt(row.amount,10)||0)+(action==='up'?1:-1))));
+  touched();
+  if(editing===row.id&&previous!==editing)render(previous?undefined:index);
+  else target.closest('.ws-step').querySelector('input').value=row.amount;
+  return;
+ }
+ case 'confirm':case 'undo':confirmSet(item,row,action==='undo',index);return;
+ case 'skip':draft.rest=null;touched();tick();return;
  case 'longer':case 'shorter':
-  if(draft.rest)draft.rest.end=Math.min(Date.now()+900000,draft.rest.end+(action==='longer'?15000:-15000));break;
+  draft.rest=adjustRest(draft.rest,action==='longer'?15:-15);
+  touched();tick();return;
  default:return;
  }
  touched();render();
@@ -347,5 +405,9 @@ document.addEventListener('dk-training-log',e=>{
  summaries();
 });
 root.DKSession={start,resume:()=>{editing=null;show()}};
+document.addEventListener('dk-new-day',()=>{
+ summaries();
+ if(box.open&&draft?.date!==dates.today())tell('Đã sang ngày mới. Hãy mở buổi hôm nay để ghi thêm hiệp.');
+});
 summaries();
 })(window);

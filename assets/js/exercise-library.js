@@ -91,7 +91,7 @@
     {id:'incline_db_y_raise', name:'Nâng tạ chữ Y trên ghế nghiêng', en:'Incline Dumbbell Y Raise', equip:'Ghế nghiêng và tạ đơn nhẹ', cat:'Thân trên · Cơ thang dưới', pat:'pull', pri:['back'], sec:['shoulders'], regions:['traps'], secondaryRegions:['shoulders'], steps:['Nằm sấp trên ghế nghiêng, chân vững, cầm tạ rất nhẹ, ngón cái hướng lên.','Nâng hai tay chéo về trước tạo chữ Y; giữ cổ dài, không nhún vai hoặc ưỡn lưng.','Dừng trong biên độ thoải mái rồi hạ chậm. Ưu tiên kiểm soát bả vai, không cần nâng tạ nặng.'], err:[{e:'Nhún vai hoặc tạ quá nặng',f:'Giảm tạ và biên độ, giữ ngực tựa ghế.'}], easy:'Prone Y Raise không tạ.', hard:'Tăng tải rất nhẹ sau khi kiểm soát tốt.', aliases:['Incline Y Raise','Dumbbell Y Raise','Lower Trap Y Raise','Trap Y Raise']},
     {id:'decline_chest_press_machine', name:'Đẩy ngực dưới bằng máy', en:'Decline Chest Press Machine', equip:'Máy đẩy ngực nghiêng xuống', cat:'Thân trên · Ngực dưới', pat:'push', pri:['chest'], sec:['triceps','shoulders'], regions:['chest_lower'], steps:['Chỉnh ghế và tay cầm theo máy, tựa lưng và mông vào đệm, đặt chân chắc.','Đẩy tay cầm theo quỹ đạo máy hướng về phía ngực dưới; không khóa giật khuỷu.','Hạ chậm trong biên độ vai dễ chịu, giữ thân ổn định và không thả rơi tạ.'], err:[{e:'Rời lưng khỏi đệm hoặc hạ quá sâu gây cấn vai',f:'Giảm mức tạ, chỉnh ghế và giảm biên độ.'}], easy:'Chọn tải nhẹ, kiểm soát chuyển động.', hard:'Tăng mức tạ từ từ.', aliases:['Decline Machine Press','Machine Decline Press','Lower Chest Press Machine']},
   ];
-  for(const e of guided) EX.push({...e,mode:'gym',lvl:1,pat:e.pat||'push',kind:'reps',base:[8,12,15],dose:['1–2 × 8','2–3 × 12','2–3 × 15'],met:3.8,tempo:'2-1-2-0',guideOnly:true,plannerReady:true,checks:{head:'Giữ cổ trung tính.',torso:'Giữ thân ổn định.',hip:'Không dùng đà.',base:e.steps[0]},breath:'Thở ra khi dùng lực, hít vào lúc trở về.'});
+  for(const e of guided) EX.push({...e,mode:'gym',lvl:1,pat:e.pat||'push',kind:'reps',base:[8,12,15],dose:['1–2 × 8','2–3 × 12','2–3 × 15'],met:3.8,tempo:'2-1-2-0',manualOnly:true,plannerReady:true,checks:{head:'Giữ cổ trung tính.',torso:'Giữ thân ổn định.',hip:'Không dùng đà.',base:e.steps[0]},breath:'Thở ra khi dùng lực, hít vào lúc trở về.'});
   Object.assign(EX.find(e => e.id === 'rear_delt_fly'), {aliases:['Reverse Dumbbell Fly','Reverse Fly','Rear Delt Fly']});
   Object.assign(EX.find(e => e.id === 'lateral_raise'), { en:'Dumbbell Lateral Raise' });
   // Studio 13. These are distinct written movements, never proxies for an interactive clip.
@@ -146,7 +146,7 @@
     const dose=base.map((value,index)=>level===3&&index===0?'Chọn bài dễ hơn':(index===0?'1':'2')+' × '+value+' lần'+(side?' mỗi bên':''));
     EX.push({
       id,name,en,mode,equip,lvl:level,cat,pat,regions,secondaryRegions,pri:regions.map(baseKey),sec:secondaryRegions.map(baseKey),
-      guideOnly:true,plannerReady:false,kind:'reps',side,tempo,met:3.5,base,dose,
+      manualOnly:true,plannerReady:false,kind:'reps',side,tempo,met:3.5,base,dose,
       checks:{head,torso,hip,base:setup},steps:[setup,move],err:[{e:error,f:correction}],
       easy,hard,aliases,breath
     });
@@ -376,6 +376,58 @@
     'Vịn tay cầm để giữ thăng bằng, gập gối và hông rồi đứng lên bằng lực chân. Gài lại chốt trước khi tháo đai.',
     'Dùng tay kéo người lên','Giảm tải và chỉ tựa tay nhẹ lên tay cầm.',{aliases:['Hip Belt Squat','Belt Squat Machine']});
   aliasesFor('incline_chest_press_machine','Đẩy ngực trên bằng máy');
+  // A family identifies a movement and its target. Equipment is an explicit
+  // choice, never inferred from similar names or folded into the log key.
+  const families=new Map(),book15=new Map(EX.map(e=>[e.id,e]));
+  function group(title,entries){
+    const family={title:title.split('/'),options:[]};
+    for(const row of entries.split('|')){
+      const [id,vi,en]=row.split('/');
+      if(!book15.has(id)||families.has(id))throw Error('Unknown or repeated variant '+id);
+      family.options.push({id,labels:[vi,en||vi]});families.set(id,family);
+      const e=book15.get(id);e.aliases=[...(e.aliases||[]),...family.title];
+    }
+  }
+  group('Đẩy ngực phẳng/Flat Chest Press','db_bench_press/Tạ đơn/Dumbbell|bench_press/Tạ đòn/Barbell|smith_bench_press/Smith/Smith Machine|chest_press_machine/Máy đẩy ngực/Chest Press Machine|single_arm_cable_chest_press/Cáp một tay/Single cable|pause_bench_press/Dừng đáy/Paused|larsen_press/Larsen|single_arm_db_bench_press/Tạ đơn một tay/Single arm|alternating_db_bench_press/Luân phiên/Alternating|neutral_grip_db_press/Tay trung tính/Neutral grip|dumbbell_squeeze_press/Ép sát tạ/Squeeze');
+  group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|incline_cable_press/Cáp/Cable|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
+  group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine|decline_cable_press/Cáp/Cable');
+  group('Đẩy trên sàn/Floor Press','barbell_floor_press/Tạ đòn/Barbell|db_floor_press/Tạ đơn/Dumbbell');
+  group('Ép ngực ngang/Chest Fly','dumbbell_fly/Tạ đơn/Dumbbell|cable_fly/Cáp/Cable|pec_deck/Máy/Pec deck|single_arm_cable_fly/Cáp một tay/Single cable|cable_crossover_horizontal/Cáp chéo/Crossover');
+  group('Ép ngực trên/Upper Chest Fly','incline_dumbbell_fly/Tạ đơn/Dumbbell|incline_cable_fly/Cáp trên ghế/Incline cable|low_to_high_cable_fly/Cáp từ thấp/Low to high');
+  group('Ép ngực dưới/Lower Chest Fly','decline_cable_fly/Cáp trên ghế/Decline cable|cable_crossover/Cáp từ cao/High to low');
+  group('Đẩy vai/Shoulder Press','ohp/Tạ đơn/Dumbbell|shoulder_press_machine/Máy/Machine|single_arm_landmine_press/Đòn neo một tay/Single landmine|pike_pushup/Chữ V/Pike|incline_pike_pushup/Chữ V kê tay/Incline pike');
+  group('Chèo lưng/Row','barbell_row/Tạ đòn/Barbell|seated_cable_row/Cáp ngồi/Seated cable|t_bar_row/T-bar|chest_supported_tbar_row/T-bar tựa ngực/Supported T-bar|inverted_row/Xà thấp/Inverted|high_inverted_row/Xà khuỷu mở/High row');
+  group('Kéo xô/Lat Pulldown','lat_pulldown/Tay rộng/Wide|close_grip_lat_pulldown/Tay hẹp/Close grip|iliac_lat_pulldown/Một tay về hông/Iliac');
+  group('Kéo qua đầu/Pullover','machine_pullover/Máy/Machine|dumbbell_pullover/Tạ đơn/Dumbbell');
+  group('Bay vai sau/Rear Delt Fly','rear_delt_fly/Tạ đơn/Dumbbell|reverse_pec_deck/Máy/Machine');
+  group('Nâng chữ Y/Y Raise','prone_y_raise/Nằm sấp/Prone|incline_db_y_raise/Tạ đơn ghế dốc/Incline dumbbell');
+  group('Cuốn tay trước/Biceps Curl','bicep_curl/Tạ đơn/Dumbbell|barbell_curl/Tạ đòn/Barbell|hammer_curl/Tay búa/Hammer|incline_bicep_curl/Ghế dốc/Incline');
+  group('Duỗi tay sau/Triceps Extension','overhead_tricep_ext/Tạ qua đầu/Overhead dumbbell|cable_overhead_triceps/Cáp qua đầu/Overhead cable|tricep_pushdown/Cáp kéo xuống/Pushdown');
+  group('Đẩy thiên tay sau/Triceps Press','close_grip_bench/Tạ đòn tay hẹp/Close grip|diamond_pushup/Kim cương/Diamond|dip/Ghế/Bench dip|machine_assisted_dip/Máy trợ lực/Assisted dip');
+  group('Gập hông/Hip Hinge','deadlift/Từ sàn/Conventional|rdl/Romanian');
+  group('Squat/Squat','squat/Tự thân/Bodyweight|barbell_squat/Tạ sau vai/Back squat|front_squat/Tạ trước vai/Front squat|goblet_squat/Tạ đơn/Dumbbell|kettlebell_goblet_squat/Tạ ấm/Kettlebell|box_squat/Hộp/Box|pause_squat/Dừng đáy/Paused|safety_bar_squat/Đòn đệm/Safety bar|zercher_squat/Zercher|overhead_squat/Qua đầu/Overhead|landmine_squat/Đòn neo/Landmine|belt_squat/Đai/Belt');
+  group('Squat sumo/Sumo Squat','dumbbell_sumo_squat/Tạ đơn/Dumbbell|barbell_sumo_squat/Tạ đòn/Barbell');
+  group('Hack squat/Hack Squat','vertical_hack_squat/Máy đứng/Vertical|landmine_hack_squat/Đòn neo/Landmine');
+  group('Chùng chân/Lunge','forward_lunge/Tới trước/Forward|reverse_lunge/Lùi/Reverse|smith_reverse_lunge/Lùi Smith/Smith reverse|walking_lunge/Bước đi/Walking');
+  group('Chùng chân tại chỗ/Split Squat','lunge/Tự thân/Bodyweight|front_foot_elevated_split_squat/Kê chân trước/Front elevated|bulgarian_split/Kê chân sau/Bulgarian|barbell_bulgarian_split_squat/Bulgaria tạ đòn/Barbell Bulgarian|smith_bulgarian_split_squat/Bulgaria Smith/Smith Bulgarian');
+  group('Chùng ngang/Lateral Squat','lateral_lunge/Bước ngang/Lateral lunge|cossack_squat/Cossack');
+  group('Gập gối/Leg Curl','leg_curl/Máy/Machine|sliding_leg_curl/Trượt gót/Sliding');
+  group('Duỗi hông/Hip Extension','bridge/Cầu mông/Bridge|single_leg_bridge/Một chân/Single leg|hip_thrust/Tạ đòn/Barbell');
+  group('Nhón gót/Calf Raise','calf/Hai chân/Bilateral|single_leg_calf_raise/Một chân/Single leg|calf_press/Máy/Machine');
+  group('Hít đất/Push-Up','pushup/Chuẩn/Standard|incline_pushup/Kê tay/Incline|wall_pushup/Tường/Wall|knee_pushup/Chống gối/Knees|wide_grip_pushup/Tay rộng/Wide|staggered_pushup/Lệch tay/Staggered|archer_pushup/Cung thủ/Archer|medicine_ball_pushup/Bóng tạ/Medicine ball|plyometric_pushup/Bật tay/Plyometric');
+  group('Nhún xà thiên ngực/Chest Dip','dips/Xà kép/Parallel bars|chest_dip_assisted/Dây trợ lực/Band|weighted_chest_dip/Đeo tạ/Weighted');
+  group('Kéo xà/Pull-Up','pullup/Tay sấp/Overhand|neutral_grip_pullup/Trung tính/Neutral|negative_pullup/Pha hạ/Negative|band_assisted_pullup/Dây trợ lực/Band');
+  group('Nâng chân treo xà/Hanging Raise','hanging_leg_raise/Thẳng chân/Straight|hanging_knee_raise/Co gối/Knees');
+  group('Plank/Plank','plank/Cẳng tay/Forearm|knee_plank/Chống gối/Knees');
+  group('Bật dang tay/Jumping Jack','jack/Bật nhảy/Jump|step_jack/Bước ngang/Step');
+  function variantButtons(id,lang,disabled=[],context=''){
+    const f=families.get(id),i=lang==='en'?1:0;
+    if(!f)return '';
+    return '<div class="dk-variants" role="group" lang="'+(i?'en':'vi')+'" aria-label="'+f.title[i]+'"><strong>'+f.title[i]+'</strong>'+
+      f.options.map(o=>'<button type="button" data-variant="'+o.id+'" '+context+' aria-pressed="'+(id===o.id)+'" '+(disabled.includes(o.id)?'disabled':'')+' title="'+(i?book15.get(o.id).en:book15.get(o.id).name)+'">'+o.labels[i]+'</button>').join('')+'</div>';
+  }
+  window.DKVariants={get:id=>families.get(id),buttons:variantButtons,same:(a,b)=>families.has(a)&&families.get(a)===families.get(b)};
+
   const norm = value => String(value ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim();
   const searchIndex = new Map(EX.map(e => {
     const rawNames = [e.name,e.en,...(e.aliases || []),...(window.DK_SEARCH_NAMES?.[e.id] || [])];

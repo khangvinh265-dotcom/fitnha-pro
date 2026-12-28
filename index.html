@@ -6,7 +6,7 @@
 <title>DK Fitness: tập đúng form, ăn đúng lượng, tích điểm mỗi buổi</title>
 <link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
 <link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
-<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 150 bài Calisthenics và Gym, 86 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
+<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 150 bài Calisthenics và Gym, 150 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
 <meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập 4 tuần.">
 <link rel="preload" href="assets/css/style.css" as="style">
 <link rel="stylesheet" href="assets/css/dk-noir.css?v=2">
@@ -24,8 +24,8 @@
 <link rel="stylesheet" href="assets/css/session.css?v=14">
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=14">
-<link rel="stylesheet" href="assets/css/finish.css?v=14">
-<meta name="dk-release" content="14">
+<link rel="stylesheet" href="assets/css/finish.css?v=15">
+<meta name="dk-release" content="15">
 </head>
 <body data-view="tong-quan">
 
@@ -112,7 +112,7 @@
       </div>
       <div class="ar-list">
         <h2 id="areasH">Khám phá DK Fitness</h2>
-        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 86 bài có mô hình 3D và camera chỉnh tư thế.</span><span class="ar-n"><b>150</b> bài tập</span></a>
+        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 150 mô hình 3D, 86 bài có Camera AI.</span><span class="ar-n"><b>150</b> bài tập</span></a>
         <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
         <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
         <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
@@ -171,7 +171,7 @@
       <div class="lt-top">
         <div>
           <h2>Thư viện bài tập</h2>
-          <p class="sub">150 bài Calisthenics và Gym, gồm 86 bài có mô hình 3D và camera. Các biến thể khác có hướng dẫn bằng chữ.</p>
+          <p class="sub">150 bài Calisthenics và Gym, đều có mô hình 3D. Camera AI hỗ trợ 86 bài.</p>
         </div>
         <div class="lh-tools">
           <input class="search-in" id="exSearch" type="search" placeholder="Tìm tên bài, cơ…" aria-label="Tìm bài tập, vùng cơ hoặc dụng cụ" autocomplete="off">
@@ -282,14 +282,14 @@
           <span id="iMeta"></span>
           <span class="tempo-pill" id="iTempo">Tempo: 3-1-1-0</span>
         </div>
-        <h2 id="iName">Squat cơ bản</h2>
+        <h2 id="iName">Squat cơ bản</h2><div id="variantNav"></div>
         <p class="en" id="iEn"></p>
         <div class="mus" id="iMus"></div>
 
         <div class="lt-cta-bar">
           <button type="button" class="pri" id="toggle3dBtn" aria-expanded="false">Xem mô hình 3D mẫu</button>
           <button type="button" id="toggleCamBtn" aria-expanded="false">Kiểm tra tư thế với camera</button>
-          <p class="ex-media-note" id="exMediaNote" hidden>Biến thể này có hướng dẫn chữ, chưa có mô hình 3D hoặc Camera AI riêng.</p>
+          <p class="ex-media-note" id="exMediaNote" hidden>Biến thể này có 3D. Bạn tự ghi số lần vì Camera AI chưa hỗ trợ bài này.</p>
           <span class="kbd-hint"><kbd>/</kbd> Tìm bài · <kbd>Space</kbd> Dừng/Chạy 3D · <kbd>Esc</kbd> Đóng khung</span>
         </div>
       </div>
@@ -970,16 +970,16 @@
 
 <script defer src="assets/js/data.js?v=studio9"></script>
 <script defer src="assets/js/exercise-aliases.js?v=13"></script>
-<script defer src="assets/js/exercise-library.js?v=13"></script>
+<script defer src="assets/js/exercise-library.js?v=15"></script>
 <script defer src="assets/js/ai-coach.js?v=14"></script>
 <script defer src="assets/js/dk-patterns.js?v=14"></script>
 <script defer src="assets/js/dk-founders.js?v=2"></script>
-<script defer src="assets/js/planner.js?v=12.3"></script>
+<script defer src="assets/js/planner.js?v=15"></script>
 <script defer src="assets/js/training-log.js?v=14"></script>
-<script defer src="assets/js/app.js?v=14"></script>
-<script defer src="assets/js/chatbot.js?v=14"></script>
+<script defer src="assets/js/app.js?v=15"></script>
+<script defer src="assets/js/chatbot.js?v=15"></script>
 <script defer src="assets/js/studio.js?v=14"></script>
-<script defer src="assets/js/session-picker.js?v=14"></script>
-<script defer src="assets/js/session.js?v=14"></script>
+<script defer src="assets/js/session-picker.js?v=15"></script>
+<script defer src="assets/js/session.js?v=15"></script>
 </body>
 </html>

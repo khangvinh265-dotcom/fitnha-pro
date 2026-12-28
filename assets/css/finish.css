@@ -181,3 +181,23 @@ body #kkpChatFab:hover{background:var(--ink);color:var(--bg)}
 @media(prefers-reduced-motion:reduce){
  #tong-quan .hero-stage img,.dk-hub button,#dkSheet button{transition:none}
 }
+
+/* Studio 15 • movement variants */
+.dk-variants{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 15px;text-align:left}
+.dk-variants strong{flex:0 0 100%;font-size:13px;color:var(--mut);font-weight:600}
+body .dk-variants button,#lich .dk-variants button,#dkSession .dk-variants button{line-height:1.2;font-size:13px;font-weight:600;min-height:40px;width:auto;padding:8px 11px;border:1px solid var(--line);color:var(--ink);background:var(--card);border-radius:11px;cursor:pointer}
+body .dk-variants button[aria-pressed=true],#lich .dk-variants button[aria-pressed=true],#dkSession .dk-variants button[aria-pressed=true]{background:#b61c2b;color:#fff;border-color:#b61c2b}
+.dk-variants button:disabled{opacity:.42}
+.dk-choices summary{cursor:pointer;display:flex;align-items:center;min-height:48px;font-weight:600;font-size:12px;padding:3px 6px;color:var(--rt)}
+.dk-choices summary::after{content:"⌄";margin-left:5px}
+.dk-choices[open] summary::after{content:"⌃"}
+.xi:has(.dk-choices){flex-wrap:wrap;align-items:center}
+.xi .dk-choices[open]{flex:0 0 100%;order:3}
+.xi .dk-choices[open] summary{min-height:36px}
+.xi .dk-choices[open] .dk-variants{margin-top:0}
+@media(max-width:540px){.xi:has(.dk-choices) .xn{min-width:calc(100% - 42px)}.xi .dk-choices{order:3;flex:0 0 100%}.xi .dk-choices summary{min-height:37px;padding:0 4px}}
+
+
+#variantNav{position:relative}
+#variantNav>img{position:absolute;top:0;left:0;border-radius:10px;object-fit:cover}
+#variantNav .dk-variants strong{display:flex;align-items:center;min-height:56px;padding-left:68px;font-size:15px;color:var(--ink)}

@@ -333,7 +333,7 @@
       } else {
         text += `\n**4 điểm khóa Form:**\n• **Đầu/Cổ:** ${e.checks.head}\n• **Vai/Lưng:** ${e.checks.torso}\n• **Hông/Core:** ${e.checks.hip}\n• **Tay/Chân:** ${e.checks.base}\n\n**Lỗi cần tránh:** ${e.err[0]?.e} → ${e.err[0]?.f}\n**Nhịp thở:** ${e.breath}`;
       }
-      if (e.guideOnly) actions.push({ label: 'Mở hướng dẫn bài tập', type: 'openExercise', exId: e.id });
+      if (e.manualOnly) actions.push({ label: 'Xem mô hình 3D', type: 'open3d', exId: e.id });
       else {
         actions.push({ label: 'Xem mô hình 3D', type: 'open3d', exId: e.id });
         actions.push({ label: 'Quét Camera AI', type: 'openCam', exId: e.id });
@@ -404,7 +404,7 @@
     if (!res.ok || !data.reply) throw new Error(data?.error || 'DeepSeek Worker error ' + res.status);
 
     chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: data.reply });
-    const actions = exHits[0]?.e.guideOnly ? [{ label:'Mở hướng dẫn bài tập', type:'openExercise', exId:exHits[0].e.id }] : exHits[0] ? [
+    const actions = exHits[0]?.e.manualOnly ? [{ label:'Xem mô hình 3D', type:'open3d', exId:exHits[0].e.id }] : exHits[0] ? [
       { label: `Xem 3D: ${exHits[0].e.name}`, type: 'open3d', exId: exHits[0].e.id },
       { label: 'Quét Camera AI', type: 'openCam', exId: exHits[0].e.id }
     ] : [];

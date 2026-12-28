@@ -1,6 +1,19 @@
-# DK Fitness Studio 12.3
+# DK Fitness Studio 15
 
-Mở `index.html` để xem trang Hôm nay. Chọn một ngày trong tuần, mở buổi tập hoặc bấm Tạo lịch. Khi chọn Tại nhà, bạn có thể chọn thêm đôi tạ đơn. Ảnh trong thư viện được kết xuất từ 86 mô hình bài tập của DK Fitness.
+[DK Fitness trên GitHub Pages](https://khangvinh265-dotcom.github.io/fitnha-pro/?v=15)
+
+Thư viện gồm 150 bài có mô hình 3D và ảnh thu nhỏ. 86 bài có Camera AI. 64 bài bổ sung mô hình trong bản này dùng cách ghi hiệp thủ công, chưa có bộ quy tắc camera riêng.
+
+## Chọn biến thể
+
+- 123 bài thuộc 32 họ động tác. 27 bài còn lại có mục tiêu hoặc cách tập riêng và vẫn tìm được theo tên như trước. Tại **Bài tập**, chọn tên dụng cụ hoặc kỹ thuật dưới tiêu đề. Ví dụ, **Đẩy ngực phẳng** có tạ đơn, tạ đòn, máy Smith và máy đẩy ngực. Tìm theo tiếng Việt, tiếng Việt không dấu hoặc tiếng Anh.
+- Trong **Lịch tập**, mở **Biến thể** tại dòng bài. Lựa chọn áp dụng cho vị trí đó trong chu kỳ 4 tuần. Nhấn **Hoàn tác** để trở về bài cũ. Kiểm tra dụng cụ, độ khó và thời lượng trước khi đổi. Các biến thể nâng cao chỉ chọn thủ công.
+- Trong **Buổi tập**, mở thẻ bài để đổi riêng buổi đó. Khi có hiệp đã xác nhận, ứng dụng khóa thao tác đổi bài để bảo toàn kết quả. Muốn sửa bài đã ghi nhầm, bỏ dấu hoàn thành trước. Lịch sử theo mã từng bài, bao gồm từng bên nếu cần. Buổi đang làm dở được ưu tiên khi mở lại trong ngày.
+- Giữ các khóa dữ liệu trên trình duyệt của Studio 14. Nhật ký sức mạnh dùng JSON phiên bản 1 như trước. Nhập lại cùng một tệp sẽ bỏ qua hiệp đã có.
+- Các mô hình Three.js dùng chung khung xương, phép giải khớp và thiết bị theo tham số. Mỗi biến thể có cấu hình tư thế, quỹ đạo hoặc dụng cụ riêng. Các khung hình chỉ minh họa kỹ thuật. Tỷ lệ máy, chuyển động bàn tay và điểm tiếp xúc có thể khác thực tế. Một số bài một bên minh họa một phía, đổi bên theo hướng dẫn. Camera không đo khối lượng tạ. Các bộ đếm chỉ gợi ý, cần xác nhận để ghi.
+- Studio 15 tiếp tục tải Three.js khi mở 3D hoặc mô phỏng. Menu biến thể của lịch chỉ dựng nút sau khi mở. Giữ bản quyền và giấy phép các thư viện đi kèm.
+
+Mở `index.html` để xem trang Hôm nay. Chọn một ngày trong tuần, mở buổi tập hoặc bấm Tạo lịch. Khi chọn Tại nhà, bạn có thể chọn thêm đôi tạ đơn. Ảnh trong thư viện được kết xuất từ 150 mô hình bài tập của DK Fitness.
 
 Dấu tích ghi nhận buổi được đánh dấu đã tập. Mục Nhóm cơ vừa tập lấy nhóm cơ chính từ các bài trong buổi đã ghi, không đo mức phục hồi. Nhật ký lưu theo ngày trên trình duyệt và không tự đồng bộ khi chuyển thiết bị hoặc đổi đường dẫn tệp. Bấm dấu cộng để thêm hoặc xóa khẩu phần, chỉnh lượng nước. Camera đếm lần tập mặc định tắt và có thể bật trong buổi tập.
 

@@ -1,4 +1,4 @@
-/* Studio 14. The draft describes targets and inputs, never the source of logged results. */
+/* Studio 15. The draft describes targets and inputs, never the source of logged results. */
 (function(root){
 'use strict';
 const log=root.DK_TRAIN_LOG, dates=root.DK_TRAIN_LOG_MODEL;
@@ -175,12 +175,12 @@ function render(index){
  tick();
 }
 function card(it,index){
- const e=book[it.id],guide=e?.guideOnly,amount=it.rows.length/(it.side?2:1);
+ const e=book[it.id],guide=e?.manualOnly,amount=it.rows.length/(it.side?2:1);
  const done=it.rows.filter(r=>log.get(r.id)).length;
  const unit=it.kind==='time'?'giây':'rep';
- const thumb=guide?'<span class="ws-book">Hướng<br>dẫn chữ</span>':!e?'<span class="ws-book">Đi bộ</span>':`<img loading="lazy" decoding="async" src="assets/images/thumb/${it.id}.webp" alt="">`;
+ const thumb=!e?'<span class="ws-book">Đi bộ</span>':`<img loading="lazy" decoding="async" src="assets/images/thumb/${it.id}.webp" alt="">`;
  const title=esc(nameOf(it)),alt=e?esc(S.exLang==='en'?e.name:e.en):'';
- const media=e&&!guide?'<button data-act="model">3D</button><button data-act="camera">Camera AI</button>':'';
+ const media=e?'<button data-act="model">3D</button>'+(guide?'':'<button data-act="camera">Camera AI</button>'):'';
  const blocked=done?'disabled title="Bỏ dấu hiệp đã ghi trước khi đổi hoặc xóa bài"':'';
  const tail=it.rows.slice(it.side?-2:-1);
  return `<article class="ws-item" data-item="${index}" data-ex="${it.id}">
@@ -189,6 +189,7 @@ function card(it,index){
  <em>${amount} × ${esc(it.target)} ${unit}${it.side?' mỗi bên':''}</em></span></button>
  <button data-act="toggle" aria-expanded="${!!it.open}" aria-label="Hiệp của ${title}">${done}/${it.rows.length} <span>⌄</span></button></div>
  ${it.open?`<section>
+ ${done?'':root.DKVariants.buttons(it.id,S.exLang,draft.items.filter(x=>x!==it).map(x=>x.id),'data-act="variant"')}
  <div class="ws-actions">${media}${guide?'<button data-act="detail">Xem hướng dẫn</button>':''}
  <button data-act="replace" ${blocked}>Đổi bài</button>
  <button data-act="delete" ${blocked}>Xóa bài</button></div>
@@ -246,10 +247,10 @@ function editRow(row){
  row.amount=String(saved.amount);row.kg=saved.kg??'';editing=row.id;
  tell('Bấm Lưu để cập nhật. Hiệp cũ vẫn được tính đến khi bạn lưu.');
 }
-function modify(index){
+function modify(index,variant){
  const item=draft.items[index];
  if(item?.rows.some(r=>log.get(r.id)))return;
- root.DKPickExercise({items:draft.items.map(i=>i.id),replaceId:item?.id,lang:S.exLang,onPick:id=>{
+ const choose=id=>{
   if(!valid(id)||draft.items.some(i=>i.id===id)||!canWrite())return;
   const next=makeItem(draft.uid,{id,sets:item?item.rows.length/(item.side?2:1):1,rest:item?.rest},S.plan.lvl);
   next.open=true;
@@ -257,7 +258,9 @@ function modify(index){
   else draft.items.push(next);
   extend();
   list.querySelector('[data-ex="'+id+'"]').scrollIntoView({block:'nearest'});
- }});
+ };
+ if(variant){if(root.DKVariants.same(item?.id,variant)&&item.id!==variant)choose(variant);return;}
+ root.DKPickExercise({items:draft.items.map(i=>i.id),replaceId:item?.id,lang:S.exLang,onPick:choose});
 }
 function confirmSet(it,row,undo,index){
  const old=log.get(row.id);
@@ -347,6 +350,7 @@ box.addEventListener('click',e=>{
   draft.rest=null;
   if(!touched())return;
   leave();F.playWorkout({...draft,steps:steps(draft)});return;
+ case 'variant':modify(index,target.dataset.variant);return;
  case 'add':case 'replace':modify(index);return;
  case 'delete':
   if(item.rows.some(r=>log.get(r.id)))return;

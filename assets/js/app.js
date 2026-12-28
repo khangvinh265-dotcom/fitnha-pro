@@ -69,8 +69,8 @@
     status.hidden=false;status.textContent='Đang tải mô hình 3D…';
     E.stage.setAttribute('aria-busy','true');
     starting=Promise.all([
-      'assets/vendor/three.min.js','assets/js/dk-stations.js?v=studio9',
-      'assets/js/dk-anatomy.js?v=studio2','assets/js/mannequin3d-pro.js?v=14'
+      'assets/vendor/three.min.js','assets/js/dk-stations.js?v=15',
+      'assets/js/dk-anatomy.js?v=studio2','assets/js/mannequin3d-pro.js?v=15'
     ].map(loadScript)).then(()=>{
       const engine=window.createMannequin3D({MUS,EXM});
       if(!engine.ok)return false;
@@ -110,7 +110,7 @@
     const textOnly=!!EXM[nextId]?.guideOnly;
     $('#plSt').style.visibility=textOnly?'hidden':'';
     $('#pl').classList.toggle('text-only',textOnly);
-    $('#plCamBtn').hidden=textOnly&&!camPref;
+    $('#plCamBtn').hidden=!!EXM[nextId]?.manualOnly&&!camPref;
     if(!E.ok||E.stage.parentNode!==$('#plSt'))return;
     E.suspend(textOnly);
     if(textOnly)return;
@@ -127,7 +127,7 @@
     else playerModel(PL.st[PL.i]);
   }
 
-  const AI = window.createAICoach({ EX: EX.filter(e => !e.guideOnly), EXM, S, save, E, toast });
+  const AI = window.createAICoach({ EX: EX.filter(e => !e.manualOnly), EXM, S, save, E, toast });
   window.fitnha = { E, AI, S, EX };
 
   const setViewBtns = v => $$('#vw [data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v));
@@ -165,7 +165,7 @@
     if(E.ok&&is3dOpen&&!PL.on)E.suspend($('#dkSession').open||AI.isRunning());
   }).observe($('#dkSession'),{attributes:true,attributeFilter:['open']});
   function setCamOpen(open) {
-    if (open && EXM[S.ex].guideOnly) return;
+    if (open && EXM[S.ex].manualOnly) return;
     isCamOpen = !!open;
     const panel = $('#panelCam'), btn = $('#toggleCamBtn');
     if (panel) panel.hidden = !isCamOpen;
@@ -321,8 +321,11 @@
     $('#iEn').lang = S.exLang === 'en' ? 'vi' : 'en';
     if ($('#p3dTitle')) $('#p3dTitle').textContent = exName(e);
     if ($('#pCamTitle')) { const cameraExercise = EXM[$('#aiExSelect')?.value] || e; $('#pCamTitle').textContent = exName(isCamOpen ? cameraExercise : e); }
-    $('#toggle3dBtn').hidden = $('#toggleCamBtn').hidden = !!e.guideOnly;
-    $('#exMediaNote').hidden = !e.guideOnly;
+    $('#toggle3dBtn').hidden = false;
+    $('#toggleCamBtn').hidden = !!e.manualOnly;
+    const choices=DKVariants.buttons(e.id,S.exLang);
+    $('#variantNav').innerHTML=choices?'<img alt="" width="56" height="56" loading="lazy" decoding="async" src="assets/images/thumb/'+e.id+'.webp">'+choices:'';
+    $('#exMediaNote').hidden = !e.manualOnly;
     $('#iMus').innerHTML = Library.primary(e).map(k => `<button type="button" class="mc p" data-mk="${k}">${Library.label(k)}<small>chính</small></button>`).join('') + Library.secondary(e).map(k => `<span class="mc">${Library.label(k)}<small>phụ</small></span>`).join('');
     $('#iChecks').innerHTML = [['Đầu & Cổ', e.checks.head], ['Vai & Lưng', e.checks.torso], ['Hông & Core', e.checks.hip], ['Tay / Chân trụ', e.checks.base]].map(([t, v]) => `<div class="check-item"><b>${t}</b><span>${v}</span></div>`).join('');
     $('#iSteps').innerHTML = e.steps.map(s => `<li>${s}</li>`).join('');
@@ -331,9 +334,15 @@
     $('#iDose').innerHTML = LV.map((l, i) => `<div><span>${l}</span><b>${e.dose[i]}</b></div>`).join('');
     $('#iEasy').textContent = e.easy; $('#iHard').textContent = e.hard;
   }
+  $('#variantNav').onclick=ev=>{
+    const id=ev.target.closest('[data-variant]')?.dataset.variant;
+    if(!id||id===S.ex)return;
+    if(exList().some(e=>e.id===id))pick(id,false);
+    else window.fitnha.openExercise(id);
+  };
   function pick(id, scroll,list) {
     if (!EXM[id]) return;
-    if (EXM[id].guideOnly) { if (is3dOpen) set3dOpen(false); if (isCamOpen) setCamOpen(false); }
+    if (EXM[id].manualOnly && isCamOpen) setCamOpen(false);
     $('#exDetail').hidden = false;
     S.ex = id; save(); renderCards(list); renderInfo();
     if (E.ok && !PL.on && is3dOpen) { E.setEx(id); setViewBtns('def'); }
@@ -555,6 +564,7 @@
         const dose=(EXM[it.id]&&!EXM[it.id].guideOnly?'<img class="dk-set" alt="" loading="lazy" src="assets/images/thumb/'+it.id+'.webp">':'')+'<b>'+name+'</b><span>'+doseStr(it)+'</span>';
         const more=it.slot && planner.alternative(P,j,i,viewW);
         return '<span class="xi">'+(it.name?'<span class="xn">'+dose+'</span>':'<button class="xn" data-id="'+it.id+'">'+dose+'</button>')+
+          (it.slot&&DKVariants.get(it.id)?'<details class="dk-choices" data-index="'+j+'.'+i+'"><summary>'+(S.exLang==='en'?'Variants':'Biến thể')+'</summary></details>':'')+
           (more?'<button class="sw" data-k="'+j+'.'+i+'" aria-label="Đổi '+name+'" title="Đổi sang '+EXM[more].name+'">'+SWAP+'</button>':'')+'</span>';
       }).join('');
       return `<div class="dr${td?' today':''}${ok?' done':''}">${dh}<div class="db"><h3>${s.title}${s.location?' · '+s.location:''}</h3><p class="dm">Khoảng ${s.mins} phút · Mức gắng sức ${s.rpe}/10 · ~${nf(s.kcal)} kcal</p><div class="ib"><i style="width:${s.rpe*10}%"></i></div><p class="dm">${head}</p><div class="xs">${cards}</div></div><div class="ac"><button class="go" data-go="${d}">Bắt đầu</button>
@@ -582,20 +592,39 @@
   }
   $('#days').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const d = +b.dataset.v, ds = S.plan.days; if (ds.includes(d)) { if (ds.length === 1) { toast('Cần ít nhất 1 ngày tập mỗi tuần.'); return; } planSet('days', ds.filter(x => x !== d)); } else { if (ds.length >= 6) { toast('Tối đa 6 buổi/tuần.'); return; } planSet('days', [...ds, d]); } });
   $('#ws').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; viewW = +b.dataset.w; renderPlan(); });
+  // Build equipment buttons only for opened rows, including keyboard activation.
+  $('#rows').addEventListener('toggle',ev=>{
+    const panel=ev.target;
+    if(!panel.open||!panel.matches('.dk-choices')||panel.querySelector('.dk-variants'))return;
+    const id=panel.parentElement.querySelector('.xn').dataset.id;
+    const used=Array.from(panel.closest('.xs').querySelectorAll('.xn[data-id]'),x=>x.dataset.id).filter(x=>x!==id);
+    panel.insertAdjacentHTML('beforeend',DKVariants.buttons(id,S.exLang,used,'data-slot="'+panel.dataset.index+'"'));
+  },true);
   $('#rows').addEventListener('click', e => {
     const easy=e.target.closest('[data-easy]');
     if(easy){const k=viewW+'.'+easy.dataset.easy; if(pendingLight.has(k)) pendingLight.delete(k);else pendingLight.add(k);renderPlan();return;}
     const go = e.target.closest('[data-go]'); if (go) { startWorkout(+go.dataset.go); return; }
     const ok = e.target.closest('[data-ok]'); if (ok && +ok.dataset.ok<=dow && viewW===pw()) { const k = WKEY + ':' + ok.dataset.ok; if (S.done[k]) delete S.done[k]; else S.done[k] = {...completed(sessFor(+ok.dataset.ok)),date:ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+Number(ok.dataset.ok)))}; save(); renderPlan(); return; }
+    const variant=e.target.closest('[data-slot]');
+    if(variant){
+      const k=variant.dataset.slot,id=variant.dataset.variant;
+      if(variant.getAttribute('aria-pressed')==='true')return;
+      const [j,i]=k.split('.').map(Number);
+      const proposed={...S.plan,swaps:{...S.plan.swaps,[k]:id}};
+      if(planner.session(proposed,j,viewW).items[i]?.id!==id){
+        toast('Bài này không vừa lịch hiện tại. Bạn có thể đổi trong buổi tập.');return;
+      }
+      swap(k,id);return;
+    }
     const sw = e.target.closest('[data-k]'); if (sw) { swap(sw.dataset.k); return; }
     const xn = e.target.closest('.xn'); if (xn) window.fitnha.openExercise(xn.dataset.id);
   });
-  function swap(k) {
+  function swap(k,requested) {
     const [j,i]=k.split('.').map(Number);
-    const nx=planner.alternative(S.plan,j,i,viewW);
+    const nx=requested||planner.alternative(S.plan,j,i,viewW);
     if(!nx){toast('Chưa có bài khác phù hợp.');return;}
     UNDO.push({k,prev:S.plan.swaps[k]});S.plan.swaps[k]=nx;
-    save();renderPlan();toast('Đã đổi sang '+EXM[nx].name+'.');
+    save();renderPlan();toast('Đã đổi sang '+exName(EXM[nx])+'.');
   }
   $('#undo').onclick = () => { const u = UNDO.pop(); if (!u) return; if (u.prev) S.plan.swaps[u.k] = u.prev; else delete S.plan.swaps[u.k]; save(); renderPlan(); toast('Đã hoàn tác.'); };
   $('#restart').onclick = () => { S.plan.start = WKEY; S.plan.increase=false; pendingLight.clear(); viewW = 0; save(); renderPlan(); toast('Chu kỳ bắt đầu lại từ tuần 1.'); };
@@ -612,7 +641,7 @@
   function updateCamBtn() { const b = $('#plCamBtn'); b.setAttribute('aria-pressed', camPref); b.textContent = camPref ? 'Đếm bằng camera: Bật' : 'Đếm bằng camera: Tắt'; }
   let cameraRequest = 0;
   function setupStepCam(st) {
-    const mode = st?.ph === 'work' && EXM[st.id] && !EXM[st.id].guideOnly && PL.camReady ? AI.camSupport(st.id) : null;
+    const mode = st?.ph === 'work' && EXM[st.id] && !EXM[st.id].manualOnly && PL.camReady ? AI.camSupport(st.id) : null;
     PL.camDrive = mode === (st?.reps ? 'reps' : 'hold');
     if (PL.camDrive) {
       PL.repOffset = PL.cnt;
@@ -638,7 +667,7 @@
     if (PL.camOpening) txt = 'Đang mở camera và tải mô hình AI…';
     else if (!PL.camReady) txt = 'Camera chưa sẵn sàng. Nhập kết quả thực tế để ghi hiệp.';
     else if (!st || st.ph === 'rest') txt = 'Nghỉ — camera tạm nghỉ, sẽ bật lại ở hiệp tiếp theo.';
-    else if (EXM[st.id]?.guideOnly) txt = 'Bài hướng dẫn chữ: tự đếm số lần.';
+    else if (EXM[st.id]?.manualOnly) txt = 'Tự đếm số lần · chưa hỗ trợ Camera AI.';
     else if (st.name) txt = 'Theo dõi thời gian trên đồng hồ.';
     else if (!PL.camDrive) txt = '3D minh họa; nhập số rep thực tế.';
     else { const cs = AI.state(); cls = cs.gate === 'active' ? 'ok' : 'warn'; if (cs.gate === 'countdown') { n = String(cs.gateN); txt = 'Giữ nguyên tư thế, bắt đầu sau…'; } else txt = cs.feedback || cs.gateMsg || 'Đứng vào khung hình…'; }
@@ -679,7 +708,7 @@
       $('#plBig').textContent = mmss(PL.left); $('#plSub').textContent = 'Hít thở sâu, uống một ngụm nước.'; $('#plNext').textContent = 'Bỏ qua nghỉ'; $('#plAiBtn').hidden = true;
     } else {
       const e = EXM[st.id]; $('#plPh').textContent = st.ph === 'cool' ? 'Thả lỏng' : st.ph === 'warm' ? 'Khởi động' : st.round ? `Bài chính · vòng ${st.round}/${st.of}` : 'Bài chính';
-      $('#plT').textContent = nameOf(st); $('#plAiBtn').hidden = !e || !!e.guideOnly;
+      $('#plT').textContent = nameOf(st); $('#plAiBtn').hidden = !e || !!e.manualOnly;
       if (st.reps) { $('#plSet').textContent = `Hiệp ${st.set}/${st.of} · ${st.reps} lần${st.side ? ' · Bên ' + st.side + '/2' : e?.side ? ' mỗi bên' : ''}`; $('#plBig').textContent = e?.guideOnly ? `${st.reps} lần` : PL.camDrive ? `${PL.cnt}/${st.loops}` : `${st.reps} rep mục tiêu`; $('#plSub').textContent = e ? `Tempo ${e.tempo} · ${e.breath}` : 'Tập chậm chuẩn form.'; if(e?.guideOnly)$('#plSub').textContent=e.steps.join(' '); $('#plNext').textContent = 'Tiếp (không ghi)'; }
       else { $('#plSet').textContent = st.ph === 'warm' || st.ph === 'cool' ? `${st.secs} giây` : `Làm liên tục ${st.secs} giây${st.side ? ' · Bên ' + st.side + '/2' : ''}`; $('#plBig').textContent = mmss(PL.left); $('#plSub').textContent = st.note || (e ? e.breath : ''); $('#plNext').textContent = st.ph==='work'?'Tiếp (không ghi)':'Bỏ qua'; }
     }

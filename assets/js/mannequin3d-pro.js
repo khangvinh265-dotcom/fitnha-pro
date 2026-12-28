@@ -1342,6 +1342,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
    }
   function contacts(A, P) {
     const id = A.id, depth = P.depth;
+    if(A.rig15 && A.rig15!=='pull')return solve15(A,P);
     if (id==='overhead_tricep_ext') return overheadExtension(depth);
      if (A.legUnit) {
        for(const [side,sign] of SIDES){
@@ -1435,7 +1436,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
         ik(LIMB[side+'l'],target.set(sign*.145,.071,.475),1,.12,1,.6);
         if (A.prop === 'lat_pulldown') {
           target.copy(gripTarget);
-          target.x = sign*.35;
+          target.x = sign*(A.rig15?.115:.35);
           target.y -= .054;
           ik(LIMB[side+'a'],target,1,1.06,-1-.68*depth,-.46);
         } else if (sign<0) {
@@ -1491,7 +1492,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
         const wristY = shoulder.y - Math.sqrt(Math.max(0, reach*reach - dx*dx - dz*dz));
         target.set(sign * pullPath.halfGrip, wristY, pullPath.barZ);
         ik(arm, target, 1, 0.15);
-      } else if (A.bench) {
+      } else if (A.bench && !A.rig15) {
         const width = id === 'close_grip_bench' ? .215 : A.prop.startsWith('bench_db') ? .15 + depth * .235 : .34;
         M[arm.a].getWorldPosition(target);
         target.x = sign * width;
@@ -1520,6 +1521,19 @@ window.createMannequin3D = function({ MUS, EXM }) {
       P.lSx=P.rSx=1-4*P.depth;
       P.lSz=7; P.rSz=-7;
       P.lE=P.rE=-10-(A.id==='hammer_curl'?113:104)*P.depth;
+    }
+    // Keep the Smith sleeve and the landmine pivots fixed in world space.
+    if(A.rig15==='leg'){
+      const angle=P.rx*R,cs=Math.cos(angle),sn=Math.sin(angle);
+      if(A.id.startsWith('smith_'))P.pz=-.503*sn+.112*(cs-1);
+      if(A.id==='landmine_squat'){
+        const h=H0+P.py+.437*cs-.222*sn-.067;
+        P.pz=1.95-Math.sqrt(1.73**2+1.28**2-h*h)-.437*sn-.222*cs;
+      }
+      if(A.id==='landmine_hack_squat'){
+        const h=H0+P.py+.59-.068;
+        P.pz=Math.sqrt(1.54**2+1.388**2-h*h)-1.54;
+      }
     }
     if (A.bar) barPose(A,P);
     else setFK(P);
@@ -1554,7 +1568,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
        M.lAnk.quaternion.slerp(parentQ,pullEase(P.wll/.4));
      }
     orientHands(A);
-    syncDynamicProps(A,P.depth);
+    if(A.rig15)finish15(A,P.depth);
+    if(A.rig15&&A===current15)hardware15(A,P.depth);
+    if(!A.rig15||A.rig15==='pull')syncDynamicProps(A,P.depth);
   }
 
   function syncDynamicProps(A,depth) {
@@ -1607,7 +1623,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       mk.pelvis.getWorldPosition(tv);
       barbell.position.set(tv.x, tv.y + 0.09, tv.z + 0.03);
     } else if (pr === 'lat_pulldown') {
-      stations.pull(false,gripTarget,depth);
+      stations.pull(false,gripTarget,depth,A.rig15==='pull');
     } else if (pr === 'iliac_cable') {
       stations.pull(true,gripTarget.set(0,-.054,.005).applyMatrix4(M.lWr.matrixWorld),depth);
     } else if (pr === 'cable_pushdown' || pr === 'seated_row' || pr === 'cable') {
@@ -1753,6 +1769,356 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const shift = px => ({...center,...hips(.477,-.13,16),px});
   alternate('cossack_squat',center,shift(.33),shift(-.33),{prop:null,foot:[.49,.076,0],flat:feet,view:{th:14,ph:80}});
 
+  // Studio 15. Distances in metres. +Z faces forward, +X is the athlete's left.
+  // Shared hardware is updated from solved contacts, never from the camera demo.
+  let current15;
+  const station15=new T.Group();
+  station15.name='DK15'; scene.add(station15);
+  const palette15=[0x424851,0xbac1ca,0xc42b35,0x20242a].map(color=>new T.MeshStandardMaterial({color,roughness:.49,metalness:.38}));
+  const shapes15=[new T.BoxGeometry(),new T.CylinderGeometry(1,1,1,18),new T.SphereGeometry(1,20,14)];
+  const up15=new T.Vector3(0,1,0);
+  let count15=0;
+  function part15(type,color,x,y,z,w,h,d,tilt=0){
+    let m=station15.children[count15++];
+    if(!m){m=new T.Mesh(shapes15[type],palette15[color]);station15.add(m)}
+    m.geometry=shapes15[type];m.material=palette15[color];m.visible=true;
+    m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(tilt,0,0);return m;
+  }
+  const pad15=(x,y,z,w,h,d,tilt=0,c=3)=>part15(0,c,x,y,z,w,h,d,tilt);
+  function rod15(a,b,r=.022,c=1){
+    const v=b.clone().sub(a),m=part15(1,c,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,r,Math.max(.0001,v.length()),r);
+    if(v.lengthSq())m.quaternion.setFromUnitVectors(up15,v.normalize());return m;
+  }
+  const v15=(x,y,z)=>new T.Vector3(x,y,z);
+  const joint15=k=>M[k].getWorldPosition(new T.Vector3());
+  const chest15=(x,y,z)=>v15(x,y,z).applyMatrix4(ch.matrixWorld);
+  const palm15=k=>v15(0,-.054,0).applyMatrix4(M[k+'Wr'].matrixWorld);
+  function bell15(center,axis,r=.087){
+    const end=t=>center.clone().addScaledVector(axis,t);
+    rod15(end(-.157),end(.157),.016);
+    for(const s of [-1,1]){
+      rod15(end(s*.078),end(s*.147),r,3);
+      rod15(end(s*.12),end(s*.132),r+.002,2);
+    }
+  }
+  function bar15(c,smith=false){
+    const at=x=>c.clone().add(v15(x,0,0));
+    rod15(at(-1.04),at(1.04),.017);
+    for(const s of [-1,1]){
+      rod15(at(.81*s),at(.91*s),.17,3);rod15(at(.91*s),at(.92*s),.115,2);
+      if(smith){
+        const x=.71*s,z=c.z;
+        pad15(x,.035,z,.1,.07,1.12,0,0);rod15(v15(x,.05,z),v15(x,2.03,z),.026);
+        pad15(x,c.y,z,.09,.15,.09,0,2);
+        pad15(x,1,z-.24,.075,2,.08,0,0);
+      }
+    }
+    if(smith)pad15(0,2.02,c.z,1.51,.065,.56,0,0);
+  }
+  function pulley15(x,y,z,grip,d){
+    pad15(x,1,z,.067,2,.08,0,0);pad15(x,.035,z,.28,.07,.54);
+    pad15(x,.22+.15*d,z-.09,.2,.34,.13,0,0);
+    rod15(v15(x-.045,y,z),v15(x+.045,y,z),.064,2);
+    rod15(v15(x,y,z),grip,.008,1);
+    rod15(grip.clone().add(v15(0,-.082,0)),grip.clone().add(v15(0,.082,0)),.018,3);
+  }
+  function seat15(angle=0){
+    pad15(0,.435,0,.39,.08,.45);
+    pad15(0,.21,0,.11,.42,.11,0,0);pad15(0,.04,0,.63,.08,.92,0,0);
+    pad15(0,.88,-.15,.32,.82,.085,angle);
+  }
+  function register15(ids,kind,a,b,prop='dk15',th=43,ph=76){
+    for(const id of ids.split(' ')){
+      if(!EXM[id])continue;
+      variation(id,a,b,{prop,view:{th,ph},rig15:kind,flat:feet});
+    }
+  }
+  const stand15=hips(.91,0),seated15=hips(.555,0,-5);
+  for(const [ids,pose15,prop] of [
+    ['pause_bench_press larsen_press reverse_grip_bench_press dumbbell_fly smith_bench_press single_arm_db_bench_press alternating_db_bench_press neutral_grip_db_press dumbbell_squeeze_press dumbbell_pullover',BENCH_TOP,'bench_db_flat'],
+    ['incline_dumbbell_fly smith_incline_press incline_cable_press incline_cable_fly',INC_TOP,'bench_db_incline'],
+    ['smith_decline_press decline_cable_press decline_cable_fly',{...BENCH_TOP,rx:-104},'bench_decline'],
+    ['barbell_floor_press db_floor_press',hips(.117,0,-90),'mat']
+  ])register15(ids,'bench',pose15,pose15,prop,51,64);
+  if(ANIM.alternating_db_bench_press){
+    const alt=ANIM.alternating_db_bench_press;
+    alt.dur=8;alt.alternating=true;
+    alt.kf=[[0,BENCH_TOP,'Giữ hai tạ trên ngực'],[.23,{...BENCH_TOP,depth:1},'Đẩy tay trái lên'],[.5,BENCH_TOP,'Đổi tay'],[.73,{...BENCH_TOP,depth:-1},'Đẩy tay phải lên']];
+  }
+  register15('incline_chest_press_machine shoulder_press_machine decline_chest_press_machine machine_pullover reverse_pec_deck','machine',seated15,seated15);
+  register15('close_grip_lat_pulldown','pull',ANIM.lat_pulldown.kf[0][1],ANIM.lat_pulldown.kf[2][1],'lat_pulldown',135);
+  register15('chest_supported_tbar_row incline_db_y_raise','prone',hips(.76,0,53),hips(.76,0,53),'dk15',65);
+  register15('cable_overhead_triceps single_arm_cable_chest_press cable_fly low_to_high_cable_fly single_arm_cable_fly cable_crossover_horizontal cable_internal_rotation single_arm_landmine_press landmine_chest_press medicine_ball_chest_pass','stand',stand15,stand15,'dk15',32);
+  register15('weighted_chest_dip machine_assisted_dip','dip',hips(1.15,-.1,12),hips(.94,-.16,22),'dipbars',66);
+  register15('wide_grip_pushup medicine_ball_pushup plyometric_pushup','push',hips(.39,0,74),hips(.183,0,86),'mat',48,60);
+  register15('burpee','burpee',stand15,stand15,'mat',70);
+  if(ANIM.burpee){
+    const crouch=hips(.34,-.09,70),plank=hips(.394,-.34,74);
+    Object.assign(ANIM.burpee,{dur:5,kf:[[0,stand15,'Đứng thẳng'],[.19,{...crouch,depth:1},'Chống tay'],[.34,{...plank,depth:2},'Giữ thân thẳng'],[.47,{...hips(.19,-.34,87),depth:3},'Đẩy lên'],[.59,{...plank,depth:2}],[.74,{...crouch,depth:1},'Thu chân'],[.88,{...hips(1.09,0),depth:-1},'Bật lên'],[.98,stand15]]});
+  }
+  register15('vertical_hack_squat front_squat walking_lunge forward_lunge smith_reverse_lunge curtsy_lunge front_foot_elevated_split_squat barbell_bulgarian_split_squat smith_bulgarian_split_squat lateral_lunge dumbbell_sumo_squat barbell_sumo_squat kettlebell_goblet_squat box_squat pause_squat safety_bar_squat zercher_squat overhead_squat landmine_squat landmine_hack_squat belt_squat','leg',stand15,hips(.485,-.187,24),'dk15',48,80);
+  for(const [id,a] of Object.entries(ANIM))if(a.rig15==='leg'){
+    const split=id.includes('split'),lunge=id.includes('lunge'),hack=id.includes('hack'),wide=id.includes('sumo');
+    const high=split?.787:hack?.866:wide?.865:.91;
+    const low=hack?.508:split||lunge?.478:wide?.455:.486;
+    const tilt=hack?0:id==='overhead_squat'?13:split||lunge?14:wide?18:24;
+    for(const [i,k] of a.kf.entries()){
+      const d=i>1?1:0;
+      const z=hack?0:split?-.06:id==='lateral_lunge'?-.145*d:lunge?(/forward|walking/.test(id)?.315:-.266)*d:-.187*d;
+      Object.assign(k[1]={...k[1]},hips(d?low:high,z,d?tilt:0));
+      if(id==='lateral_lunge')k[1].px=.47*d;
+    }
+    if(id==='walking_lunge'){
+      const down=a.kf[2][1];
+      a.dur=6;a.kf=[[0,stand15,'Bước lên'],[.25,{...down,depth:1}],[.5,{...stand15,pz:.635,depth:2},'Đổi chân'],[.75,{...down,pz:.95,depth:3}],[.999,{...stand15,pz:1.27,depth:4}]];
+    }
+  }
+  function solve15(A,P){
+    const id=A.id,d=P.depth,kind=A.rig15;
+    const single=id.startsWith('single_arm'),smith=id.startsWith('smith'),fly=id.includes('fly');
+    for(const [k,s] of SIDES){
+      const sh=joint15(k+'Sh'),arm=LIMB[k+'a'],leg=LIMB[k+'l'];
+      const hand=(p,f=.38,y=-1,z=-.42)=>ik(arm,p,1,f,y,z);
+      const foot=(x,y,z,f=.15,u=0)=>ik(leg,v15(x,y,z),1,f,u,1);
+      const relative=(x,y,z,...args)=>hand(sh.clone().add(v15(s*x,y,z)),...args);
+      if(kind==='bench'){
+        const floor=id.includes('floor'),larsen=id==='larsen_press';
+        if(larsen)foot(.12*s,.53,.837,0,1);
+        else foot(.2*s,.076,floor?.64:.47,.18,1);
+        if(single&&s<0){relative(.034,.015,.48);continue}
+        if(id==='dumbbell_pullover'){
+          const t=1.49*d;
+          hand(v15(s*.055,sh.y+.51*Math.cos(t),sh.z-.51*Math.sin(t)),.85,-1,.31);
+        }else if(fly){
+          const t=-.167+1.62*d;
+          relative(.514*Math.sin(t),.514*Math.cos(t),.04*d,.3,-.4,1);
+        }else{
+          const alt=id==='alternating_db_bench_press',q=alt?Math.max(0,s*d):d;
+          const reverse=id==='reverse_grip_bench_press',squeeze=id==='dumbbell_squeeze_press';
+          const db=id.includes('_db_')||id.startsWith('db_')||id.includes('cable');
+          const width=squeeze?.088:db?.155+.206*q:reverse?.274:.342;
+          const dz=smith?.061:reverse?.168*q:.109*q;
+          hand(v15(s*width,sh.y+.511-(floor?.265:.317)*q,sh.z+dz),squeeze||reverse?.24:1.16,-.25,1);
+        }
+      }else if(kind==='leg'){
+        const split=id.includes('split'),rear=id.includes('bulgarian'),hack=id.includes('hack'),sumo=id.includes('sumo');
+        const hop=.123*Math.sin(Math.PI*d);
+        if(id==='walking_lunge'){
+          const t=clamp(d-(s===1?0:1),0,s===1?1:2);
+          const advance=s===1?Math.max(0,d-3):0;
+          foot(s*.135,.076+.112*(Math.sin(Math.PI*t/(s===1?1:2))+Math.sin(Math.PI*advance)),.635*(t+advance),.08);
+        }else if(split)foot(s*.147,s===1?(rear?.076:.179):(rear?.444:.154),s===1?.29:-.469,.07);
+        else if(id==='forward_lunge')foot(s*.132,.076+(s===1?hop:0),s===1?.62*d:0);
+        else if(id==='lateral_lunge')foot(s===1?.13+.676*d:-.13,.076+(s===1?hop:0),0,.32);
+        else if(id.endsWith('lunge'))foot(s===1?.13:-.13+(id==='curtsy_lunge'?.414*d:0),.076+(s===1?0:hop+.065*d),s===1?0:-.626*d);
+        else foot(s*(sumo?.36:.187),id==='vertical_hack_squat'?.147:.076,id==='landmine_hack_squat'?.385:hack?.239:0,sumo?.68:.22);
+        if(id==='overhead_squat')hand(v15(s*.515,sh.y+.407,0),1,-.25,.2);
+        else if(id==='zercher_squat')hand(chest15(.087*s,.182,.267),.4,-1,.5);
+        else if(id==='front_squat')hand(chest15(s*.202,.204,.165),.02,-.21,1);
+        else if(id==='landmine_hack_squat')hand(chest15(.163+s*.052,.225,.048),.38,-1,.42);
+        else if(id==='safety_bar_squat'||hack)hand(chest15(s*.21,.102,.24),.4,-1,.12);
+        else if(id==='dumbbell_sumo_squat')hand(v15(.05*s,sh.y-.495,sh.z+.08),.25,-1,0);
+        else if(id==='belt_squat')hand(v15(.26*s,1.03,.436));
+        else if(id==='landmine_squat'||id==='kettlebell_goblet_squat')hand(chest15(s*.09,.137,.222));
+        else if(smith||id.startsWith('barbell')||['box_squat','pause_squat'].includes(id))hand(chest15(s*.365,.156,-.087),.46,-1,-.52);
+        else if(id==='walking_lunge')relative(0,-.42,-.24*Math.sin(d*Math.PI/2));
+        else hand(chest15(.059*s,.155,.24));
+      }else if(kind==='push'){
+        const ball=id==='medicine_ball_pushup'&&s===1,wide=id==='wide_grip_pushup';
+        hand(v15(s*(wide?.377:.25),ball?.233:.032,.496),1,0,-1);
+      }else if(kind==='burpee'){
+        const q=clamp(d,0,1),r=clamp(d-1,0,1);
+        foot(.147*s,.076+.123*Math.max(0,-d)+.16*Math.sin(Math.PI*r),-.112*q-1.04*r);
+        if(d<0)relative(.082,-.51*Math.cos(-d*3.07),.51*Math.sin(-d*3.07));
+        else hand(v15(s*.245,sh.y*(1-q)-.51*(1-q)+.035*q,.207*q),.76,0,-1);
+      }else if(kind==='dip'){
+        hand(v15(.29*s,1.17,0),.23,0,-1);
+      }else if(kind==='prone'){
+        foot(.145*s,.076,-.466);
+        if(id==='incline_db_y_raise'){
+          const t=2.09*d;
+          relative(.24*d,-(.525-.057*d)*Math.cos(t),(.525-.057*d)*Math.sin(t),.33,-1,-.6);
+        }else hand(v15(.20*s,.58+.278*d,.415-.24*d),.32,1,-1);
+      }else if(kind==='machine'){
+        foot(.16*s,.076,.49,.14,1);
+        if(id==='machine_pullover'){
+          const t=-.2+d*2.72;
+          relative(.067,.464*Math.cos(t),.464*Math.sin(t),1,-.2,.2);
+        }else if(id==='reverse_pec_deck'){
+          const t=1.53*d;
+          relative(.493*Math.sin(t),-.04,.493*Math.cos(t),.3,-1,.4);
+        }else if(id==='shoulder_press_machine')relative(.24-.17*d,.101+.416*d,.105-.06*d,1,-1,.2);
+        else{
+          const angle=id.startsWith('incline')?.51:-.36,r=.173+.339*d;
+          relative(.16-.123*d,r*Math.sin(angle),r*Math.cos(angle),1,-.6,-.4);
+        }
+      }else if(kind==='stand'){
+        foot(.166*s,.076,.125*s);
+        if(single&&s<0)relative(.09,-.515,.04);
+        else if(id==='cable_internal_rotation'){
+          const t=1.69*d-.58;
+          relative(.04-.244*Math.sin(t),-.284,.244*Math.cos(t),.11,-1,-1);
+        }else if(id==='cable_overhead_triceps'){
+          const t=-1.62+1.88*d;
+          relative(-.064,.274+.244*Math.cos(t),.061+.244*Math.sin(t),.1,1,.4);
+        }else if(id.includes('landmine')){
+          const y=1.339+.364*d;
+          hand(v15(single?.187:s*.058,y,2.214-Math.sqrt(1.949**2+1.289**2-(y-.05)**2)),.25,-1,.28);
+        }else if(id==='medicine_ball_chest_pass')hand(v15(.152*s,1.267+.069*d,.209+.286*d),.65,-1,-1);
+        else if(id==='single_arm_cable_chest_press')relative(.117-.162*d,-.08+.072*d,.14+.369*d,1,-1,-.1);
+        else {
+          const low=id.startsWith('low'),t=(id.endsWith('horizontal')?2.116:1.809)*d;
+          const angle=low?-.91+1.172*d:-.122,r=.517*Math.cos(angle);
+          relative(r*Math.cos(t),.517*Math.sin(angle)+(id.endsWith('horizontal')?.059*s*d:0),r*Math.sin(t),.57,-1,-.48);
+        }
+      }
+    }
+  }
+  function finish15(A,d){
+    const id=A.id;
+    for(const [k,s] of SIDES){
+      let angle=null;
+      if(A.rig15==='bench'||id==='overhead_squat'||A.rig15==='pull')angle=Math.PI;
+      if(A.rig15==='push'||A.rig15==='burpee'&&d>=1)angle=0;
+      if(A.rig15==='leg'&&/^(smith_|barbell_|box_squat|pause_squat|front_squat)/.test(id)){
+        const front=id==='front_squat';
+        const dst=chest15(s*(front?.202:.365),front?.238:.203,front?.124:-.112);
+        const j=M[k+'Wr'],to=dst.sub(joint15(k+'Wr')).normalize();
+        j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromUnitVectors(v15(0,-1,0),to));
+      }
+      if(angle!==null){
+        const j=M[k+'Wr'];
+        j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromEuler(new T.Euler(angle,id.startsWith('reverse_grip')?Math.PI:0,0)));
+      }
+      if(A.rig15==='leg'&&s<0&&(/split|curtsy|smith_reverse/.test(id))){
+        const j=M.rAnk;
+        j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromAxisAngle(axisX.set(1,0,0),id.includes('split')?1.29:1.02*d));
+      }
+    }
+    upd();
+  }
+  function hardware15(A,d){
+    const id=A.id,kind=A.rig15,smith=id.startsWith('smith'),single=id.startsWith('single_arm');
+    const l=palm15('l'),r=palm15('r'),mid=l.clone().lerp(r,.5);
+    const xAxis=v15(1,0,0),neutral=v15(0,0,1);
+    count15=0;
+    const disc=(c,r=.118)=>part15(2,2,c.x,c.y,c.z,r,r,r);
+    const mine=(grip,base)=>{
+      pad15(base.x,.045,base.z,.29,.09,.32);
+      const delta=base.clone().sub(grip).normalize(),at=n=>grip.clone().addScaledVector(delta,n);
+      rod15(base,at(-.11),.023);rod15(at(.18),at(.257),.157,3);rod15(at(.16),at(.178),.096,2);
+    };
+    if(kind==='pull'){
+      for(const p of [l,r]){
+        rod15(p.clone().add(v15(0,0,-.097)),p.clone().add(v15(0,0,.097)),.019,3);
+        rod15(mid,p,.016);
+      }
+    }
+    if(kind==='bench'){
+      if(id.includes('cable')){
+        for(const s of [-1,1])pulley15(s*1.01,.123,-.56,s===1?l:r,d);
+      }else if(id==='dumbbell_pullover')bell15(mid,up15);
+      else if(id.includes('db_')||id.includes('dumbbell')){
+        const axis=id.includes('neutral')||id.includes('fly')||id.includes('squeeze')?neutral:xAxis;
+        bell15(l,axis);if(!single)bell15(r,axis);
+      }else bar15(mid,smith);
+    }
+    if(kind==='leg'){
+      if(id.includes('bulgarian'))pad15(0,.30,-.53,.68,.079,.3);
+      if(id.includes('bulgarian'))pad15(0,.133,-.53,.42,.266,.2,0,0);
+      if(id.startsWith('front_foot'))pad15(.147,.05,.343,.411,.1,.4);
+      if(id==='box_squat')pad15(0,.188,-.324,.545,.376,.365);
+      if(id==='kettlebell_goblet_squat'){
+        disc(mid.clone().add(v15(0,-.143,0)),.097);
+        rod15(l,r,.017,3);
+        for(const p of [l,r])rod15(p,mid.clone().add(v15(0,-.135,0)),.017,3);
+      }else if(id==='dumbbell_sumo_squat')bell15(mid.clone().add(v15(0,-.066,0)),up15);
+      else if(id==='vertical_hack_squat'){
+        pad15(0,.036,-.065,1.12,.072,1.25);
+        pad15(0,root.position.y+.189,-.146,.442,.596,.092);
+        for(const s of [-1,1]){
+          pad15(.41*s,.969,-.162,.065,1.94,.081,0,0);
+          pad15(.212*s,root.position.y+.485,.032,.143,.08,.354);
+          rod15(s===1?l:r,chest15(s*.21,.27,.15),.02);
+          rod15(chest15(s*.18,.221,-.127),chest15(s*.58,.221,-.127),.035);
+          rod15(chest15(s*.47,.221,-.127),chest15(s*.54,.221,-.127),.153,3);
+        }
+      }else if(id==='belt_squat'){
+        part15(1,2,0,root.position.y,root.position.z,.185,.102,.148);
+        rod15(root.position,v15(0,.077,0),.016);pad15(0,.035,0,.22,.07,.23);
+        for(const p of [l,r]){
+          rod15(v15(p.x,0,.436),v15(p.x,1.128,.436),.022,0);
+          pad15(p.x,.025,.436,.154,.05,.39);
+        }
+      }else if(id.includes('landmine')){
+        if(id.includes('hack')){
+          const p=chest15(.183,.29,-.07);
+          mine(p,v15(.183,.068,-1.61));rod15(l,r,.018);
+          for(const g of [l,r])rod15(g,p,.024,3);
+        }else mine(mid,v15(0,.067,1.95));
+      }else if(id==='front_squat')bar15(chest15(0,.238,.124));
+      else if(id==='zercher_squat')bar15(joint15('lEl').lerp(joint15('rEl'),.5).add(v15(0,.03,.008)));
+      else if(id==='overhead_squat')bar15(mid);
+      else if(id==='safety_bar_squat'){
+        bar15(chest15(0,.225,-.115));
+        for(const s of [-1,1]){
+          const a=chest15(.21*s,.225,-.115),b=chest15(.21*s,.298,.095);
+          rod15(a,b,.053,3);rod15(b,s===1?l:r,.024,0);
+        }
+      }else if(smith||id.startsWith('barbell')||id==='box_squat'||id==='pause_squat')bar15(chest15(0,.203,-.112),smith);
+    }
+    if(kind==='prone'){
+      pad15(0,.855,.234,.327,.73,.089,.925);rod15(v15(0,0,.23),v15(0,.848,.23),.063,0);
+      pad15(0,.037,.03,.581,.074,1.21);
+      if(id.includes('tbar')){
+        mine(mid,v15(0,.056,-.867));rod15(l,r,.021,0);
+      }else{bell15(l,xAxis,.06);bell15(r,xAxis,.06)}
+    }
+    if(kind==='machine'){
+      const rear=id==='reverse_pec_deck',pullover=id==='machine_pullover';
+      seat15(-.088);
+      for(const s of [-1,1]){
+        const grip=s===1?l:r,x=s*.506;
+        const anchor=rear?v15(.15*s,1.61,.019):pullover?v15(.31*s,.993,0):v15(x,.529,-.238);
+        pad15(x,anchor.y/2,-.353,.069,anchor.y,.08,0,0);
+        rod15(v15(x,anchor.y,-.353),anchor,.039,0);
+        const tip=grip.clone().add(rear?v15(0,.164,0):v15(.132*s,0,0));
+        rod15(anchor,tip,.029,0);rod15(tip,grip,.016,2);
+        rod15(anchor,anchor.clone().add(v15(s*.041,0,0)),.065,2);
+        pad15(x,.047,-.133,.13,.094,.84);
+      }
+      if(pullover)rod15(l,r,.017,3);
+      if(rear)pad15(0,.811,.118,.282,.36,.071);
+      pad15(0,.044,-.38,1.12,.088,.13,0,0);
+    }
+    if(kind==='push'&&id==='medicine_ball_pushup')disc(v15(.25,.101,.496),.101);
+    if(kind==='dip'){
+      if(id==='weighted_chest_dip'){
+        part15(1,3,0,root.position.y,root.position.z,.176,.077,.151);
+        const hub=root.position.clone().add(v15(0,-.294,.15));
+        rod15(hub.clone().add(v15(-.03,0,0)),hub.clone().add(v15(.03,0,0)),.124,2);
+        for(const s of [-1,1])rod15(hub,root.position.clone().add(v15(.155*s,0,0)),.008);
+      }else{
+        const knee=joint15('lKnee');
+        pad15(0,knee.y-.085,knee.z,.458,.093,.409);
+        pad15(0,.82,-.542,.142,1.64,.096,0,0);
+        rod15(v15(0,knee.y-.09,-.542),v15(0,knee.y-.09,knee.z),.048);
+      }
+    }
+    if(kind==='stand'){
+      if(id==='medicine_ball_chest_pass'){
+        const t=Math.max(0,d-.78)/.22;
+        disc(mid.clone().add(v15(0,.033+.133*t-.147*t*t,.026+.693*t)),.135);
+      }else if(id.includes('landmine'))mine(single?l:mid,v15(single?.187:0,.05,2.214));
+      else if(id==='cable_overhead_triceps'){
+        const join=mid.clone().add(v15(0,-.123,-.183));
+        pulley15(0,.428,-.744,join,d);rod15(join,l,.017,3);rod15(join,r,.017,3);
+      }else if(id==='cable_internal_rotation')pulley15(.898,1.054,.122,l,d);
+      else for(const s of single?[1]:[-1,1])pulley15(s*.986,id.startsWith('low')?.113:1.243,-.387,s===1?l:r,d);
+    }
+    for(let i=count15;i<station15.children.length;i++)station15.children[i].visible=false;
+  }
+
   for (const [id, clip] of Object.entries(ANIM)) clip.id = id;
 
   function configureMotion(A) {
@@ -1848,6 +2214,31 @@ window.createMannequin3D = function({ MUS, EXM }) {
         p.py = -0.421 * depth;
       }
     }
+    if(A.rig15){
+      if(id==='medicine_ball_chest_pass'||id==='plyometric_pushup'){
+        A.dur=2.6;
+        const launch=id==='medicine_ball_chest_pass';
+        frames[1].t=launch?.13:.08;frames[2].t=launch?.32:.53;frames[3].t=launch?.54:.57;
+        frames[2].p.depth=frames[3].p.depth=1;
+      }
+      A.contact=true;A.pins=null;
+      if(A.rig15==='push'){
+        A.flat=palms;
+        for(const {p} of frames){
+          p.lA=p.rA=-7;
+          if(id==='plyometric_pushup')p.rx-=6*(1-p.depth);
+          if(id==='medicine_ball_pushup')p.rx-=1.15;
+          p.py=.39-H0-.207*p.depth;
+          if(id==='medicine_ball_pushup')p.py+=.042;
+        }
+        A.ground='frame';A.sup=['lToe','rToe'];A.anc=A.sup;
+      }
+      if(A.rig15==='dip')for(const {p} of frames){
+        p.lK=p.rK=id==='machine_assisted_dip'?91:35;
+        if(id==='machine_assisted_dip'){p.rx=4;p.pz=-.026}
+      }
+      if(id.startsWith('pause_')){frames[2].t=.36;frames[3].t=.64}
+    }
     for (const {p} of frames) {
       const d = p.depth;
       if (A.bench) p.py = 0.566 - H0;
@@ -1890,7 +2281,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if (id === 'reverse_lunge') { p.rA = -40 * d; }
       if (id === 'barbell_row' || id === 'db_row') p.lHx = p.rHx = -72;
       if (A.prop === 'leg_press') Object.assign(p,{py:.5-H0,rx:-40,nk:4});
-      if (id === 'lat_pulldown') Object.assign(p,{py:.595-H0,rx:-8-6*d,nk:7});
+      if (id === 'lat_pulldown'||A.rig15==='pull') Object.assign(p,{py:.595-H0,rx:-8-6*d,nk:7});
       if (id === 'seated_cable_row') p.lHx = p.rHx = -87;
     }
   }
@@ -1911,7 +2302,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (A.id === 'rdl' || A.id === 'deadlift') {
       for (const [side, sign] of SIDES) A._pins[side+'l'].set(sign*0.16,0.076,0);
     }
-    if (A.bench) {
+    if (A.bench && !A.rig15) {
       for (const [side, sign] of SIDES) A._pins[side + 'l'].set(sign * 0.21, 0.076, 0.47);
     }
     if (A.id === 'incline_bicep_curl') {
@@ -1942,6 +2333,16 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (A.prop === 'leg_press') { y0=0; y1=1.54; z0=-.83; z1=1.12; x0=-.7; x1=.7; }
     if (A.prop === 'lat_pulldown' || A.prop === 'iliac_cable') {
       y0=0; y1=2.14; z0=-.38; z1=1; x0=-.56; x1=.56;
+    }
+    if(A.rig15){
+      const steel=/smith|barbell|pause_|larsen|reverse_grip|front_squat|box_squat|overhead_squat|safety_bar|zercher/.test(A.id);
+      if(steel||A.id.includes('cable')){x0=-1.05;x1=1.05}
+      if(A.id.includes('cable')||A.id.includes('smith'))y1=Math.max(y1,2.05);
+      if(A.id.includes('landmine')){if(A.id.includes('hack'))z0=-1.65;else z1=2.24;}
+      if(A.id==='medicine_ball_chest_pass')z1=1.4;
+      if(A.rig15==='machine'){z0=-.46;x0=-.72;x1=.72;y1=Math.max(y1,1.66)}
+      if(A.id==='vertical_hack_squat')y1=2;
+      y0=0;
     }
     if (A.prop === 'incline_curl') z0 = -0.76;
     A._b = { cx: (x0 + x1) / 2, cy: Math.max(0.45, (Math.max(0, y0) + y1) / 2), cz: (z0 + z1) / 2, dx: x1 - x0, dy: Math.max(0.9, y1 - Math.max(0, y0)), dz: z1 - z0 };
@@ -2060,6 +2461,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       cam.gr = Math.max(asp<1 ? 6.26 : 5.48,3.58/asp);
     }
     if (floorPose && cam.gph >= 45 && asp < 1.25) cam.gr *= .9;
+    if(A.rig15)cam.gr=Math.max(cam.gr,Math.max(b.dx,b.dz)*2.21/asp,b.dy*2.32);
     if (cam.detail) cam.gr=Math.max(.89,.78/asp);
      cam.gtx = b.cx; cam.gty = floorPose ? b.cy - .072 : A.chestUnit ? b.cy-.086 : b.cy; cam.gtz = b.cz;
     if (snap) { cam.r = cam.gr * cam.zf; cam.tx = b.cx; cam.ty = cam.gty; cam.tz = b.cz; }
@@ -2413,6 +2815,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     tread.position.set(platform.position.x,h-.0075,z);
   }
   api.setEx = (id, o = {}) => {
+    current15=null;
     A = ANIM[id] || ANIM.stand;
     prep(A);
     cur = id;
@@ -2515,6 +2918,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
     frameCam(!!o.snap);
     if (o.snap) { cam.th = cam.gth; cam.ph = cam.gph; cam.r = cam.gr * cam.zf; }
     clock = o.t || 0; loops = Math.floor(clock * (A.alternating ? 2 : 1));
+    station15.visible=!!A.rig15;
+    current15=A;
+    if(A.rig15){barbell.visible=false;bRackGrp.visible=false;for(const m of dbMeshes)m.visible=false}
     if (visible()) draw(0);
   };
   api.focusMuscle = k => {

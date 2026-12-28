@@ -77,7 +77,7 @@
       }
       if(!useGym && slot==='pull' && hasBar) ids=['inverted_row',...ids];
       if(!useGym && slot==='pull' && p.gear==='full') ids=['chinup','pullup',...ids];
-      ids=ids.filter(id=>book[id]&&(!book[id].guideOnly||book[id].plannerReady)&&book[id].lvl<=p.lvl+1);
+      ids=ids.filter(id=>book[id]&&(book[id].plannerReady!==false)&&book[id].lvl<=p.lvl+1);
       if(!ids.length)return [];
       // Keep one dumbbell exercise in both proposed plans, with bodyweight swaps still available.
       if(!useGym && p.gear==='db' && slot==='squat' && type!=='B')return ids;
@@ -100,7 +100,8 @@
         const ids=pool(p,slot,type).filter(id=>!used.has(id));
         if(!ids.length) continue;
         const k=j+'.'+items.length, choice=p.swaps[k];
-        const id=ids.includes(choice)?choice:ids[0];
+        const specific=choice&&!used.has(choice)&&ids.some(id=>root.DKVariants?.same(id,choice));
+        const id=ids.includes(choice)||specific?choice:ids[0];
         used.add(id);items.push({slot,id});
       }
       return items;

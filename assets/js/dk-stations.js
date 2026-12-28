@@ -453,7 +453,7 @@ window.createDKStations = function (T, scene, { chromeMat, rubberMat, trimGoldMa
     center.set(0,1.613-.536*depth,.121-.107*depth+.085*Math.sin(Math.PI*depth));
   }
   const tip = new T.Vector3(), exit = new T.Vector3(), delta = new T.Vector3();
-  function pull(single,grip,depth) {
+  function pull(single,grip,depth,narrow=false) {
     const path = single ? singlePath : twinPath;
     exit.set(path.x,2.008,path.front-.06);
     delta.subVectors(exit,grip).normalize();
@@ -467,6 +467,7 @@ window.createDKStations = function (T, scene, { chromeMat, rubberMat, trimGoldMa
     if (depth===0) path.rest=length;
     if (!lat) return;
     const {bar,handle,stack,loadLine,pullLine,stopper,wheels,straps} = lat;
+    bar.scale.x=narrow?.24:1;
     (single ? handle : bar).position.copy(grip);
     if (single) {
       for (let i=0;i<2;i++) syncCableSeg(straps[i],0,0,sides[i]*.076,delta.x,delta.y,delta.z,.006);

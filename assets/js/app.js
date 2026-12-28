@@ -70,7 +70,7 @@
     E.stage.setAttribute('aria-busy','true');
     starting=Promise.all([
       'assets/vendor/three.min.js','assets/js/dk-stations.js?v=15',
-      'assets/js/dk-anatomy.js?v=studio2','assets/js/mannequin3d-pro.js?v=15'
+      'assets/js/dk-anatomy.js?v=16','assets/js/mannequin3d-pro.js?v=16'
     ].map(loadScript)).then(()=>{
       const engine=window.createMannequin3D({MUS,EXM});
       if(!engine.ok)return false;

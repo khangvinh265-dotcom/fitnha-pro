@@ -1151,7 +1151,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       kf: [[0, LEG_TOP, 'Lưng và mông dán chặt đệm, gối giữ hơi mềm'], [0.14, LEG_TOP, 'Hít vào · hạ bàn đạp chậm 3 giây'], [0.48, LEG_BOT, 'Gối gập ~90°, mông KHÔNG nhấc khỏi ghế'], [0.6, LEG_BOT, 'Thở ra · đạp đều cả bàn chân, không khóa cứng gối']] },
 
     /* 15 bài phổ biến cho người mới */
-    wall_pushup: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], flat: { lf: F, rf: F }, prop: 'wall_front', view: { th: 64, ph: 80 },
+    wall_pushup: { dur: 2.8, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], flat: { lf: F, rf: F }, prop: 'wall_front', view: { th: 108, ph: 80 },
       kf: [[0, { rx: 14, lSx: -88, rSx: -88, lSz: 10, rSz: -10, lE: -6, rE: -6 }, 'Đứng nghiêng nhẹ, hai tay ngang ngực'], [0.14, { rx: 14, lSx: -88, rSx: -88, lSz: 10, rSz: -10, lE: -6, rE: -6 }, 'Hít vào · gập khuỷu 45° đưa ngực sát tường'], [0.48, { rx: 28, lSx: -48, rSx: -48, lSz: 32, rSz: -32, lE: -96, rE: -96 }, 'Ngực tiến gần tường, giữ thẳng thân'], [0.6, { rx: 28, lSx: -48, rSx: -48, lSz: 32, rSz: -32, lE: -96, rE: -96 }, 'Thở ra · đẩy mạnh trở lại tư thế thẳng tay']] },
     incline_pushup: { dur: 3.0, ground: 'frame', sup: ['lToe', 'rToe'], anc: ['lToe', 'rToe'], pins: ['la', 'ra'], prop: 'incline_bench', view: { th: 68, ph: 78 },
       kf: [[0, { rx: 46, lSx: -62, rSx: -62, lSz: 10, rSz: -10, lE: -4, rE: -4 }, 'Chống tay lên bàn/ghế chắc chắn, thân thẳng nghiêng'], [0.12, { rx: 46, lSx: -62, rSx: -62, lSz: 10, rSz: -10, lE: -4, rE: -4 }, 'Hít vào · hạ ngực về phía mép ghế'], [0.48, { rx: 58, lSx: -18, rSx: -18, lSz: 36, rSz: -36, lE: -94, rE: -94 }, 'Khuỷu chếch 45°, giữ bụng và mông siết chặt'], [0.6, { rx: 58, lSx: -18, rSx: -18, lSz: 36, rSz: -36, lE: -94, rE: -94 }, 'Thở ra · đẩy thẳng tay về vị trí đầu']] },
@@ -1678,6 +1678,13 @@ window.createMannequin3D = function({ MUS, EXM }) {
     const phase = clamp((t - a.t) / (tb - a.t), 0, 1);
     const u = phase ** 3 * (10 + phase * (-15 + 6 * phase));
     for (const k in DEF) OUT[k] = a.p[k] + (b.p[k] - a.p[k]) * u;
+    if(A.id==='dumbbell_pullover'||A.id==='machine_pullover'){
+      const machine=A.id==='machine_pullover',end=machine?.42:.56;
+      const v=t<end?t/end:(1-t)/(1-end);
+      OUT.depth=.5-.5*Math.cos(Math.PI*v);
+      A._cue=machine?(t<end?'Kéo khuỷu xuống · giữ lưng tựa đệm':'Trả chậm · giữ khuỷu trên đệm'):(t<end?'Hạ tạ chậm sau đầu · giữ sườn ổn định':'Kéo tạ về trên ngực · giữ khuỷu hơi cong');
+      return OUT;
+    }
     if (A.id==='pullup') {
       OUT.depth = pullDrive(t*A.dur);
       A._cue = !OUT.depth ? K[0].c : OUT.depth < .16 ? (i===1 ? 'Hạ bả vai trước · giữ tay dài' : 'Duỗi tay về tư thế treo') : a.c;
@@ -1774,14 +1781,14 @@ window.createMannequin3D = function({ MUS, EXM }) {
   let current15;
   const station15=new T.Group();
   station15.name='DK15'; scene.add(station15);
-  const palette15=[0x424851,0xbac1ca,0xc42b35,0x20242a].map(color=>new T.MeshStandardMaterial({color,roughness:.49,metalness:.38}));
+  const palette15=[0x292f36,0xc6ced7,0xcd122c,0x20242a].map(color=>new T.MeshStandardMaterial({color,roughness:color===0x20242a?.78:.37,metalness:color===0x20242a?.05:.56}));
   const shapes15=[new T.BoxGeometry(),new T.CylinderGeometry(1,1,1,18),new T.SphereGeometry(1,20,14)];
   const up15=new T.Vector3(0,1,0);
   let count15=0;
   function part15(type,color,x,y,z,w,h,d,tilt=0){
     let m=station15.children[count15++];
     if(!m){m=new T.Mesh(shapes15[type],palette15[color]);station15.add(m)}
-    m.geometry=shapes15[type];m.material=palette15[color];m.visible=true;
+    m.name='';m.castShadow=(w>.035&&h>.035&&d>.035);m.receiveShadow=type===0;m.geometry=shapes15[type];m.material=palette15[color];m.visible=true;
     m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.set(tilt,0,0);return m;
   }
   const pad15=(x,y,z,w,h,d,tilt=0,c=3)=>part15(0,c,x,y,z,w,h,d,tilt);
@@ -1818,12 +1825,20 @@ window.createMannequin3D = function({ MUS, EXM }) {
   function pulley15(x,y,z,grip,d){
     pad15(x,1,z,.067,2,.08,0,0);pad15(x,.035,z,.28,.07,.54);
     pad15(x,.22+.15*d,z-.09,.2,.34,.13,0,0);
+    for(const side of [-1,1]){
+      rod15(v15(x+side*.073,.06,z-.09),v15(x+side*.073,1.88,z-.09),.009,1);
+    }
+    pad15(x,.394+.15*d,z-.09,.202,.022,.132,0,2);
+    pad15(x,1.9,z-.05,.23,.066,.185,0,0);
     rod15(v15(x-.045,y,z),v15(x+.045,y,z),.064,2);
     rod15(v15(x,y,z),grip,.008,1);
     rod15(grip.clone().add(v15(0,-.082,0)),grip.clone().add(v15(0,.082,0)),.018,3);
   }
   function seat15(angle=0){
     pad15(0,.435,0,.39,.08,.45);
+    pad15(0,.392,0,.36,.028,.415,0,0);
+    pad15(0,.868,-.216,.083,.8,.047,angle,0);
+    for(const z of [-.38,.38])pad15(0,.034,z,.715,.068,.117,0,3);
     pad15(0,.21,0,.11,.42,.11,0,0);pad15(0,.04,0,.63,.08,.92,0,0);
     pad15(0,.88,-.15,.32,.82,.085,angle);
   }
@@ -1887,8 +1902,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
         else foot(.2*s,.076,floor?.64:.47,.18,1);
         if(single&&s<0){relative(.034,.015,.48);continue}
         if(id==='dumbbell_pullover'){
-          const t=1.49*d;
-          hand(v15(s*.055,sh.y+.51*Math.cos(t),sh.z-.51*Math.sin(t)),.85,-1,.31);
+          const t=1.29*d-.095;
+          hand(v15(s*.059,sh.y+.502*Math.cos(t),sh.z-.502*Math.sin(t)),1.25,-.54*Math.sin(t),-.54*Math.cos(t));
         }else if(fly){
           const t=-.167+1.62*d;
           relative(.514*Math.sin(t),.514*Math.cos(t),.04*d,.3,-.4,1);
@@ -1942,8 +1957,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
       }else if(kind==='machine'){
         foot(.16*s,.076,.49,.14,1);
         if(id==='machine_pullover'){
-          const t=-.2+d*2.72;
-          relative(.067,.464*Math.cos(t),.464*Math.sin(t),1,-.2,.2);
+          const a=.52+2.38*d,b=a-1.42;
+          relative(0,.29*Math.cos(a)+.25*Math.cos(b),.29*Math.sin(a)+.25*Math.sin(b),0,Math.cos(a),Math.sin(a));
         }else if(id==='reverse_pec_deck'){
           const t=1.53*d;
           relative(.493*Math.sin(t),-.04,.493*Math.cos(t),.3,-1,.4);
@@ -1986,6 +2001,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
         const j=M[k+'Wr'],to=dst.sub(joint15(k+'Wr')).normalize();
         j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromUnitVectors(v15(0,-1,0),to));
       }
+      if(id==='machine_pullover')angle=Math.PI+.52+2.38*d-1.42;
+      if(id==='dumbbell_pullover')angle=Math.PI-.36*d;
       if(angle!==null){
         const j=M[k+'Wr'];
         j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromEuler(new T.Euler(angle,id.startsWith('reverse_grip')?Math.PI:0,0)));
@@ -1996,6 +2013,74 @@ window.createMannequin3D = function({ MUS, EXM }) {
       }
     }
     upd();
+  }
+  // Coaxial levers. The elbow support follows the same hinge as the arm,
+  // with a constant offset normal to the upper arm, on the loaded side.
+  function pulloverUnit(d,l,r){
+    const a=.52+2.38*d,uy=Math.cos(a),uz=Math.sin(a);
+    const pivot=joint15('lSh'),y=pivot.y,z=pivot.z;
+    const shaft=(x,y,z,w,r,c)=>rod15(v15(x-w/2,y,z),v15(x+w/2,y,z),r,c);
+    const back=-.565,lift=.22*d;
+    pad15(0,.045,-.175,1.12,.09,.117,0,0);
+    pad15(0,.047,back,.87,.094,.15,0,0);
+    pad15(0,.22,-.035,.12,.4,.11,0,0);
+    pad15(0,.397,.028,.36,.052,.417,0,0);
+    pad15(0,.435,.028,.39,.071,.445,0,3);
+    pad15(0,.861,-.158,.30,.73,.078,-.087,3);
+    pad15(0,1.235,-.19,.223,.174,.075,-.087,3);
+    pad15(0,.884,-.216,.082,.86,.054,-.087,0);
+    shaft(0,.666,.26,.373,.049,3);
+    for(const [k,s] of SIDES){
+      const x=.414*s,grip=s===1?l:r,el=joint15(k+'El');
+      const hub=v15(x,y,z),point=v15(x,el.y-.056*uz,el.z+.056*uy);
+      const tip=v15(x,grip.y,grip.z);
+      pad15(x,.041,.005,.107,.082,1.25,0,0);
+      for(const t of [-1,1])pad15(x,.022,.555*t,.14,.044,.159,0,3);
+      pad15(x,y/2,-.275,.078,y,.105,0,0);
+      rod15(v15(x,y-.32,-.275),hub,.038,0);
+      rod15(v15(x,y,-.275),hub,.043,0);
+      rod15(hub,point,.033,0);rod15(point,tip,.026,0);
+      shaft(x,y,z,.098,.087,3);shaft(x+.052*s,y,z,.016,.069,2);
+      shaft(x+.065*s,y,z,.014,.033,1);
+      shaft((x+el.x)/2,point.y,point.z,Math.abs(x-el.x),.019,1);
+      shaft(el.x,point.y,point.z,.157,.046,3).name=k+' pullover support';
+      shaft(el.x+.077*s,point.y,point.z,.009,.042,2);
+      shaft(.326*s,grip.y,grip.z,.19,.017,1);
+      shaft(grip.x,grip.y,grip.z,.154,.019,3);
+      shaft(.41*s,.666,.26,.064,.041,2);
+      rod15(v15(x,.08,.26),v15(x,.666,.26),.02,0);
+      shaft(.276*s,.666,.26,.29,.015,1);
+      pad15(.22*s,.8,back,.05,1.58,.076,0,0);
+      rod15(v15(.127*s,.08,back),v15(.127*s,1.54,back),.012,1);
+    }
+    rod15(l,r,.014,1).name='Pullover crossbar';
+    pad15(0,1.565,back,.495,.062,.109,0,0);
+    for(let j=0;j<8;j++)pad15(0,.113+.048*j,.001+back,.35,.044,.152,0,3);
+    pad15(0,.501+lift,back,.352,.066,.154,0,0);
+    pad15(0,.501+lift,back+.08,.061,.018,.014,0,2);
+    shaft(.046,1.465,back,.06,.066,3);
+    shaft(.185,1.464,back,.473,.015,1);
+    pad15(.301,1.55,back,.233,.05,.114,0,0);
+    shaft(.339,1.465,back,.06,.066,3);
+    const cable=(a,b)=>rod15(a,b,.006,3);
+    cable(v15(0,.534+lift,back),v15(0,1.51,back));
+    cable(v15(0,1.51,back),v15(.356,1.51,back));
+    cable(v15(.356,1.51,back),v15(.356,y+.092,z));
+    shaft(.356,y,z,.037,.092,0);
+    shaft(.379,y,z,.009,.071,2);
+    rod15(v15(.386,y,z),v15(.386,y+.056*uy,z+.056*uz),.009,1);
+  }
+  function pulloverBell(mid,d){
+    const a=.36*d,axis=v15(0,Math.cos(a),-Math.sin(a));
+    const at=u=>mid.clone().addScaledVector(axis,u);
+    const section=(a,b,r,c)=>rod15(at(a),at(b),r,c);
+    section(-.213,.044,.015,1).name='Pullover handle';
+    for(const [base,sign] of [[.024,1],[-.144,-1]]){
+      const band=(a,b,r,c)=>section(base+a*sign,base+b*sign,r,c);
+      band(-.012,.01,.033,1);band(0,.063,.092,3);
+      band(.046,.054,.093,2);band(.063,.069,.066,0);
+      band(.069,.073,.022,1);
+    }
   }
   function hardware15(A,d){
     const id=A.id,kind=A.rig15,smith=id.startsWith('smith'),single=id.startsWith('single_arm');
@@ -2017,7 +2102,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if(kind==='bench'){
       if(id.includes('cable')){
         for(const s of [-1,1])pulley15(s*1.01,.123,-.56,s===1?l:r,d);
-      }else if(id==='dumbbell_pullover')bell15(mid,up15);
+      }else if(id==='dumbbell_pullover')pulloverBell(mid,d);
       else if(id.includes('db_')||id.includes('dumbbell')){
         const axis=id.includes('neutral')||id.includes('fly')||id.includes('squeeze')?neutral:xAxis;
         bell15(l,axis);if(!single)bell15(r,axis);
@@ -2074,12 +2159,13 @@ window.createMannequin3D = function({ MUS, EXM }) {
         mine(mid,v15(0,.056,-.867));rod15(l,r,.021,0);
       }else{bell15(l,xAxis,.06);bell15(r,xAxis,.06)}
     }
-    if(kind==='machine'){
-      const rear=id==='reverse_pec_deck',pullover=id==='machine_pullover';
+    if(id==='machine_pullover')pulloverUnit(d,l,r);
+    else if(kind==='machine'){
+      const rear=id==='reverse_pec_deck';
       seat15(-.088);
       for(const s of [-1,1]){
         const grip=s===1?l:r,x=s*.506;
-        const anchor=rear?v15(.15*s,1.61,.019):pullover?v15(.31*s,.993,0):v15(x,.529,-.238);
+        const anchor=rear?v15(.15*s,1.61,.019):v15(x,.529,-.238);
         pad15(x,anchor.y/2,-.353,.069,anchor.y,.08,0,0);
         rod15(v15(x,anchor.y,-.353),anchor,.039,0);
         const tip=grip.clone().add(rear?v15(0,.164,0):v15(.132*s,0,0));
@@ -2087,7 +2173,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
         rod15(anchor,anchor.clone().add(v15(s*.041,0,0)),.065,2);
         pad15(x,.047,-.133,.13,.094,.84);
       }
-      if(pullover)rod15(l,r,.017,3);
+
       if(rear)pad15(0,.811,.118,.282,.36,.071);
       pad15(0,.044,-.38,1.12,.088,.13,0,0);
     }
@@ -2215,6 +2301,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       }
     }
     if(A.rig15){
+      if(id==='machine_pullover'||id==='dumbbell_pullover')A.dur=4.6;
       if(id==='medicine_ball_chest_pass'||id==='plyometric_pushup'){
         A.dur=2.6;
         const launch=id==='medicine_ball_chest_pass';
@@ -2342,6 +2429,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if(A.id==='medicine_ball_chest_pass')z1=1.4;
       if(A.rig15==='machine'){z0=-.46;x0=-.72;x1=.72;y1=Math.max(y1,1.66)}
       if(A.id==='vertical_hack_squat')y1=2;
+      if(A.id==='machine_pullover'){z0=-.68;z1=.68;y1=1.69}
+      if(A.id==='dumbbell_pullover'){z0=-1.19;z1=.78;y1=1.32}
       y0=0;
     }
     if (A.prop === 'incline_curl') z0 = -0.76;
@@ -2369,8 +2458,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
     grid.visible = ring1.visible = ring2.visible = !studio;
     updateMat();
     sky.groundColor.setHex(studio ? 0xe5e6e8 : 0x141414);
-    sky.intensity = studio ? .53 : .38;
-    key.intensity = studio ? 1.07 : 1.35;
+    sky.intensity = studio ? .48 : .38;
+    key.intensity = studio ? 1.19 : 1.35;
     key.shadow.radius = studio ? 6 : 1;
     ren.shadowMap.type = studio ? T.PCFShadowMap : T.PCFSoftShadowMap;
     key.color.setHex(studio ? 0xffffff : 0xffffff);
@@ -2410,7 +2499,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       } else {
         const r = hl && e ? (e.pri.includes(k) ? 2 : e.sec.includes(k) ? 1 : 0) : 0;
         if (curSkin === 'anatomy') {
-          m.color.setHex(r === 2 ? 0xc90a08 : r === 1 ? 0x8c3230 : sk.restMus);
+          m.color.setHex(r === 2 ? 0xd20820 : r === 1 ? 0xb45260 : sk.restMus);
           m.emissive.setHex(r === 2 ? 0x690100 : 0);
           m.roughness = .7;
           m.metalness = 0;
@@ -2461,32 +2550,41 @@ window.createMannequin3D = function({ MUS, EXM }) {
       cam.gr = Math.max(asp<1 ? 6.26 : 5.48,3.58/asp);
     }
     if (floorPose && cam.gph >= 45 && asp < 1.25) cam.gr *= .9;
-    if(A.rig15)cam.gr=Math.max(cam.gr,Math.max(b.dx,b.dz)*2.21/asp,b.dy*2.32);
+    if(A.rig15){
+      const width=Math.abs(Math.cos(cam.gth*R))*b.dx+Math.abs(Math.sin(cam.gth*R))*b.dz;
+      const margin=cam.gph<40?Math.max(b.dz,b.dy):b.dy;
+      cam.gr=Math.max(cam.gr*.95,Math.max(b.dx,b.dz)*2.17/asp,margin*2.3);
+      if(A.id.includes('smith')||A.id.includes('cable'))cam.gr=Math.max(cam.gr,1.87*width/asp+.3);
+    }
+    if(A.id==='machine_pullover')cam.gr=Math.max(4.12,3.33/asp);
+    if(A.id==='dumbbell_pullover')cam.gr=Math.max(cam.gph<45?4.1:3.35,4.01/asp);
+    if(pr==='cable_pushdown')cam.gr=Math.max(5.2,4.2/asp);
     if (cam.detail) cam.gr=Math.max(.89,.78/asp);
      cam.gtx = b.cx; cam.gty = floorPose ? b.cy - .072 : A.chestUnit ? b.cy-.086 : b.cy; cam.gtz = b.cz;
-    if (snap) { cam.r = cam.gr * cam.zf; cam.tx = b.cx; cam.ty = cam.gty; cam.tz = b.cz; }
+    if(pr==='cable_pushdown'){cam.gtz=.48;cam.gty=1.04;}
+    if (snap) { cam.r = cam.gr * cam.zf; cam.tx = b.cx; cam.ty = cam.gty; cam.tz = cam.gtz; }
   }
   function setView(v) {
     if (!A) return;
     const d = A.view;
-    const studioAngles = { squat: [32, 81], pushup: [56, 84],
+    const studioAngles = { machine_pullover:[61,78],dumbbell_pullover:[68,66],squat: [32, 81], pushup: [56, 84],
       leg_press:[119,80], calf_press:[94,82], lat_pulldown:[141,83], iliac_lat_pulldown:[127,81] };
     if (A.bar && !A.raise && !A.negative) {
        studioAngles[cur]=cur==='chinup' ? [205,91] : A.neutral ? [149,86] : [158,91];
      }
      const preset = curSkin === 'anatomy' && studioAngles[cur];
     const detailButton=$('#vw [data-v="hands"]');
-     const available=!!(A.bar || A.chestUnit || A.legUnit || A.prop==='lowBar' || dbMeshes.some(m=>m.visible));
+     const available=!!(A.id.endsWith("pullover") || A.bar || A.chestUnit || A.legUnit || A.prop==='lowBar' || dbMeshes.some(m=>m.visible));
      if(detailButton) detailButton.hidden=!available;
      cam.detail=v==='hands' && available;
-     const gripView=A.bar || A.prop==='lowBar' ? [155,72] :
+     const gripView=A.id.endsWith('pullover')?[55,62]:A.bar || A.prop==='lowBar' ? [155,72] :
        A.id==='hammer_curl' || A.id==='db_row' || A.id==='lateral_raise' ? [A.id==='db_row'?-70:67,70] :
        A.id==='pec_deck' ? [37,72] : A.legUnit ? [73,69] : [14,68];
      const m = {hands:gripView, front: [0, 82], side: [90, 82], back: [180, 82], top: [d.th, 14] }[v] || preset || [d.th, d.ph];
     cam.gth = m[0]; cam.gph = m[1]; cam.zf = 1;
   }
   function camStep(dt) {
-    const k = Math.min(1, dt * 5), d = ((cam.gth - cam.th) % 360 + 540) % 360 - 180;
+    const k = 1-Math.exp(-dt*6), d = ((cam.gth - cam.th) % 360 + 540) % 360 - 180;
     cam.th += d * k; cam.ph += (cam.gph - cam.ph) * k; cam.r += (cam.gr * cam.zf - cam.r) * k;
     cam.tx += (cam.gtx - cam.tx) * k; cam.ty += (cam.gty - cam.ty) * k; cam.tz += (cam.gtz - cam.tz) * k;
     const t = cam.th * R, p = cam.ph * R;
@@ -2613,7 +2711,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       barGrip.visible=!!A.bar || A.prop==='lowBar';
       if (barGrip.visible)
         barGrip.rotation.y=A.id==='chinup' ? 0 : A.neutral ? s*Math.PI/2 : Math.PI;
-      machineGrip.visible=!!(A.chestUnit || A.legUnit);
+      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.id==='machine_pullover'||A.id==='dumbbell_pullover');
        machineGrip.rotation.y=A.prop==='chest_press' ? Math.PI : 0;
       const free=!supporting && !barGrip.visible && !machineGrip.visible && !cup.visible && !(fist.visible && fist.parent.visible);
       for(const part of closed) part.visible=free;
@@ -2943,7 +3041,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   api.suspend = b => { suspended = b; invalidate(); };
   api.speed = v => { spd = v; };
   api.view = v => { if (A) { setView(v); frameCam(false); invalidate(); } };
-  api.zoom = f => { cam.zf = clamp(cam.zf * f, 0.45, 2.2); invalidate(); };
+  api.zoom = f => { cam.zf = clamp(cam.zf * f, 0.35, 2.2); invalidate(); };
   api.labels = b => { showLab = b; paint(); };
   api.setSkin = name => {
     if (!Object.hasOwn(SKINS, name)) return;

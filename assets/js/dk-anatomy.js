@@ -5,7 +5,7 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
   const surfaceMat = new T.MeshStandardMaterial({
     vertexColors:true, map:fibres, roughness:.68, metalness:0, envMapIntensity:.28
   });
-  const neutral = new T.Color(0x585858);
+  const neutral = new T.Color(0x636469);
   const clamp = a => Math.max(0,Math.min(1,a));
   const smooth = a => { a=clamp(a); return a*a*(3-2*a); };
   const peak = (v,w) => Math.exp(-(v*v)/(w*w));
@@ -17,7 +17,7 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
     [-.102,.025,.028,0],[-.084,.109,.083,-.009],[-.06,.151,.105,-.009],
     [0,.164,.112,-.007],[.063,.157,.105,-.005],[.123,.137,.094,0],
     [.187,.119,.087,.004],[.253,.128,.096,.004],[.328,.149,.104,.002],
-    [.406,.174,.110,0],[.477,.195,.105,0],[.513,.207,.093,-.002],
+    [.406,.178,.112,0],[.477,.195,.105,0],[.513,.207,.093,-.002],
     [.544,.191,.077,-.007],[.562,.144,.066,-.01],[.582,.092,.059,-.009],
     [.611,.056,.048,0],[.623,.025,.029,0]
   ];
@@ -32,7 +32,7 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
     [-.558,.015,.016,0],[-.54,.028,.025,0],[-.496,.029,.027,.001],
     [-.412,.036,.037,.002],[-.353,.042,.043,.003],[-.301,.036,.04,0],
     [-.273,.036,.038,0],[-.225,.041,.044,0],[-.149,.048,.054,0],
-    [-.078,.052,.056,0],[-.012,.062,.064,0],[.032,.058,.057,0],
+    [-.078,.055,.058,0],[-.012,.062,.064,0],[.032,.058,.057,0],
     [.059,.036,.039,0],[.072,.003,.004,0]
   ];
   function section(curve,y,col) {
@@ -78,6 +78,9 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
         muscle('back',lats,.021,(x-.34*(y-.24))*7);
         const traps=band(y,.31,.607,.089)*smooth((.131-Math.abs(y-.51)*.59-x)/.044)*centre;
         muscle('back',traps,.014,(y-.5+.65*x)*6);
+        // Scapular borders and posterior deltoid blend into the lat below the arm.
+        relief += .005*oval(x-.134,y-.425+.36*(x-.12),.03,.058);
+        relief -= .0035*oval(x-.084,y-.428-.65*(x-.084),.029,.011);
         relief += .011*oval(x-.118,y-.472,.057,.032);
         relief += .006*oval(x-.085,y-.433+.38*x,.057,.019);
         relief -= .009*peak(x,.013)*band(y,.08,.593,.045);
@@ -92,6 +95,7 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
       muscle('quads',thigh*outer,.013,out+.65*y);
       muscle('quads',inner,.018,out-.61*y);
       muscle('hams',band(y,-.405,-.039,.089)*back**.7*(.72+.28*peak(Math.abs(out)-.53,.25)),.016,out-.6*y);
+      relief += .004*oval(out+.44,y+.382,.31,.038)*front;
       relief += .01*peak(y+.433,.024)*front**6;
       relief += .006*peak(y+.428,.023)*Math.abs(out)**5;
       relief -= .004*peak(y+.428,.025)*back;
@@ -103,6 +107,8 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
       muscle('shoulders',peak(y+.015,.076)*smooth((out+.91)/.7),.015,out+cos*.68);
       muscle('biceps',oval(out+.09,y+.16,.73,.088)*front,.018,out-.69*y);
       muscle('triceps',back**.58*peak(y+.141,.102)*(.76+.24*peak(out-.5,.3)),.018,out+.68*y);
+      relief -= .003*peak(y+.083-.021*out,.013)*Math.max(0,out);
+      relief += .003*peak(y+.29,.017)*front*Math.abs(out);
       relief += .008*peak(y+.284,.018)*back**5;
       relief += .007*oval(out-.56,y+.36,.37,.073)*front;
       relief += .004*oval(out+.55,y+.378,.26,.064);

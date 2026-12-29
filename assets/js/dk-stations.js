@@ -1,8 +1,8 @@
 /* DK Fitness • máy tập dùng chung hệ tọa độ với bộ xương, đơn vị mét.
    +Y lên, +Z về trước người tập. Chỉ tạo mesh khi mở máy lần đầu. */
 window.createDKStations = function (T, scene, { chromeMat, rubberMat, trimGoldMat, syncCableSeg }) {
-  const frame = new T.MeshStandardMaterial({color:0x181818, roughness:.42, metalness:.48});
-  const steel = new T.MeshStandardMaterial({color:0x4e4e4e, roughness:.43, metalness:.57});
+  const frame = new T.MeshStandardMaterial({color:0x343941, roughness:.42, metalness:.48});
+  const steel = new T.MeshStandardMaterial({color:0x656971, roughness:.43, metalness:.57});
   const pad = new T.MeshStandardMaterial({color:0x161616, roughness:.75});
   const accent = new T.MeshStandardMaterial({color:0xc8102e, roughness:.38, metalness:.24});
   const cable = new T.MeshStandardMaterial({color:0x0e0e0e, roughness:.56});

@@ -199,7 +199,7 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     if (el.textContent !== text) el.textContent = text;
   }
   function setLiveStatus(kind, txt) {
-    if (AI.sess?.kind === 'set') return;
+    if (AI.sess?.kind === 'set') {if(!AI.ready)AI.sess.gate.msg=txt;return;}
     const status = $('#aiStatus'), cls = 'status-pill ' + kind;
     if (status.className !== cls) status.className = cls;
     updateText('#aiStatusTxt',txt);
@@ -697,95 +697,215 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     $('#aiHistList').innerHTML = S.aiHist.map(h => `<div class="hist-item"><div><b>${h.ex}</b> <span class="m-pill ${h.mode || 'calisthenics'}">${h.mode === 'gym' ? 'Gym' : 'Cali'}</span> · ${h.detail}<br><span>${h.time}</span></div><span class="hist-score">${h.score}/100</span></div>`).join('');
   }
 
+  let generation=0, modelEpoch=0, lastInference=-1;
+  let scheduleCamera=null, frameTimer=null, callbackEpoch=0;
+  let cpuOnly=false, reconnects=0, reconnecting=false;
+  function deadline(promise,ms,late) {
+    let expired=false,timer;
+    const result=Promise.resolve(promise).then(value=>{
+      if(expired)late?.(value);
+      return value;
+    });
+    return Promise.race([result,new Promise((_,reject)=>{
+      timer=setTimeout(()=>{expired=true;reject(new Error('Timeout'))},ms);
+    })]).finally(()=>clearTimeout(timer));
+  }
+  function release(model){try{model?.close()}catch{}}
+  function discardModel(){
+    modelEpoch++;
+    release(AI.landmarker);
+    AI.landmarker=null; AI.loadingModel=null;
+  }
   async function ensurePoseModel() {
-    if (AI.landmarker) return AI.landmarker;
-    if (AI.loadingModel) return AI.loadingModel;
-    AI.loadingModel = loadModel().finally(() => { AI.loadingModel = null; });
+    if(AI.landmarker)return AI.landmarker;
+    if(AI.loadingModel)return AI.loadingModel;
+    const epoch=++modelEpoch;
+    setLiveStatus('warn','Đang tải mô hình nhận diện…');
+    const load=async()=>{
+      const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      for(const delegate of cpuOnly?['CPU']:['GPU','CPU']){
+        if(epoch!==modelEpoch)return null;
+        try{
+          const model=await deadline(vision.PoseLandmarker.createFromOptions(fileset,{
+            baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate},
+            runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5
+          }),25000,release);
+          if(epoch!==modelEpoch){release(model);return null}
+          cpuOnly=delegate==='CPU';
+          AI.landmarker=model;
+          return model;
+        }catch(err){console.warn('AI Pose',delegate,err)}
+      }
+      return null;
+    };
+    AI.loadingModel=deadline(load(),55000).catch(err=>{
+      console.warn('AI Pose',err);
+      if(epoch===modelEpoch)discardModel();
+      return null;
+    }).finally(()=>{if(epoch===modelEpoch)AI.loadingModel=null});
     return AI.loadingModel;
   }
-  async function loadModel() {
-    setLiveStatus('warn', 'Đang tải mô hình AI Pose (lần đầu ~5MB)…');
-    try {
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-      const fileset = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-      try {
-        AI.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      } catch (_) {
-        AI.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      }
-      return AI.landmarker;
-    } catch (err) { console.warn('AI Pose',err); return null; }
-
-  }
-  let generation = 0;
-  let scheduleCamera = null;
-  function cancelFrame() {
-    if (AI.raf == null) return;
-    if (AI.videoCallback) AI.surf.vid.cancelVideoFrameCallback(AI.raf);
-    else cancelAnimationFrame(AI.raf);
-    AI.raf = null;
-    AI.videoCallback = false;
-  }
-  async function startCameraStream(token) {
-    if (AI.stream) { AI.stream.getTracks().forEach(t => t.stop()); AI.stream = null; }
-    const v = AI.surf.vid;
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: AI.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
-    if (token !== generation || !AI.running) {
-      stream.getTracks().forEach(track => track.stop());
-      return false;
+  function cancelFrame(){
+    callbackEpoch++; clearTimeout(frameTimer); frameTimer=null;
+    if(AI.raf!=null){
+      if(AI.videoCallback){try{AI.surf.vid.cancelVideoFrameCallback?.(AI.raf)}catch{ /* ticket invalidated */ }}
+      else cancelAnimationFrame(AI.raf);
     }
-    AI.stream = stream;
-    const track = stream.getVideoTracks()[0];
-    if (track) track.onended = () => {
-      if (token !== generation) return;
-      stop(false);
-      toast('Camera đã ngắt kết nối.');
-    };
-    AI.surf.box.classList.toggle('mir', AI.facing === 'user');
-    v.srcObject = stream;
-    await v.play();
-    return token === generation;
-
+    AI.raf=null;AI.videoCallback=false;
   }
-  function camLoop(lmModel, token) {
-    AI.ready = true;
-    $('#aiFlipBtn').disabled = false;
-    const vid = AI.surf.vid, cv = AI.surf.cv, ctx = cv.getContext('2d'); let lastVidTime = -1;
-    const videoFrames = !!(vid.requestVideoFrameCallback && vid.cancelVideoFrameCallback);
-    const step = (nowTs, metadata) => {
-      if (!AI.running || token !== generation) return;
-      AI.raf = null;
-      if (!AI.setActive || AI.frozen) return;
-      const mediaTime = metadata?.mediaTime ?? vid.currentTime;
-      if (vid.readyState >= 2 && vid.videoWidth && vid.videoHeight && mediaTime !== lastVidTime) {
-        lastVidTime = mediaTime;
-        if (cv.width !== vid.videoWidth || cv.height !== vid.videoHeight) { cv.width = vid.videoWidth; cv.height = vid.videoHeight; }
-        const gap = (nowTs - AI.sess.lastTs) / 1000;
-        if (gap > 0.45) { resetMotion(AI.sess); AI.prevLm = null; }
-        const dt = clamp(gap, 0.001, 0.2);
-        AI.sess.lastTs = nowTs;
-        let raw;
-        try {
-          raw = lmModel.detectForVideo(vid, nowTs).landmarks[0];
-        } catch (err) {
-          console.error(err);
-          stop(false);
-          toast('Đã dừng nhận diện. Hãy thử mở lại camera.');
-          return;
-        }
-        if (raw) { const lm = smoothLm(raw,dt), res = analyzePose(lm, dt); drawSkeleton(ctx, cv.width, cv.height, lm, res); if (res.snapErr) captureMistakeSnap(res.snapErr); }
-        else { AI.prevLm = null; ctx.clearRect(0, 0, cv.width, cv.height); if (AI.sess) { drawFramingGuide(ctx, cv.width, cv.height); gateStep(AI.sess, false, dt); } setLiveStatus('warn', 'Không thấy người trong khung hình'); }
+  function interrupt(msg){
+    const s=AI.sess;
+    resetMotion(s);AI.prevLm=null;
+    Object.assign(s.gate,{state:'scan',stable:0,absent:0,cd:0,n:0,key:null,msg});
+    const cv=AI.surf.cv;cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+    setLiveStatus('warn',msg);setLiveCue('warn','CAMERA',msg);
+  }
+  function current(token){return AI.running&&token===generation}
+  function failCamera(msg){stop(false);toast(msg)}
+  function stopTracks(stream){
+    stream?.getTracks().forEach(t=>{t.onended=null;t.onmute=null;t.onunmute=null;t.stop()});
+  }
+  async function startCameraStream(token){
+    stopTracks(AI.stream);AI.stream=null;
+    const v=AI.surf.vid;
+    const stream=await deadline(navigator.mediaDevices.getUserMedia({video:{facingMode:AI.facing,width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}},audio:false}),30000,stopTracks);
+    if(!current(token)){stopTracks(stream);return false}
+    AI.stream=stream;
+    const track=stream.getVideoTracks()[0];
+    if(!track)throw Error('Missing video track');
+    track.onended=()=>{
+      if(!current(token)||AI.stream!==stream)return;
+      if(AI.ready&&!document.hidden&&AI.setActive&&!AI.frozen) reconnect(token);
+      else failCamera('Camera đã ngắt. Bật lại camera để tiếp tục.');
+    };
+    track.onmute=()=>{if(current(token)&&AI.setActive)interrupt('Camera tạm gián đoạn…')};
+    track.onunmute=()=>{if(current(token))scheduleCamera?.()};
+    AI.surf.box.classList.toggle('mir',AI.facing==='user');
+    v.muted=true;v.playsInline=true;v.srcObject=stream;
+    await deadline(v.play(),10000);
+    return current(token);
+  }
+  async function reconnect(token){
+    if(!current(token)||reconnecting||document.hidden)return;
+    if(reconnects>=1){failCamera('Camera không gửi hình mới. Hãy mở lại camera.');return}
+    reconnects++;reconnecting=true;AI.ready=false;
+    cancelFrame();scheduleCamera=null;
+    interrupt('Đang kết nối lại camera…');
+    try{
+      if(await startCameraStream(token))camLoop(AI.landmarker,token);
+    }catch{if(current(token))failCamera('Không kết nối lại được. Hãy bật lại camera.')}
+    finally{if(current(token))reconnecting=false}
+  }
+  async function switchCPU(token){
+    if(!current(token))return;
+    AI.ready=false;cancelFrame();scheduleCamera=null;
+    interrupt('Đang chuyển sang nhận diện bằng CPU…');
+    cpuOnly=true;discardModel();
+    const model=await ensurePoseModel();
+    if(!current(token))return;
+    if(!model){failCamera('Không tải được mô hình CPU. Kiểm tra kết nối rồi thử lại.');return}
+    camLoop(model,token);
+  }
+  function camLoop(model,token){
+    if(!current(token))return;
+    AI.ready=true;$('#aiFlipBtn').disabled=false;
+    const {vid,cv}=AI.surf,ctx=cv.getContext('2d');
+    const buffer=cpuOnly?document.createElement('canvas'):null;
+    const pixels=buffer?.getContext('2d',{alpha:false});
+    let useVideo=!!(vid.requestVideoFrameCallback&&vid.cancelVideoFrameCallback);
+    let lastMedia=-1, lastFrame=performance.now(), firstEmpty=null, stableFrames=0, failures=0;
+    const active=()=>current(token)&&AI.ready&&AI.setActive&&!AI.frozen&&!document.hidden;
+    const waiting='Đang chờ hình từ camera…';
+    interrupt(waiting);
+    function step(metadata){
+      if(!active())return;
+      const now=performance.now(), time=metadata?.mediaTime??vid.currentTime;
+      if(useVideo&&time===lastMedia&&now-lastFrame>950)useVideo=false;
+      if(vid.readyState<2||!vid.videoWidth||!vid.videoHeight||!Number.isFinite(time)||time===lastMedia||AI.stream?.getVideoTracks()[0]?.muted){
+        if(now-lastFrame>5000)reconnect(token);
+        else if(now-lastFrame>1300&&AI.sess.gate.msg!==waiting)interrupt(waiting);
+        return;
       }
-      scheduleCamera?.();
-    };
-    // A 30 fps stream only needs 30 inference callbacks, even on 120 Hz phones.
-    scheduleCamera = () => {
-      if (!AI.running || token !== generation || !AI.setActive || AI.frozen || AI.raf != null) return;
-      AI.videoCallback = videoFrames;
-      AI.raf = videoFrames ? vid.requestVideoFrameCallback(step) : requestAnimationFrame(step);
-    };
+      lastMedia=time;lastFrame=now;
+      if(cv.width!==vid.videoWidth||cv.height!==vid.videoHeight){cv.width=vid.videoWidth;cv.height=vid.videoHeight}
+      const gap=(now-AI.sess.lastTs)/1000;
+      if(gap>.45){resetMotion(AI.sess);AI.prevLm=null}
+      AI.sess.lastTs=now;
+      const dt=clamp(gap,.001,.2);
+      let raw;
+      try{
+        if(buffer){
+          if(buffer.width!==cv.width||buffer.height!==cv.height){buffer.width=cv.width;buffer.height=cv.height}
+          pixels.drawImage(vid,0,0,cv.width,cv.height);
+        }
+        lastInference=Math.max(lastInference+1,Math.floor(now));
+        const result=model.detectForVideo(buffer||vid,lastInference);
+        if(!Array.isArray(result?.landmarks))throw Error('Invalid pose result');
+        raw=result.landmarks[0];
+        if(raw&& (raw.length!==33||raw.some(p=>!Number.isFinite(p.x+p.y))))throw Error('Invalid landmarks');
+        failures=0;
+      }catch(err){
+        console.warn('Pose inference failed',err);
+        if(!cpuOnly){switchCPU(token);return}
+        if(++failures>=3){discardModel();failCamera('Nhận diện bị gián đoạn. Hãy mở lại camera.');return}
+        interrupt('Đang thử lại nhận diện…');return;
+      }
+      if(++stableFrames>=30)reconnects=0;
+      if(raw){
+        firstEmpty=null;
+        const lm=smoothLm(raw,dt),res=analyzePose(lm,dt);
+        if(AI.sess.gate.state==='scan'){
+          const msg=AI.sess.gate.stable?'Đã thấy người. Giữ yên để bắt đầu.':'Đã thấy người. Cần thấy rõ các khớp.';
+          AI.sess.gate.msg=msg+' '+getPat(AI.exId).tip;
+          setLiveStatus('warn',msg);
+        }
+        drawSkeleton(ctx,cv.width,cv.height,lm,res);
+        if(res.snapErr)captureMistakeSnap(res.snapErr);
+      }else{
+        AI.prevLm=null;ctx.clearRect(0,0,cv.width,cv.height);
+        gateStep(AI.sess,false,dt);drawFramingGuide(ctx,cv.width,cv.height);
+        const msg='Không thấy người trong khung hình';
+        AI.sess.gate.msg=msg;setLiveStatus('warn',msg);
+        firstEmpty??=now;
+        // One compatibility retry for devices returning empty GPU output indefinitely.
+        if(!cpuOnly&&now-firstEmpty>8000)switchCPU(token);
+      }
+    }
+    function schedule(){
+      if(!active()||AI.raf!=null)return;
+      const ticket=++callbackEpoch;
+      function run(_,metadata){
+        if(ticket!==callbackEpoch||!active())return;
+        clearTimeout(frameTimer);AI.raf=null;AI.videoCallback=false;
+        try{step(metadata)}
+        catch(err){console.warn('Pose processing',err);failCamera('Lỗi phân tích hình ảnh. Hãy bật lại camera.');return}
+        if(ticket===callbackEpoch)schedule();
+      }
+      if(useVideo){
+        try{
+          AI.videoCallback=true;AI.raf=vid.requestVideoFrameCallback(run);
+          frameTimer=setTimeout(()=>{
+            if(ticket!==callbackEpoch||!active())return;
+            cancelFrame();useVideo=false;schedule();
+          },950);
+          return;
+        }catch{useVideo=false;AI.videoCallback=false}
+      }
+      AI.raf=requestAnimationFrame(run);
+    }
+    scheduleCamera=()=>{lastFrame=performance.now();firstEmpty=null;schedule()};
     scheduleCamera();
   }
+  document.addEventListener?.('visibilitychange',()=>{
+    if(!AI.running||AI.demo||!AI.ready)return;
+    cancelFrame();
+    if(document.hidden){interrupt('Đã tạm dừng khi rời màn hình.');return}
+    const token=generation;
+    const v=AI.surf.vid;
+    if(v.paused)Promise.resolve(v.play()).catch(()=>{if(current(token))reconnect(token)});
+    scheduleCamera?.();
+  });
 
   async function start(isDemo = false) {
     if (AI.running) { stop(true); return; }
@@ -846,10 +966,10 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     }
   }
   function stop(showRep = true) {
-    generation++;
+    generation++;reconnecting=false;reconnects=0;
     AI.ready = false;
     AI.running = false; cancelFrame(); scheduleCamera = null;
-    if (AI.stream) { AI.stream.getTracks().forEach(t => t.stop()); AI.stream = null; }
+    stopTracks(AI.stream);AI.stream=null;
     if (AI.surf) { AI.surf.vid.srcObject = null; AI.surf.cv.getContext('2d').clearRect(0, 0, AI.surf.cv.width, AI.surf.cv.height); }
     AI.surf = defaultSurf(); AI.setActive = true; AI.frozen = false; AI.prevLm = null;
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
@@ -871,10 +991,11 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
   $('#aiFlipBtn').onclick = async () => {
     if (!AI.running || AI.demo || !AI.landmarker || !AI.stream || !AI.ready) return;
     const token = ++generation;
+    scheduleCamera=null;reconnects=0;
     AI.ready = false;
     cancelFrame();
     $('#aiFlipBtn').disabled = true;
-    setLiveStatus('warn','Đang đổi camera…');
+    interrupt('Đang đổi camera…');
     const previous = AI.facing;
     AI.facing = AI.facing === 'user' ? 'environment' : 'user';
     resetMotion(AI.sess);

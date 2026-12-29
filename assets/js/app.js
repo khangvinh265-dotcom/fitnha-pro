@@ -736,14 +736,14 @@
     const t = performance.now(), dt = (t - PL.last) / 1000; PL.last = t;
     if (PL.pz) return; const st = PL.st[PL.i]; if (!st) return;
     PL.el += dt; PL.kc += st.met * kg() * dt / 3600;
-    if (PL.camDrive) {
-      if (!AI.isRunning()) {
+    if (PL.camReady && !AI.isRunning()) {
         PL.camDrive = PL.camReady = PL.cam = false;
         camPref = false;
         updateCamBtn();
         ui();
         return;
-      }
+    }
+    if (PL.camDrive) {
       const cs = AI.state();
       if (st.reps) { if (cs.reps + PL.repOffset > PL.cnt) { PL.cnt = cs.reps + PL.repOffset; beep(520, 0.05); window.DK_TRAIN_LOG.cameraCount(PL.cnt); } }
       else { PL.left = Math.max(0, PL.timeOffset - cs.holdSec); window.DK_TRAIN_LOG.cameraCount(cs.holdSec); if(PL.left<=0 && st.ph!=='work'){go(PL.i+1);return;} }

@@ -25,9 +25,10 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="17.6-movekit">
+<meta name="dk-release" content="17.7-ux">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
 <link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
+<link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.7">
 </head>
 <body data-view="tong-quan">
 
@@ -35,8 +36,8 @@
   <div class="nv">
     <a class="logo" href="#tong-quan" aria-label="DK Fitness, về trang Tổng quan"><img src="assets/images/logo-dk-chu.webp" width="110" height="39" alt="DK Fitness"></a>
     <div class="nl">
-      <a href="#tong-quan" class="on" aria-current="page">Tổng quan</a>
-      <a href="#luyen-tap">Luyện tập</a>
+      <a href="#tong-quan" class="on" aria-current="page">Hôm nay</a>
+      <a href="#luyen-tap">Bài tập</a>
       <a href="#lich-trinh">Lịch tập</a>
       <a href="#dinh-duong">Dinh dưỡng</a>
       <a href="#dong-luc">Động lực</a>
@@ -69,6 +70,11 @@
         </article>
         <div class="dk-side"><a href="#lich-trinh" id="dkStats"></a><div id="dkLog"></div></div>
       </div>
+      <div class="dk-quickstart" role="region" aria-label="Bắt đầu nhanh">
+        <a class="dk-qs-card" href="#luyen-tap"><span class="dk-qs-num">1</span><div><b>Xem mẫu 3D &amp; kỹ thuật</b><small>160 bài tập 3D xoay 360°, tô đỏ nhóm cơ đang tập.</small></div></a>
+        <button type="button" class="dk-qs-card" data-setup><span class="dk-qs-num">2</span><div><b>Lập lịch tập 4 tuần</b><small>Trả lời 4 bước ngắn, tự chia buổi theo ngày rảnh.</small></div></button>
+        <a class="dk-qs-card" href="#dinh-duong"><span class="dk-qs-num">3</span><div><b>Tính BMI &amp; dinh dưỡng</b><small>Biết ngay calo &amp; lượng đạm phù hợp cơ thể.</small></div></a>
+      </div>
       <div class="dk-head dk-sub"><h2>Tập theo nhóm cơ</h2><a href="#luyen-tap">Thư viện ↗</a></div>
       <div id="dkGroups"></div>
       <div id="dkHistory"></div>
@@ -99,7 +105,7 @@
         <button type="button" class="hero-tab" data-id="deadlift" aria-pressed="false"><b>Deadlift kéo tạ từ sàn</b><small>Đùi sau, mông, lưng dưới</small></button>
         <button type="button" class="hero-tab" data-id="barbell_row" aria-pressed="false"><b>Chèo tạ đòn cúi người</b><small>Cơ thang, lưng dưới</small></button>
       </div>
-      <a class="hero-open" href="#luyen-tap" data-dk-ex="pullup">Mở bài <span>Kéo xà đơn</span></a>
+      <a class="hero-open" href="#luyen-tap" data-dk-ex="pullup">Xem 3D bài <span>Kéo xà đơn</span> →</a>
     </div>
   </section>
 
@@ -114,7 +120,7 @@
       </div>
       <div class="ar-list">
         <h2 id="areasH">Khám phá DK Fitness</h2>
-        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 160 mô hình 3D, 86 bài có Camera AI.</span><span class="ar-n"><b>150</b> bài tập</span></a>
+        <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 160 mô hình 3D, 86 bài có Camera AI.</span><span class="ar-n"><b>160</b> bài tập</span></a>
         <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
         <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
         <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
@@ -176,7 +182,7 @@
           <p class="sub">160 bài Calisthenics và Gym, đều có mô hình 3D. Camera AI hỗ trợ 86 bài.</p>
         </div>
         <div class="lh-tools">
-          <input class="search-in" id="exSearch" type="search" placeholder="Tìm tên bài, cơ…" aria-label="Tìm bài tập, vùng cơ hoặc dụng cụ" autocomplete="off">
+          <input class="search-in" id="exSearch" type="search" placeholder="Tìm tên bài, nhóm cơ hoặc dụng cụ (vd: ngực, squat, tạ đơn…)" aria-label="Tìm bài tập, vùng cơ hoặc dụng cụ" autocomplete="off">
           <button type="button" class="lt-filter-toggle" id="ltFilterBtn" aria-expanded="false" aria-controls="ltDrawer">Bộ lọc &amp; danh sách (<span data-ex-count>160</span>)</button>
           <button type="button" class="ai-plan-btn" id="aiPlanToggleBtn" aria-expanded="false" aria-controls="aiPlanDrawer">Tự xếp lịch</button>
         </div>
@@ -259,9 +265,10 @@
           </div>
           <button type="button" class="lt-close-drawer" id="ltCloseDrawer">Đóng</button>
         </div>
-        <div class="gearBar"><button type="button" id="gearBtn" aria-haspopup="dialog">Dụng cụ · Đầy đủ</button><button type="button" id="gearNew" aria-pressed="false">10 bài mới</button><button id="pressMapBtn" type="button" aria-haspopup="dialog">Góc đẩy DK</button></div><div id="filterMatch" hidden></div>
+        <div class="gearBar"><button type="button" id="gearBtn" aria-haspopup="dialog">Dụng cụ · Đầy đủ</button><button type="button" id="gearNew" aria-pressed="false">10 bài mới</button><button id="pressMapBtn" type="button" aria-haspopup="dialog">So sánh góc ngực</button></div><div id="filterMatch" hidden></div>
         <div id="dkRail"></div><details id="dkMore"><summary>Lọc chi tiết</summary><div class="fl" id="fl" role="group" aria-label="Lọc theo vùng cơ chính"></div>
         <p id="exActiveFilter" hidden></p></details>
+        <div class="active-filter-bar" id="activeFilterBar" hidden></div>
         <div class="cards-bar">
           <label class="ex-lang" for="exLang">Tên bài
             <select id="exLang"><option value="vi">Tiếng Việt</option><option value="en" lang="en">English</option></select>
@@ -297,6 +304,16 @@
         </div>
       </div>
 
+      <!-- Thẻ xem trước 3D phong cách MoveKit (hiện trước khi mở 3D/Camera) -->
+      <div class="ex-preview-card" id="exPreviewCard">
+        <div class="ex-preview-media" role="button" tabindex="0" aria-label="Mở mô hình 3D xoay 360 độ">
+          <img id="exPreviewImg" src="assets/images/thumb/squat.webp" alt="" width="260" height="260">
+          <div class="ex-preview-badges"><span class="p-dot">Cơ chính</span><span class="s-dot">Cơ phụ</span></div>
+          <button type="button" class="ex-preview-play" id="exPreviewPlayBtn">▶ Mở mô hình 3D xoay 360°</button>
+        </div>
+        <p class="ex-preview-hint">Bấm để mở mô hình 3D xoay 360°, xem cận tay cầm và tua chậm từng nhịp.</p>
+      </div>
+
       <!-- Khung Mô hình 3D (ẨN mặc định — bấm mới hiện) -->
       <div class="drawer-panel" id="panel3d" hidden>
         <div class="drawer-hd">
@@ -317,7 +334,7 @@
               <button class="sb" data-v="side" aria-pressed="false">Bên</button>
               <button class="sb" data-v="back" aria-pressed="false">Sau</button>
               <button class="sb" data-v="top" aria-pressed="false">Trên</button>
-              <button type="button" class="sb" data-v="hands" aria-pressed="false" hidden>Cận tay</button>
+              <button type="button" class="sb" data-v="hands" aria-pressed="false" hidden title="Phóng cận vị trí tay cầm và đặt tay">Cận tay</button>
             </div>
             <div class="zm">
               <button class="sb" id="zin" aria-label="Phóng to">+</button>
@@ -330,11 +347,12 @@
                 <button class="sb" data-s="1" aria-pressed="true">1×</button>
                 <button class="sb" data-s="1.5" aria-pressed="false">1,5×</button>
               </div>
-              <button class="sb" id="lab" aria-pressed="false">Nhãn cơ</button>
-              <button class="sb" id="skinBtn" title="Đổi phong cách nhân vật 3D">Giải phẫu</button>
+              <button class="sb" id="lab" aria-pressed="false" title="Bật hoặc tắt mũi tên chỉ tên từng nhóm cơ">Nhãn cơ</button>
+              <button class="sb" id="skinBtn" title="Đổi giao diện nhân vật 3D">Kiểu: Giải phẫu</button>
               <span class="hint">Kéo xoay 360° · Bấm vào cơ để lọc bài</span>
             </div>
           </div>
+          <p class="stage-guide">Kéo trực tiếp để xoay 360° · Bấm lên cơ để lọc bài · Kéo thanh bên dưới để xem chậm từng nhịp</p>
           <div class="motion-seek" id="motionSeek" hidden>
             <label for="motionPhase">Tua động tác</label>
             <input id="motionPhase" type="range" min="0" max="1000" value="0" step="1">
@@ -437,6 +455,7 @@
       <!-- Hướng dẫn Form mẫu gọn gàng -->
       <div class="form-sheet ex-how">
         <div class="info">
+          <div class="tempo-explain" id="tempoExplain"></div>
           <h3>Tư thế cần lưu ý</h3>
           <div class="check-grid" id="iChecks"></div>
 
@@ -555,7 +574,15 @@
 </header>
 <section id="lich" class="band">
   <div class="wrap">
-    <button class="dk-start" data-setup>Tự xếp lịch theo từng bước ↗</button><div class="pc">
+    <div class="plan-summary-bar">
+      <div>
+        <small>Lịch tập hiện tại của bạn</small>
+        <b id="planSummaryText">Calisthenics · Tăng cơ · 3 buổi/tuần · 30 phút</b>
+      </div>
+      <button type="button" class="pri dk-start" data-setup>Tự xếp lịch theo 4 bước ↗</button>
+    </div>
+    <p class="plan-quick-hd">Hoặc bấm chọn nhanh từng mục bên dưới để cập nhật ngay:</p>
+    <div class="pc">
       <fieldset><legend>Phong cách tập</legend><div class="seg" id="planMode"><button data-v="calisthenics">Calisthenics</button><button data-v="gym">Gym</button><button data-v="hybrid">Kết hợp</button></div></fieldset>
       <fieldset><legend>Mục tiêu</legend><div class="seg" id="goal"><button data-v="mus">Tăng cơ</button><button data-v="fat">Giảm mỡ</button><button data-v="end">Sức bền</button></div></fieldset>
       <fieldset><legend>Trình độ</legend><div class="seg" id="lvl"><button data-v="0">Mới bắt đầu</button><button data-v="1">Trung bình</button><button data-v="2">Nâng cao</button></div></fieldset>
@@ -959,14 +986,16 @@
           <button type="submit" class="pri" style="flex:1">Lưu hồ sơ trên máy</button>
         </div>
       </form>
-      <div class="gg-sep">Tùy chọn cho người có Google Client ID</div>
-      <div class="gg-form">
-        <input id="ggClientIdIn" type="text" placeholder="Dán Google OAuth Client ID (…apps.googleusercontent.com)">
-        <div class="gg-row">
-          <button type="button" id="ggSaveClientBtn">Lưu Client ID &amp; hiện nút Google</button>
-          <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--co)">Google Cloud ↗</a>
+      <details class="gg-adv">
+        <summary>Cài đặt nâng cao (dành cho nhà phát triển có Google Client ID)</summary>
+        <div class="gg-form">
+          <input id="ggClientIdIn" type="text" placeholder="Dán Google OAuth Client ID (…apps.googleusercontent.com)">
+          <div class="gg-row">
+            <button type="button" id="ggSaveClientBtn">Lưu Client ID &amp; hiện nút Google</button>
+            <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" style="font-size:12.5px;color:var(--co)">Google Cloud ↗</a>
+          </div>
         </div>
-      </div>
+      </details>
     </div>
   </div>
 </div>
@@ -976,12 +1005,12 @@
 <script defer src="assets/js/exercise-library.js?v=17.6"></script>
 <script defer src="assets/js/equipment.js?v=17.6"></script>
 <script defer src="assets/js/ai-coach.js?v=17.1"></script>
-<script defer src="assets/js/dk-patterns.js?v=14"></script>
+<script defer src="assets/js/dk-patterns.js?v=17.7"></script>
 <script defer src="assets/js/dk-founders.js?v=2"></script>
 <script defer src="assets/js/planner.js?v=15"></script>
 <script defer src="assets/js/training-log.js?v=14"></script>
-<script defer src="assets/js/app.js?v=17.6"></script>
-<script defer src="assets/js/press-angles.js?v=17.6"></script>
+<script defer src="assets/js/app.js?v=17.7"></script>
+<script defer src="assets/js/press-angles.js?v=17.7"></script>
 <script defer src="assets/js/coach-knowledge.js?v=17.4"></script>
 <script defer src="assets/js/chatbot.js?v=17.4"></script>
 <script defer src="assets/js/studio.js?v=14"></script>

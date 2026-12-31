@@ -141,6 +141,6 @@
   const areas = [...document.querySelectorAll('.ar')], pics = [...document.querySelectorAll('.ar-pic img')];
   areas.forEach((a, i) => ['pointerenter', 'focus'].forEach(ev => a.addEventListener(ev, () => { areas.forEach((x, k) => x.classList.toggle('cur', k === i)); swap(pics, i); })));
 
-  /* Mở đúng bài trong thư viện */
-  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-dk-ex]'); if (!a || e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); if (window.fitnha && window.fitnha.openExercise) window.fitnha.openExercise(a.dataset.dkEx); }, true);
+  /* Mở đúng bài trong thư viện (ưu tiên mở thẳng mô hình 3D) */
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('[data-dk-ex]'); if (!a || e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); if (window.fitnha && window.fitnha.open3d) window.fitnha.open3d(a.dataset.dkEx); else if (window.fitnha && window.fitnha.openExercise) window.fitnha.openExercise(a.dataset.dkEx); }, true);
 })();

@@ -13,8 +13,8 @@
    if(angle<0){angle=2;initial=rows[2][0]}
    let tool=rows[angle].indexOf(initial);
    const dlg=document.createElement('dialog');dlg.id='pressSheet';dlg.setAttribute('aria-labelledby','angleTitle');
-   dlg.innerHTML='<header><div><small>DK　/　NGỰC</small><h2 id="angleTitle">Chọn góc đẩy</h2></div><button aria-label="Đóng" data-close>×</button></header>'+
-    '<section><div class="pressTools" role="group" aria-label="Chọn dụng cụ">'+tools.map((v,i)=>'<button data-tool="'+i+'">'+v+'</button>').join('')+'</div>'+
+   dlg.innerHTML='<header><div><small>SO SÁNH 3 GÓC ĐẨY NGỰC</small><h2 id="angleTitle">Chọn góc đẩy</h2></div><button aria-label="Đóng" data-close>×</button></header>'+
+    '<section><p class="pressSub">Chọn dụng cụ bên dưới, rồi bấm từng góc để xem bài tập phù hợp và mở 3D.</p><div class="pressTools" role="group" aria-label="Chọn dụng cụ">'+tools.map((v,i)=>'<button data-tool="'+i+'">'+v+'</button>').join('')+'</div>'+
     '<div id="angleRows" role="group" aria-label="Vùng ngực ưu tiên">'+rows.map((v,i)=>'<button data-angle="'+i+'"></button>').join('')+'</div>'+
     '<div class="angleNote" aria-live="polite"></div></section>'+
     '<footer><button data-info>Kỹ thuật</button><button data-model>Xem 3D</button></footer>';

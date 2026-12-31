@@ -138,11 +138,18 @@
 
   /* Bật / tắt theo yêu cầu: Mô hình 3D & Camera AI (ẩn mặc định) */
   let is3dOpen = false, isCamOpen = false;
+  function syncPreviewCard() {
+    const card = $('#exPreviewCard');
+    if (!card) return;
+    const e = EXM[S.ex];
+    card.hidden = !e || !!e.guideOnly || is3dOpen || isCamOpen;
+  }
   function set3dOpen(open) {
     if (open && EXM[S.ex].guideOnly) return;
     is3dOpen = !!open;
     const panel = $('#panel3d'), btn = $('#toggle3dBtn');
     if (panel) panel.hidden = !is3dOpen;
+    syncPreviewCard();
     if (btn) {
       btn.setAttribute('aria-expanded', is3dOpen);
       btn.textContent = is3dOpen ? 'Thu gọn mô hình 3D' : 'Xem mô hình 3D mẫu';
@@ -169,6 +176,7 @@
     isCamOpen = !!open;
     const panel = $('#panelCam'), btn = $('#toggleCamBtn');
     if (panel) panel.hidden = !isCamOpen;
+    syncPreviewCard();
     if (btn) {
       btn.setAttribute('aria-expanded', isCamOpen);
       btn.textContent = isCamOpen ? 'Đóng camera chỉnh form' : 'Kiểm tra tư thế với camera';
@@ -184,6 +192,16 @@
   if ($('#close3dBtn')) $('#close3dBtn').onclick = () => set3dOpen(false);
   if ($('#toggleCamBtn')) $('#toggleCamBtn').onclick = () => setCamOpen(!isCamOpen);
   if ($('#closeCamBtn')) $('#closeCamBtn').onclick = () => setCamOpen(false);
+  const previewMedia = document.querySelector('.ex-preview-media');
+  if (previewMedia) {
+    previewMedia.addEventListener('click', () => set3dOpen(true));
+    previewMedia.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); set3dOpen(true); }
+    });
+  }
+  if ($('#exPreviewPlayBtn')) {
+    $('#exPreviewPlayBtn').onclick = e => { e.stopPropagation(); set3dOpen(true); };
+  }
 
   /* Export hành động nhanh cho Chatbot PT AI */
   Object.assign(window.fitnha, {
@@ -220,7 +238,7 @@
   });
 
   /* Nút đổi phong cách nhân vật 3D */
-  const SKIN_ORDER = [['anatomy', 'Giải phẫu'], ['athlete', 'VĐV'], ['porcelain', 'Sứ Titan'], ['bronze', 'Đồng KKP'], ['carbon', 'Carbon']];
+  const SKIN_ORDER = [['anatomy', 'Kiểu: Giải phẫu'], ['athlete', 'Kiểu: VĐV'], ['porcelain', 'Kiểu: Sứ Titan'], ['bronze', 'Kiểu: Đồng KKP'], ['carbon', 'Kiểu: Carbon']];
   const skinBtn = $('#skinBtn');
   if (skinBtn) {
     skinBtn.onclick = () => {
@@ -274,6 +292,22 @@
   const cardCache=new Map();
   let previousList=[],cardLanguage,selectedCard;
   function renderCards(list = exList()) {
+    const activeBar = $('#activeFilterBar');
+    if (activeBar) {
+      const modeLbl = { beginner: 'Người mới', calisthenics: 'Calisthenics', gym: 'Gym' };
+      const activeTags = [];
+      if (S.libMode !== 'all') activeTags.push(modeLbl[S.libMode] || S.libMode);
+      if (S.filt !== 'all') activeTags.push(S.filt === 'cardio' ? 'Cardio' : Library.label(S.filt));
+      if (recent) activeTags.push('10 bài mới');
+      if (gear.summary() !== 'Đầy đủ') activeTags.push('Dụng cụ: ' + gear.summary());
+      if (S.search.trim()) activeTags.push('Từ khóa: “' + S.search.trim() + '”');
+      activeBar.hidden = !activeTags.length;
+      if (activeTags.length) {
+        activeBar.innerHTML = '<span>Đang lọc: <b>' + activeTags.map(esc).join(' · ') + '</b></span><button type="button" data-reset-all>Xóa hết bộ lọc</button>';
+      } else {
+        activeBar.replaceChildren();
+      }
+    }
     const box=$('#cards');
     const excluded=S.search.trim()?Library.list('all','all',S.search).filter(e=>!list.includes(e)):[];
     const hint=$('#filterMatch');
@@ -339,6 +373,13 @@
       cardsLayoutBtn.textContent = grid ? 'Xem cuộn ngang' : 'Xem dạng lưới';
     };
   }
+  function explainTempo(t) {
+    const parts = String(t || '').trim().split('-');
+    if (parts.length === 4 && parts.every(p => /^\d+(\.\d+)?$/.test(p))) {
+      return `Hạ xuống ${parts[0]}s · Giữ đáy ${parts[1]}s · Đẩy/kéo lên ${parts[2]}s · Nghỉ đỉnh ${parts[3]}s`;
+    }
+    return `Giữ tư thế ổn định (${t || 'nhịp đều'})`;
+  }
   function renderInfo() {
     const e = EXM[S.ex];
     $('#pressCompare').hidden=!window.DKPressAngles.some(row=>row.includes(e.id));
@@ -348,7 +389,17 @@
     $('#iMeta').textContent = `${Library.category(e)} · ${DIFF[e.lvl]} · ${e.equip}`;
     const missing=gear.missing(e);
     if(missing.length)$('#iMeta').textContent+=' · Thiếu '+missing.join(', ');
+    const tInfo = explainTempo(e.tempo);
     $('#iTempo').textContent = `Tempo: ${e.tempo}`;
+    $('#iTempo').title = tInfo;
+    if ($('#tempoExplain')) {
+      $('#tempoExplain').innerHTML = `<b>Nhịp động tác (${esc(e.tempo)}):</b> <span>${esc(tInfo)}</span>`;
+    }
+    if ($('#exPreviewImg') && !e.guideOnly) {
+      $('#exPreviewImg').src = 'assets/images/thumb/' + e.id + '.webp';
+      $('#exPreviewImg').alt = exName(e);
+    }
+    syncPreviewCard();
     $('#iName').textContent = exName(e); $('#iName').lang = S.exLang;
     $('#iEn').textContent = S.exLang === 'en' ? e.name : e.en;
     $('#iEn').lang = S.exLang === 'en' ? 'vi' : 'en';
@@ -362,7 +413,7 @@
     $('#iMus').innerHTML = Library.primary(e).map(k => `<button type="button" class="mc p" data-mk="${k}">${Library.label(k)}<small>chính</small></button>`).join('') + Library.secondary(e).map(k => `<span class="mc">${Library.label(k)}<small>phụ</small></span>`).join('');
     $('#iChecks').innerHTML = [['Đầu & Cổ', e.checks.head], ['Vai & Lưng', e.checks.torso], ['Hông & Core', e.checks.hip], ['Tay / Chân trụ', e.checks.base]].map(([t, v]) => `<div class="check-item"><b>${t}</b><span>${v}</span></div>`).join('');
     $('#iSteps').innerHTML = e.steps.map(s => `<li>${s}</li>`).join('');
-    $('#iErr').innerHTML = e.err.map(o => `<div class="err-card"><b>${o.e}</b><span>${o.f}</span></div>`).join('');
+    $('#iErr').innerHTML = e.err.map(o => `<div class="err-card"><div class="err-bad"><em>Lỗi hay gặp</em><b>${esc(o.e)}</b></div><div class="err-fix"><em>Cách sửa</em><span>${esc(o.f)}</span></div></div>`).join('');
     $('#iBr').textContent = e.breath;
     $('#iDose').innerHTML = LV.map((l, i) => `<div><span>${l}</span><b>${e.dose[i]}</b></div>`).join('');
     $('#iEasy').textContent = e.easy; $('#iHard').textContent = e.hard;
@@ -412,6 +463,15 @@
   });
 
   $('#libModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; S.libMode = b.dataset.m; save(); renderLibMode(); syncResults(); });
+  if ($('#activeFilterBar')) {
+    $('#activeFilterBar').addEventListener('click', e => {
+      if (!e.target.closest('[data-reset-all]')) return;
+      recent = false; S.libMode = 'all'; S.filt = 'all'; S.search = '';
+      $('#exSearch').value = ''; save();
+      gear.reset();
+      gearLabel(); renderLibMode(); renderFilters(); syncResults();
+    });
+  }
   const exLang = $('#exLang');
   exLang.value = S.exLang;
   exLang.addEventListener('change', () => { S.exLang = exLang.value; save(); renderCards(); renderInfo(); renderPlan(); });
@@ -478,7 +538,7 @@
     $('#gm').hidden = false; $('#gm').style.left = pct(bmi) + '%';
     const up = p.std === 'asia' ? 22.9 : 24.9, wl = 18.5 * h * h, wh = up * h * h, bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'm' ? 5 : -161), tdee = bmr * p.act;
     const r10 = v => Math.round(v / 10) * 10, cut = Math.max(r10(tdee * 0.85), r10(bmr)), gain = r10(tdee * 1.1);
-    $('#kf').innerHTML = [[`${nf(wl, 1)}–${nf(wh, 1)}`, 'kg', 'Cân nặng hợp lý'], [nf(r10(bmr)), 'kcal', 'BMR lúc nghỉ'], [nf(r10(tdee)), 'kcal', 'TDEE mỗi ngày'], [nf(cut), 'kcal', 'Ăn để giảm mỡ'], [nf(gain), 'kcal', 'Ăn để tăng cơ'], [`${nf(p.w * 1.4)}–${nf(p.w * 1.8)}`, 'g', 'Đạm mỗi ngày'], [`${nf(p.w * 0.035, 1)}`, 'lít', 'Nước mỗi ngày']].map(x => `<div><b>${x[0]}<small>${x[1]}</small></b><span>${x[2]}</span></div>`).join('');
+    $('#kf').innerHTML = [[`${nf(wl, 1)}–${nf(wh, 1)}`, 'kg', 'Cân nặng hợp lý'], [nf(r10(bmr)), 'kcal', 'BMR (calo tự đốt khi nghỉ)'], [nf(r10(tdee)), 'kcal', 'TDEE (tổng calo mỗi ngày)'], [nf(cut), 'kcal', 'Ăn để giảm mỡ'], [nf(gain), 'kcal', 'Ăn để tăng cơ'], [`${nf(p.w * 1.4)}–${nf(p.w * 1.8)}`, 'g', 'Đạm (Protein) mỗi ngày'], [`${nf(p.w * 0.035, 1)}`, 'lít', 'Nước mỗi ngày']].map(x => `<div><b>${x[0]}<small>${x[1]}</small></b><span>${x[2]}</span></div>`).join('');
     let adv;
     if (ix === 0) { adv = 'Ưu tiên tăng cơ: chọn mục tiêu “Tăng cơ, săn chắc”, ăn dư khoảng 10% năng lượng và đủ đạm.'; bmiGoal = 'mus'; }
     else if (ix === 1) { adv = 'Cân nặng đang trong khoảng hợp lý. Duy trì 3–5 buổi tập chuẩn form mỗi tuần.'; bmiGoal = null; }
@@ -574,6 +634,9 @@
     $$('#mins [data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === P.mins));
     $$('#days [data-v]').forEach(b => b.setAttribute('aria-pressed', days.includes(+b.dataset.v)));
     $('#splitLabel').textContent=planner.structure(P);
+    if ($('#planSummaryText')) {
+      $('#planSummaryText').textContent = `${P.mode==='gym'?'Phòng gym':P.mode==='hybrid'?'Kết hợp Gym & Tại nhà':'Tại nhà (Calisthenics)'} · ${GOAL[P.goal]?.n||''} · ${LV[P.lvl]||''} · ${days.length} buổi/tuần · ${P.mins} phút/buổi`;
+    }
     $('#planWhy').textContent=planWarning(P);
     $('#homeGear').hidden=P.mode==='gym';
     $('#planGear').value=P.gear;
@@ -584,7 +647,7 @@
     $('#stDone').textContent = `${dn}/${days.length}`; $('#stBar').style.width = (days.length ? dn / days.length * 100 : 0) + '%';
     $('#stK').textContent = '~' + nf(Math.round(ss.reduce((a, x) => a + x.s.kcal, 0) / 10) * 10);
     $('#stM').textContent = nf(ss.reduce((a, x) => a + x.s.mins, 0));
-    $('#ws').innerHTML = WK.map((x, i) => { const r = rpeOf(i); return `<button data-w="${i}" aria-pressed="${i === viewW}"><span>${x[0]}${i === cw ? ' · tuần này' : ''}</span><b>${x[1]}</b><i><u style="width:${r * 10}%"></u></i><small>RPE ${r}/10</small></button>`; }).join('');
+    $('#ws').innerHTML = WK.map((x, i) => { const r = rpeOf(i); return `<button data-w="${i}" aria-pressed="${i === viewW}"><span>${x[0]}${i === cw ? ' · tuần này' : ''}</span><b>${x[1]}</b><i><u style="width:${r * 10}%"></u></i><small>Độ mệt ${r}/10</small></button>`; }).join('');
     $('#rows').innerHTML = DS.map((dl, d) => {
       const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + d + 7*(viewW-cw)), dd = `${dt.getDate()}/${dt.getMonth() + 1}`, x = ss.find(y => y.d === d), td = d === dow && viewW===cw;
       const dh = `<div class="dh"><b class="dn">${dl}</b><span class="dd">${dd}</span>${td ? '<span class="tg">Hôm nay</span>' : ''}</div>`;

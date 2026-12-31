@@ -1,0 +1,384 @@
+/* DK Fitness 17.7 · UX clarity, scannable hierarchy, MoveKit preview card & plain-Vietnamese guides */
+
+/* 1. 3-step Quick Start bar on #tong-quan */
+.dk-quickstart {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.dk-qs-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background-color .16s ease;
+}
+.dk-qs-card:hover, .dk-qs-card:focus-visible {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--rt);
+}
+.dk-qs-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font: 700 13.5px/1 var(--sans);
+  margin-top: 1px;
+}
+.dk-qs-card b {
+  display: block;
+  font: 650 15px/1.3 var(--sans);
+  color: var(--ink);
+}
+.dk-qs-card small {
+  display: block;
+  margin-top: 3px;
+  font: 400 13px/1.45 var(--sans);
+  color: var(--mut);
+}
+@media (max-width: 720px) {
+  .dk-quickstart { grid-template-columns: 1fr; gap: 8px; }
+  .dk-qs-card { padding: 12px 14px; }
+}
+
+/* 2. Active-filter bar in exercise library */
+.active-filter-bar[hidden] { display: none !important; }
+.active-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 6px 0 8px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--rt) 35%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rt) 8%, var(--card));
+  font: 400 13.5px/1.4 var(--sans);
+  color: var(--ink);
+}
+.active-filter-bar b { font-weight: 650; color: var(--rt); }
+.active-filter-bar [data-reset-all] {
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 1px solid var(--rt);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--rt);
+  font: 600 13px/1.2 var(--sans);
+  cursor: pointer;
+}
+.active-filter-bar [data-reset-all]:hover {
+  background: var(--rt);
+  color: #fff;
+  border-color: var(--rt);
+}
+
+/* 3. MoveKit-style 3D preview card inside #exDetail */
+#exPreviewCard[hidden] { display: none !important; }
+.ex-preview-card {
+  width: 100%;
+  margin: 0;
+}
+.ex-preview-media {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 16px 18px;
+  border: 1px solid #e0e2dc;
+  border-radius: 16px;
+  background: #f0f1ed;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.ex-preview-media:hover, .ex-preview-media:focus-visible {
+  border-color: #111316;
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .35);
+  outline: none;
+}
+.ex-preview-media img {
+  width: min(260px, 68vw);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  display: block;
+  mix-blend-mode: normal;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 96%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 62%, transparent 96%);
+}
+.ex-preview-badges {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(246, 247, 243, .9);
+  border: 1px solid #e0e2dc;
+  font: 550 12px/1.3 var(--sans);
+  color: #2b2e33;
+  pointer-events: none;
+}
+.ex-preview-badges span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.ex-preview-badges .p-dot::before { background: #e8483b; }
+.ex-preview-badges .s-dot::before { background: #de877c; }
+.ex-preview-play {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #111316;
+  color: #fff;
+  font: 600 14px/1.2 var(--sans);
+  cursor: pointer;
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, .45);
+}
+.ex-preview-play:hover {
+  background: #c8102e;
+  color: #fff;
+}
+.ex-preview-hint {
+  margin: 8px 0 0;
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--mut);
+  text-align: center;
+}
+
+/* 4. 3D stage micro-guide */
+.stage-guide {
+  margin: 0;
+  padding: 7px 14px;
+  background: #f7f8f5;
+  color: #484c52;
+  border-top: 1px solid #e3e5df;
+  font: 500 12.5px/1.4 var(--sans);
+  text-align: center;
+}
+#stage:not([data-skin="anatomy"]) ~ .stage-guide {
+  background: #12151a;
+  color: #b8bcc4;
+  border-top-color: #2a2f38;
+}
+
+/* 5. Decoded tempo & scannable exercise details */
+.tempo-explain {
+  margin: 0 0 24px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--rt);
+  border-radius: 8px;
+  background: var(--card);
+  font: 400 14.5px/1.5 var(--sans);
+  color: var(--ink);
+}
+.tempo-explain b { font-weight: 650; margin-right: 4px; }
+.tempo-explain span { color: var(--mut); }
+
+#iChecks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#iChecks .check-item {
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+#iChecks .check-item b {
+  display: block;
+  margin-bottom: 4px;
+  font: 650 14.5px/1.3 var(--sans);
+  color: var(--ink);
+}
+#iChecks .check-item span {
+  display: block;
+  font: 400 14px/1.5 var(--sans);
+  color: var(--mut);
+}
+@media (max-width: 640px) {
+  #iChecks { grid-template-columns: 1fr; }
+}
+
+#iSteps {
+  list-style: none;
+  counter-reset: dk-step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+#iSteps li {
+  counter-increment: dk-step;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  font: 400 15px/1.55 var(--sans);
+}
+#iSteps li::before {
+  content: counter(dk-step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font: 700 13px/1 var(--sans);
+}
+
+#iErr {
+  display: grid;
+  gap: 10px;
+}
+#iErr .err-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+  padding: 0;
+}
+#iErr .err-bad, #iErr .err-fix {
+  padding: 12px 14px;
+}
+#iErr .err-bad {
+  border-left: 3px solid var(--rt);
+  background: color-mix(in srgb, var(--rt) 6%, var(--card));
+}
+#iErr .err-fix {
+  border-left: 1px solid var(--line);
+  background: var(--bg);
+}
+#iErr em {
+  display: block;
+  font: 700 11.5px/1.2 var(--sans);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  font-style: normal;
+  margin-bottom: 4px;
+}
+#iErr .err-bad em { color: var(--rt); }
+#iErr .err-fix em { color: light-dark(#157347, #5fd39a); }
+#iErr .err-bad b {
+  display: block;
+  font: 600 14.5px/1.4 var(--sans);
+  color: var(--ink);
+}
+#iErr .err-fix span {
+  display: block;
+  font: 400 14.5px/1.5 var(--sans);
+  color: var(--ink);
+}
+@media (max-width: 640px) {
+  #iErr .err-card { grid-template-columns: 1fr; }
+  #iErr .err-fix { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+/* 6. Plan summary banner & quick picker heading */
+.plan-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--red);
+  border-radius: 14px;
+  background: var(--card);
+}
+.plan-summary-bar small {
+  display: block;
+  font: 550 12.5px/1.3 var(--sans);
+  color: var(--mut);
+  margin-bottom: 4px;
+}
+.plan-summary-bar b {
+  display: block;
+  font: 650 clamp(16px, 2vw, 20px)/1.35 var(--sans);
+  color: var(--ink);
+}
+.plan-summary-bar .dk-start,
+#app #lich .plan-summary-bar button.dk-start.pri {
+  margin: 0;
+  border-radius: 10px;
+  min-height: 46px;
+  white-space: nowrap;
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+#app #lich .plan-summary-bar button.dk-start.pri:hover {
+  background: var(--red-d);
+  border-color: var(--red-d);
+  color: #fff;
+}
+.plan-quick-hd {
+  margin: 0 0 10px;
+  font: 500 14px/1.45 var(--sans);
+  color: var(--mut);
+}
+
+/* 7. Modal micro-helpers */
+#pressSheet .pressSub {
+  margin: 0 0 12px;
+  font: 400 13.5px/1.45 var(--sans);
+  color: var(--mut);
+}
+#ggModal .gg-adv {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+#ggModal .gg-adv summary {
+  cursor: pointer;
+  font: 550 13px/1.4 var(--sans);
+  color: var(--mut);
+  padding: 6px 0;
+}
+#ggModal .gg-adv[open] summary { margin-bottom: 10px; color: var(--ink); }
+
+/* Keep mobile 320px/390px cleanly bounded */
+@media (max-width: 390px) {
+  .ex-preview-media { padding: 14px 10px; }
+  .ex-preview-play { padding: 0 14px; font-size: 13px; }
+  .plan-summary-bar { padding: 14px; }
+  .plan-summary-bar .dk-start { width: 100%; }
+}

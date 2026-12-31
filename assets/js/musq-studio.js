@@ -321,8 +321,13 @@
   function renderRings() {
     const box = $('#musqRings');
     if (!box) return;
+    const todayStr = localDay();
     const t = getTargets();
-    const x = dayTotals();
+    const x = dayTotals(todayStr);
+    const ses = currentSessionInfo();
+    const logAll = window.DK_TRAIN_LOG?.all?.() || [];
+    const todaySets = logAll.filter(r => r.date === todayStr).length;
+
     const kcalRem = t.kcalGoal - x.kcal;
     const waterRem = t.waterGoal - x.water;
     const kcalSub = kcalRem > 0 ? `Còn ${fmt(kcalRem)}` : kcalRem === 0 ? 'Đủ mục tiêu' : `Vượt ${fmt(-kcalRem)}`;
@@ -330,29 +335,102 @@
     const walkMain = x.walkSteps > 0 ? fmt(x.walkSteps) : '—';
     const walkSub = x.walkSteps > 0 ? `${fmt(x.walkMins)} p · ${fmt(x.walkKcal)} kcal` : `Mục tiêu ${fmt(t.stepGoal)}`;
 
-    const icFood = `<path d="M26 23v9a3 3 0 0 0 6 0v-9M29 23v18M37 23v18M37 23c2 1 3 3.2 3 6s-1 5-3 5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>`;
-    const icDrop = `<path d="M32 22c-4.5 6-7 9.4-7 12.6a7 7 0 0 0 14 0C39 31.4 36.5 28 32 22Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>`;
-    const icStep = `<path d="M25 36h4l2-5 3 8 2-4h3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const walkRatio = clamp(x.walkSteps / Math.max(1, t.stepGoal), 0, 1);
+    let leftPct;
+    if (!ses || ses.rest) {
+      const workRatio = isWorkoutDoneToday() || todaySets > 0 ? 1 : clamp(x.walkSteps / Math.max(2500, Math.round(t.stepGoal * 0.6)), 0, 1);
+      leftPct = Math.round(workRatio * 100);
+    } else {
+      const trainRatio = ses.done ? 1 : clamp(todaySets / Math.max(1, ses.sets || 6), 0, 0.95);
+      leftPct = Math.round((trainRatio * 0.65 + walkRatio * 0.35) * 100);
+    }
 
-    box.innerHTML = `
-      <button type="button" class="musq-ring-card" data-ql="food" aria-label="Calo hôm nay ${fmt(x.kcal)} kcal, ${kcalSub}. Chạm để ghi ăn">
-        <span class="musq-ring-plus" aria-hidden="true">+</span>
-        ${ringSvg(x.kcal / t.kcalGoal, x.kcal > t.kcalGoal ? '#f97316' : '#16a34a', icFood)}
-        <b>${fmt(x.kcal)} <small>kcal</small></b>
-        <span>${kcalSub}</span>
-      </button>
-      <button type="button" class="musq-ring-card is-water" data-add-water="250" aria-label="Nước hôm nay ${fmt(x.water / 1000, 2)} lít, ${waterSub}. Chạm để thêm 250 ml">
-        <span class="musq-ring-plus" aria-hidden="true">+</span>
-        ${ringSvg(x.water / t.waterGoal, '#0ea5e9', icDrop)}
-        <b>${fmt(x.water / 1000, 2)} <small>L</small></b>
-        <span>${waterSub}</span>
-      </button>
-      <button type="button" class="musq-ring-card" data-ql="walk" aria-label="Đi bộ hôm nay ${walkMain} bước, ${walkSub}. Chạm để ghi đi bộ">
-        <span class="musq-ring-plus" aria-hidden="true">+</span>
-        ${ringSvg(x.walkSteps / t.stepGoal, '#f97316', icStep)}
-        <b>${walkMain}${x.walkSteps > 0 ? ' <small>bước</small>' : ''}</b>
-        <span>${walkSub}</span>
-      </button>`;
+    const kcalRatio = x.kcal <= 0
+      ? 0
+      : x.kcal <= t.kcalGoal * 1.15
+        ? clamp(x.kcal / Math.max(1, t.kcalGoal), 0, 1)
+        : clamp(1 - (x.kcal - t.kcalGoal * 1.15) / (t.kcalGoal * 0.6), 0.4, 1);
+    const waterRatio = clamp(x.water / Math.max(1, t.waterGoal), 0, 1);
+    const sleepHrs = x.d.sleep ? x.d.sleep.hours + (x.d.sleep.mins || 0) / 60 : 0;
+    const sleepRatio = sleepHrs > 0 ? clamp(sleepHrs / 7.5, 0, 1) : 0;
+    const rightPct = Math.round((kcalRatio * 0.40 + waterRatio * 0.30 + sleepRatio * 0.30) * 100);
+
+    const diff = rightPct - leftPct;
+    const tilt = (leftPct === 0 && rightPct === 0) ? 0 : clamp(diff * 0.11, -9, 9);
+    let bState = 'warming', bBadge = 'Đang vào nhịp', bHint = 'Tiếp tục ghi nhận trong ngày để giữ hai bên ngang bằng.';
+    if (leftPct === 0 && rightPct === 0) {
+      bState = 'idle'; bBadge = 'Chờ ghi nhận'; bHint = 'Ghi bữa ăn, nước, ngủ và vận động để cân hai đầu thanh đòn.';
+    } else if (Math.abs(diff) <= 15 && (leftPct + rightPct) >= 40) {
+      bState = 'balanced'; bBadge = 'Thanh đòn cân bằng'; bHint = 'Tập luyện và phục hồi hôm nay đang cân đối rất tốt.';
+    } else if (diff < -15) {
+      bState = 'left'; bBadge = 'Nghiêng về Vận động'; bHint = 'Bạn vận động tốt — nhớ nạp thêm nước, đạm hoặc ghi giấc ngủ để cân lại.';
+    } else if (diff > 15) {
+      bState = 'right'; bBadge = 'Nghiêng về Phục hồi'; bHint = 'Nạp năng lượng ổn — thêm vài phút đi bộ hoặc hoàn thành buổi tập nhé.';
+    }
+
+    const plateFill = (pct, th, color) => pct >= th ? color : 'var(--dk-plate-off)';
+    const kcalPct = Math.round(clamp(x.kcal / Math.max(1, t.kcalGoal), 0, 1) * 100);
+    const waterPct = Math.round(waterRatio * 100);
+    const walkPct = Math.round(walkRatio * 100);
+
+    box.innerHTML = `<div class="dk-barbell-card is-${bState}">
+      <div class="dk-barbell-head">
+        <div>
+          <span class="dk-bb-eyebrow">CHỈ SỐ ĐỘC QUYỀN DK</span>
+          <h2>Cân bằng thanh đòn</h2>
+        </div>
+        <span class="dk-bb-badge is-${bState}">${bBadge}</span>
+      </div>
+      <div class="dk-barbell-stage">
+        <div class="dk-bb-side is-left">
+          <span>Vận động</span>
+          <b>${leftPct}<small>%</small></b>
+        </div>
+        <svg class="dk-barbell-svg" viewBox="0 0 360 92" aria-label="Thanh đòn cân bằng: Vận động ${leftPct} phần trăm, Phục hồi ${rightPct} phần trăm" role="img">
+          <path d="M166 86 L180 54 L194 86 Z" class="dk-bb-stand"/>
+          <line x1="152" y1="86" x2="208" y2="86" class="dk-bb-base"/>
+          <g class="dk-barbell-beam" data-tilt="${tilt.toFixed(1)}" style="transform: rotate(${tilt.toFixed(1)}deg)">
+            <rect x="28" y="47" width="304" height="6" rx="3" class="dk-bb-shaft"/>
+            <line x1="138" y1="47" x2="138" y2="53" class="dk-bb-knurl"/>
+            <line x1="222" y1="47" x2="222" y2="53" class="dk-bb-knurl"/>
+            <rect x="40" y="34" width="10" height="32" rx="3" style="fill:${plateFill(leftPct, 82, 'var(--red)')}"/>
+            <rect x="54" y="27" width="12" height="46" rx="3.5" style="fill:${plateFill(leftPct, 50, 'var(--red)')}"/>
+            <rect x="70" y="20" width="14" height="60" rx="4" style="fill:${plateFill(leftPct, 15, 'var(--red)')}"/>
+            <rect x="88" y="42" width="7" height="16" rx="2" class="dk-bb-collar"/>
+            <rect x="265" y="42" width="7" height="16" rx="2" class="dk-bb-collar"/>
+            <rect x="276" y="20" width="14" height="60" rx="4" style="fill:${plateFill(rightPct, 15, 'var(--musq-ok)')}"/>
+            <rect x="294" y="27" width="12" height="46" rx="3.5" style="fill:${plateFill(rightPct, 50, 'var(--musq-ok)')}"/>
+            <rect x="310" y="34" width="10" height="32" rx="3" style="fill:${plateFill(rightPct, 82, 'var(--musq-ok)')}"/>
+          </g>
+          <circle cx="180" cy="50" r="6" class="dk-bb-pivot"/>
+        </svg>
+        <div class="dk-bb-side is-right">
+          <span>Phục hồi</span>
+          <b>${rightPct}<small>%</small></b>
+        </div>
+      </div>
+      <p class="dk-bb-hint">${bHint}</p>
+      <div class="dk-barbell-metrics">
+        <button type="button" class="musq-ring-card dk-metric-tile" data-ql="food" aria-label="Calo hôm nay ${fmt(x.kcal)} kcal, ${kcalSub}. Chạm để ghi ăn">
+          <div class="dk-mt-top"><span>Calo</span><em aria-hidden="true">+</em></div>
+          <b>${fmt(x.kcal)} <small>kcal</small></b>
+          <div class="dk-m-bar"><i style="width:${kcalPct}%;background:${x.kcal > t.kcalGoal ? 'var(--musq-warn)' : 'var(--musq-ok)'}"></i></div>
+          <span class="dk-mt-sub">${kcalSub}</span>
+        </button>
+        <button type="button" class="musq-ring-card dk-metric-tile is-water" data-add-water="250" aria-label="Nước hôm nay ${fmt(x.water / 1000, 2)} lít, ${waterSub}. Chạm để thêm 250 ml">
+          <div class="dk-mt-top"><span>Nước</span><em class="is-pill" aria-hidden="true">+250</em></div>
+          <b>${fmt(x.water / 1000, 2)} <small>L</small></b>
+          <div class="dk-m-bar"><i style="width:${waterPct}%;background:var(--musq-water)"></i></div>
+          <span class="dk-mt-sub">${waterSub}</span>
+        </button>
+        <button type="button" class="musq-ring-card dk-metric-tile" data-ql="walk" aria-label="Đi bộ hôm nay ${walkMain} bước, ${walkSub}. Chạm để ghi đi bộ">
+          <div class="dk-mt-top"><span>Đi bộ</span><em aria-hidden="true">+</em></div>
+          <b>${walkMain}${x.walkSteps > 0 ? ' <small>bước</small>' : ''}</b>
+          <div class="dk-m-bar"><i style="width:${walkPct}%;background:var(--red)"></i></div>
+          <span class="dk-mt-sub">${walkSub}</span>
+        </button>
+      </div>
+    </div>`;
   }
 
   /* ===== 2. Today Timeline & Goal Weight ===== */
@@ -622,7 +700,7 @@
       <div class="dk-head dk-sub"><h2>Tiến độ tổng quan</h2><a href="#lich-trinh">Chi tiết ↗</a></div>
       <div class="musq-prog-hero">
         <div class="musq-prog-ring">
-          ${ringSvg(pctW, '#16a34a', `<text x="32" y="37" text-anchor="middle" class="musq-ring-num">${doneWeek}/${totalWeek}</text>`)}
+          ${ringSvg(pctW, doneWeek === totalWeek ? '#1f7a53' : '#c8102e', `<text x="32" y="37" text-anchor="middle" class="musq-ring-num">${doneWeek}/${totalWeek}</text>`)}
         </div>
         <div class="musq-prog-copy">
           <b>${doneWeek === totalWeek ? 'Hoàn thành mục tiêu tuần!' : doneWeek === 0 ? 'Tập buổi đầu tiên tuần này nhé' : `Còn ${totalWeek - doneWeek} buổi trong tuần`}</b>
@@ -636,8 +714,8 @@
           <p>${setsWeek ? `${setsWeek} hiệp tuần này` : 'Ghi 1 bài để thấy tiến bộ'}</p>
           <svg class="musq-spark" viewBox="0 0 140 42" aria-hidden="true">
             <line x1="8" y1="34" x2="132" y2="34" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/>
-            ${setsWeek ? `<polyline fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${sparkPts}"/>` : ''}
-            ${volByDay.map((v, i) => v > 0 ? `<circle cx="${10 + i * 20}" cy="${34 - (v / maxVol) * 24}" r="3.5" fill="#16a34a"/>` : '').join('')}
+            ${setsWeek ? `<polyline fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${sparkPts}"/>` : ''}
+            ${volByDay.map((v, i) => v > 0 ? `<circle cx="${10 + i * 20}" cy="${34 - (v / maxVol) * 24}" r="3.5" fill="var(--red)"/>` : '').join('')}
           </svg>
         </a>
         <a class="musq-bento-card musq-b-muscle" href="#luyen-tap">
@@ -834,7 +912,7 @@
 
     const head = `
       <div class="musq-sheet-hd">
-        <h2 id="musqQLTitle">Ghi nhanh</h2>
+        <h2 id="musqQLTitle">Sổ tay hôm nay</h2>
         <button type="button" class="musq-x" data-close-ql aria-label="Đóng">×</button>
       </div>
       <div class="musq-ql-modes" role="tablist" aria-label="Loại ghi nhanh">

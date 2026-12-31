@@ -1,0 +1,31 @@
+/* Studio 17.5 */
+#gearSheet{width:min(94vw,590px);max-width:none;height:min(88vh,780px);height:min(88dvh,780px);max-height:none;padding:0;margin:auto;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:21px;overflow:hidden;font:400 15px/1.45 var(--sans)}
+#gearSheet::backdrop{background:#000b}
+#gearSheet[open]{display:flex;flex-direction:column}
+#gearSheet :is(header,footer){position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+#gearSheet footer{border:0;border-top:1px solid var(--line);font-weight:650;padding-bottom:max(env(safe-area-inset-bottom),14px)}
+#gearSheet section{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:16px 20px 24px}
+#gearSheet h2{margin:0;font:750 23px/1.25 var(--sans);letter-spacing:-.03em}
+#gearSheet h3{margin:22px 0 10px;font:650 16px/1.35 var(--sans)}
+#gearSheet small{color:var(--mut);display:block;font:400 13px/1.5 var(--sans);margin-top:3px}
+#gearSheet :is(.gearPresets,.gearItems){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gearSheet button,#app #ltHead .gearBar button,#dkPicker #dpGear{font:600 14px/1.32 var(--sans);background:var(--card);color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:11px;min-height:44px;text-transform:none;letter-spacing:0;cursor:pointer}
+#gearSheet .gearItems button{display:flex;align-items:center;text-align:left;gap:8px;font-size:13px;padding:10px}
+#gearSheet .gearItems button:before{content:'';flex:none;width:17px;height:17px;border:1px solid var(--mut);border-radius:6px}
+#gearSheet .gearItems button[aria-pressed=true]:before{content:'✓';border-color:transparent;background:#cc1732;color:white;text-align:center;font:700 13px/17px var(--sans)}
+#gearSheet .gearItems button[aria-pressed=true]{background:color-mix(in srgb,var(--red) 5%,var(--card));border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+#gearSheet button[data-close]{font-size:23px;line-height:1;min-width:44px}
+#gearSheet .gearHide{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:12px;font-weight:600}
+#gearSheet input{width:19px;height:19px;accent-color:#cc1732;margin:0}
+#gearSheet .gearPresets button[aria-pressed=true],#app #ltHead .gearBar button[aria-pressed=true],#gearSheet button[data-save]{background:#cc1732;color:white;border-color:transparent}
+#gearSheet button[data-save]{padding-inline:22px}
+#ltHead .gearBar{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+#app #ltHead .gearBar button{font-size:13px;padding:8px 10px}
+#gearBtn:after,#dkPicker #dpGear:after{content:'⌄';padding-left:7px;color:var(--rt)}
+#app #ltHead #cards .card.gearMissing img{filter:grayscale(1);opacity:.45}
+#app #ltHead #cards .card.gearMissing i,#dkPicker .dpMissing{color:var(--rt);white-space:normal;line-height:1.4}
+#dkPicker .dp-meta{gap:6px;flex-wrap:wrap}
+#dkPicker #dpGear{font-size:13px;min-height:38px;padding:7px 10px}
+@media(max-width:370px){#gearSheet :is(header,footer,section){padding:12px}#gearSheet .gearItems button{padding:8px;font-size:12px}#app #ltHead .gearBar button{padding:7px;font-size:12px}}
+
+#gearSheet button,#gearSheet button:before{transition:none!important}

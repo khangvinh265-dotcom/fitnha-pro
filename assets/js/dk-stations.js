@@ -481,5 +481,25 @@ window.createDKStations = function (T, scene, { chromeMat, rubberMat, trimGoldMa
     syncCableSeg(loadLine,0,2.008,.87,0,.724+rise,.87,.005);
     for(const wheel of wheels) wheel.rotation.x = -rise/.061;
   }
-  return {select,pressPose,barPose,pull,seatedPose,seatedGrip};
+  const clayLook = (color, roughness, metalness, envMapIntensity) => ({ color, roughness, metalness, envMapIntensity });
+  const clayLight = clayLook(0x686c6f, .66, .08, .22);
+  const clayMid   = clayLook(0x4d5155, .74, .04, .18);
+  const clayDark  = clayLook(0x3a3e42, .78, .04, .16);
+  const clayPad   = clayLook(0x303438, .86, 0,   .12);
+  const clayMats = [
+    [alloy, clayLight], [steel, clayLight],
+    [frame, clayMid], [graphite, clayMid],
+    [accent, clayDark], [cable, clayDark], [ink, clayDark],
+    [pad, clayPad], [vinyl, clayPad]
+  ].map(([m, clay]) => [m, clayLook(m.color.getHex(), m.roughness, m.metalness, m.envMapIntensity ?? 1), clay]);
+  function setClay(on) {
+    for (const [m, orig, clay] of clayMats) {
+      const look = on ? clay : orig;
+      m.color.setHex(look.color);
+      m.roughness = look.roughness;
+      m.metalness = look.metalness;
+      m.envMapIntensity = look.envMapIntensity;
+    }
+  }
+  return {select,pressPose,barPose,pull,seatedPose,seatedGrip,setClay};
 };

@@ -36,6 +36,7 @@
     const targets = uniq(basis.map(e => family(library.primary(e)[0])).filter(Boolean));
     const modes = new Set((original ? [original] : basis).map(e => e.mode));
     let focus = original ? family(library.primary(original)[0]) : '';
+    let reveal=false;
     let scope = targets.length ? 'main' : 'all';
     const dialog = document.createElement('dialog');
     dialog.id = 'dkPicker';
@@ -58,17 +59,22 @@
             <option value="">Theo buổi tập</option>
             ${targets.map(k => '<option value="'+escape(k)+'">'+escape(label(k))+'</option>').join('')}
           </select>
-          <span id="dkPickerCount" role="status"></span>
+          <button type="button" id="dpGear" aria-haspopup="dialog">Dụng cụ</button><span id="dkPickerCount" role="status"></span>
         </div>
       </div>
       <div id="dkPickerList"></div>`;
     const $ = selector => dialog.querySelector(selector);
     const select = $('#dkPickerFocus'), list = $('#dkPickerList'), input = $('#dkPickerSearch');
     select.value = focus || '';
+    const gear=window.DKGear;
     const cache = new Map();
+    $('#dpGear').onclick=gear.open;
+    const refreshGear=()=>{reveal=false;cache.clear();previous=null;render()};
+    window.addEventListener('dk-gear',refreshGear);
+    dialog.addEventListener('close',()=>window.removeEventListener('dk-gear',refreshGear),{once:true});
     const row = e => {
       if(cache.has(e.id))return cache.get(e.id);
-      const id = escape(e.id);
+      const id = escape(e.id),missing=gear.missing(e);
       const main = describe(library.primary(e)), support = describe(library.secondary(e));
       const media = e.guideOnly
         ? '<span class="dp-guide">'+icon('book')+'Hướng dẫn chữ</span>'
@@ -77,7 +83,7 @@
         <span class="dp-media">${media}<span>${level[e.lvl] || ''}</span></span>
         <span class="dp-copy"><strong lang="${lang==='en' ? 'en' : 'vi'}">${escape(name(e))}</strong>
           <span><b>Cơ chính</b> ${main}</span><span><b>Cơ phụ</b> ${support}</span>
-          <span><b>Dụng cụ</b> ${escape(e.equip)}</span>
+          <span><b>Dụng cụ</b> ${escape(e.equip)}</span>${missing.length?'<span class="dpMissing">Thiếu '+escape(missing.join(', '))+'</span>':''}
         </span>
         <span class="dp-choose">${icon(original?'swap':'add')}${original?'Đổi':'Thêm'}</span>
       </button>`;
@@ -102,7 +108,7 @@
         if (matches(library.primary(e))) buckets.main.push(e);
         else if (matches(library.secondary(e))) buckets.secondary.push(e);
       }
-      const visible = buckets[scope];
+      let visible = buckets[scope];
       if (!query && scope!=='all') {
         // Prefer the same movement family and equipment setting. Keep search relevance intact.
         const rank = e => {
@@ -112,6 +118,10 @@
         };
         visible.sort((a,b)=>rank(a)-rank(b));
       }
+      const hidden=visible.length-gear.apply(visible).length;
+      if(!reveal)visible=gear.apply(visible);
+      $('#dpGear').textContent=gear.summary();
+      $('#dpGear').setAttribute('aria-label','Dụng cụ · '+gear.summary());
       for (const button of dialog.querySelectorAll('[data-scope]')) {
         button.disabled = !targets.length && button.dataset.scope!=='all';
         button.setAttribute('aria-pressed',String(button.dataset.scope===scope));
@@ -119,7 +129,8 @@
       select.hidden = scope==='all' || targets.length<2;
       const prefix = scope==='all' ? 'Toàn thư viện · ' : targets.length===1 ? label(targets[0])+' · ' : '';
       $('#dkPickerCount').textContent = prefix+visible.length+' bài';
-      const outside = buckets.all.length - visible.length;
+      const total=reveal?buckets.all.length:gear.apply(buckets.all).length;
+      const outside=total-visible.length;
       let note = '';
       if (!visible.length) {
         const already = hits.filter(e=>used.has(e.id)).map(name);
@@ -129,8 +140,9 @@
         note = '<p class="dp-note">'+reason+'</p>';
       }
       if (outside && (query || !visible.length)) {
-        note += '<button type="button" data-everywhere>Tìm trong tất cả · '+buckets.all.length+' kết quả ↗</button>';
+        note += '<button type="button" data-everywhere>Tìm trong tất cả · '+total+' kết quả ↗</button>';
       }
+      if(hidden)note+='<button type="button" data-reveal>'+ (reveal?'Ẩn lại bài thiếu dụng cụ':'Xem thêm '+hidden+' bài thiếu dụng cụ')+'</button>';
       const signature = note+'|'+visible.map(e=>e.id).join(',');
       if(previous===signature)return;
       previous=signature;
@@ -142,7 +154,7 @@
       dialog.close();
       dialog.remove();
     }
-    input.addEventListener('input',render);
+    input.addEventListener('input',()=>{reveal=false;render()});
     select.addEventListener('change',()=>{focus=select.value;render();});
     dialog.addEventListener('keydown',event=>event.stopPropagation());
     dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
@@ -151,7 +163,8 @@
       const button = event.target.closest('button');
       if (!button) return;
       const {dismiss:close,scope:next,everywhere,pick} = button.dataset;
-      if (close!==undefined) dismiss();
+      if ('reveal' in button.dataset){reveal=!reveal;render()}
+      else if (close!==undefined) dismiss();
       else if (next || everywhere!==undefined) {
         scope = next || 'all';
         render();

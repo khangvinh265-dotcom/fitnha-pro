@@ -69,8 +69,8 @@
     status.hidden=false;status.textContent='Đang tải mô hình 3D…';
     E.stage.setAttribute('aria-busy','true');
     starting=Promise.all([
-      'assets/vendor/three.min.js','assets/js/dk-stations.js?v=17',
-      'assets/js/dk-anatomy.js?v=17','assets/js/mannequin3d-pro.js?v=17'
+      'assets/vendor/three.min.js','assets/js/dk-stations.js?v=18',
+      'assets/js/dk-anatomy.js?v=18','assets/js/mannequin3d-pro.js?v=18'
     ].map(loadScript)).then(()=>{
       const engine=window.createMannequin3D({MUS,EXM});
       if(!engine.ok)return false;
@@ -189,6 +189,7 @@
   Object.assign(window.fitnha, {
     openExercise(id) {
       if (!EXM[id]) return;
+      recent=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = 'all'; S.filt = 'all'; S.search = '';
       $('#exSearch').value = '';
@@ -205,11 +206,13 @@
       setCamOpen(true);
     },
     filterMode(m) {
+      recent=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = m; S.filt = 'all'; S.search = ''; $('#exSearch').value = '';
       save(); renderLibMode(); renderFilters(); setSearchOpen(true); syncResults();
     },
     filterMuscle(mk) {
+      recent=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = 'all'; S.search = ''; $('#exSearch').value = '';
       renderLibMode(); setMuscleFilter(mk);
@@ -238,7 +241,21 @@
   $('#cntCali').textContent = EX.filter(e => e.mode === 'calisthenics').length;
   $('#cntGym').textContent = EX.filter(e => e.mode === 'gym').length;
 
-  const exList = () => Library.list(S.libMode, S.filt, S.search);
+  const gear=window.DKGear;
+  let recent=false;
+  const exList=()=>gear.apply(Library.list(S.libMode,S.filt,S.search).filter(e=>!recent||e.studio175||e.id==="incline_barbell_press"||e.id==="decline_db_press"));
+  function gearLabel(){
+    $('#gearBtn').textContent='Dụng cụ · '+gear.summary();
+    $('#gearNew').setAttribute('aria-pressed',String(recent));
+  }
+  gearLabel();
+  $('#gearBtn').onclick=gear.open;
+  $('#gearNew').onclick=()=>{recent=!recent;gearLabel();syncResults()};
+  window.addEventListener('dk-gear',()=>{
+    gearLabel();cardCache.clear();previousList=[];renderInfo();
+    if(!document.querySelector('#dkPicker')&&document.body.dataset.view==='luyen-tap')syncResults();
+    else if(document.querySelector('#dkPicker'))renderCards();
+  });
   const exName = e => S.exLang === 'en' ? e.en : e.name;
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function renderLibMode() { $$('#libModeSeg [data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.libMode)); }
@@ -258,11 +275,23 @@
   let previousList=[],cardLanguage,selectedCard;
   function renderCards(list = exList()) {
     const box=$('#cards');
+    const excluded=S.search.trim()?Library.list('all','all',S.search).filter(e=>!list.includes(e)):[];
+    const hint=$('#filterMatch');
+    hint.hidden=!excluded.length;
+    hint.replaceChildren();
+    if(excluded.length){
+      const top=excluded[0],need=gear.missing(top);
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.textContent=exName(top)+' ↗';
+      btn.onclick=()=>window.fitnha.openExercise(top.id);
+      hint.append('Ngoài bộ lọc'+(need.length?' · Thiếu '+need.join(', '):''),btn);
+    }
     if (cardLanguage!==S.exLang){
       cardCache.clear();previousList=[];cardLanguage=S.exLang;
     }
     if (!list.length) {
-      box.innerHTML='<div class="ex-empty"><p>Không tìm thấy bài phù hợp.</p><button type="button" class="chip" data-clear-filter>Xem tất cả bài tập</button></div>';
+      box.innerHTML='<div class="ex-empty"><p>Không tìm thấy bài phù hợp.</p><button type="button" class="chip" data-clear-filter>Bỏ lọc tên và nhóm cơ</button></div>';
       $('#cardsCount').textContent='Không có kết quả';
       previousList=[];
       return;
@@ -273,7 +302,8 @@
       for(const e of list){
         if(!cardCache.has(e.id)){
           const tpl=document.createElement('template');
-          tpl.innerHTML=`<button type="button" class="card" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${Library.primary(e).map(Library.label).join(', ')}</i></button>`;
+          const missing=gear.missing(e);
+          tpl.innerHTML=`<button type="button" class="card${missing.length?' gearMissing':''}" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${missing.length?'Thiếu '+missing.join(' · '):Library.primary(e).map(Library.label).join(', ')}</i></button>`;
           cardCache.set(e.id,tpl.content.firstElementChild);
         }
         fragment.appendChild(cardCache.get(e.id));
@@ -311,10 +341,13 @@
   }
   function renderInfo() {
     const e = EXM[S.ex];
+    $('#pressCompare').hidden=!window.DKPressAngles.some(row=>row.includes(e.id));
     $('#iModePill').textContent = e.mode === 'gym' ? 'GYM' : 'CALISTHENICS';
     $('#iModePill').className = 'm-pill ' + e.mode;
     if ($('#iBegPill')) $('#iBegPill').hidden = e.lvl !== 1;
     $('#iMeta').textContent = `${Library.category(e)} · ${DIFF[e.lvl]} · ${e.equip}`;
+    const missing=gear.missing(e);
+    if(missing.length)$('#iMeta').textContent+=' · Thiếu '+missing.join(', ');
     $('#iTempo').textContent = `Tempo: ${e.tempo}`;
     $('#iName').textContent = exName(e); $('#iName').lang = S.exLang;
     $('#iEn').textContent = S.exLang === 'en' ? e.name : e.en;
@@ -390,7 +423,7 @@
   });
   $('#cards').addEventListener('click', e => {
     if(e.target.closest('[data-clear-filter]')){
-      window.fitnha.filterMode('all');$('#exSearch').focus();return;
+      recent=false;window.fitnha.filterMode('all');$('#exSearch').focus();return;
     }
     const b = e.target.closest('[data-id]');
     if (!b) return;

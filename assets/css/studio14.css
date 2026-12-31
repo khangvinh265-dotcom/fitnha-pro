@@ -163,26 +163,37 @@
 #pl #ps{min-height:0}
 #pl .pt button,#pl .pb button{border-radius:10px}
 
-/* Studio 17 · contrast over the graphite studio in both site themes */
-#stage[data-skin="anatomy"]{background:#23282f;color:#f6f7fa}
-#stage[data-skin="anatomy"] :is(.sb,.sg){background:#101318eb;border:1px solid #ffffff40;color:#fff;border-radius:8px}
-#stage[data-skin="anatomy"] .sg .sb{border:0;background:transparent}
-#stage[data-skin="anatomy"] .sb:is(:hover,[aria-pressed=true]),#stage[data-skin="anatomy"] .sg .sb[aria-pressed=true]{background:#f7f8fa;color:#101114;border-color:transparent}
-#stage[data-skin="anatomy"] .hint,#panel3d #stage[data-skin="anatomy"] .muscle-key{color:#f4f4f6;text-shadow:0 1px 4px #000}
-#stage[data-skin="anatomy"] .lines line{stroke:#eceef4}
-#stage[data-skin="anatomy"] .ml.s{color:#261414;background:#f6a6ac;box-shadow:none}
+/* MoveKit light studio · warm off-white clay écorché stage */
+#stage[data-skin="anatomy"]{background:#eff0ec;color:#141619}
+#stage[data-skin="anatomy"] :is(.sb,.sg){background:#ffffff;border:1px solid #d6d8d2;color:#141619;border-radius:999px;box-shadow:0 1px 2px rgba(20,22,25,.04)}
+#stage[data-skin="anatomy"] .sg{border-radius:999px;padding:1px}
+#stage[data-skin="anatomy"] .sg .sb{border:0;background:transparent;box-shadow:none;border-radius:999px}
+#stage[data-skin="anatomy"] .sb:is(:hover,[aria-pressed=true]),#stage[data-skin="anatomy"] .sg .sb[aria-pressed=true]{background:#111316;color:#ffffff;border-color:#111316}
+#stage[data-skin="anatomy"] .hint{color:#52565c;text-shadow:none}
+#panel3d #stage[data-skin="anatomy"] .muscle-key{color:#2b2e33;text-shadow:none;background:rgba(246,247,243,.88);padding:4px 10px;border-radius:999px;border:1px solid #e0e2dc;align-items:center}
+#panel3d #stage[data-skin="anatomy"] .muscle-key span::before{background:#e8483b}
+#panel3d #stage[data-skin="anatomy"] .muscle-key span + span::before{background:#de877c}
+#stage[data-skin="anatomy"] .lines line{stroke:#3a3e44}
+#stage[data-skin="anatomy"] .lines .s{stroke:#c0746a}
+#stage[data-skin="anatomy"] .ml.p,#stage[data-skin="anatomy"] .ml.p:hover{background:#e8483b;color:#fff}
+#stage[data-skin="anatomy"] .ml.s,#stage[data-skin="anatomy"] .ml.s:hover{color:#4a1e1a;background:#fae4e1;box-shadow:inset 0 0 0 1px #de877c}
+#panel3d #stage[data-skin="anatomy"] #load:not([hidden]){background:#eff0ec;color:#141619}
 /* Keep the model and its overlays in the same coordinate space. */
 #panel3d #stageHome #stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:clamp(510px,70dvh,740px)!important;grid-template-columns:minmax(0,1fr)}
 #panel3d #stage #cv,#panel3d #stage #labs,#panel3d #stage #lines{grid-area:2/1;min-height:0;min-width:0}
 #panel3d #stage #vw,#panel3d #stage .ct{position:static;display:flex;padding:6px;gap:5px;flex-wrap:wrap;justify-content:center;background:#171b21}
+#panel3d #stage[data-skin="anatomy"] #vw,#panel3d #stage[data-skin="anatomy"] .ct{background:#f7f8f5}
+#panel3d #stage[data-skin="anatomy"] #vw{border-bottom:1px solid #e3e5df}
+#panel3d #stage[data-skin="anatomy"] .ct{border-top:1px solid #e3e5df}
 #panel3d #stage #vw{grid-area:1/1}
 #panel3d #stage .ct{grid-area:3/1}
 #panel3d #stage .zm,#panel3d #stage .muscle-key{grid-area:2/1;top:10px}
 #panel3d #stage .hint{display:none}
 #panel3d #stage .ct #spd{display:flex;flex:0 0 auto;white-space:nowrap}
-#panel3d #stage .ct .sb,#panel3d #stage #vw .sb{white-space:nowrap;min-height:38px;padding:0 9px}
-#panel3d #stage .ct #spd .sb{flex:1 0 auto;min-width:38px;padding:0 5px}
+#panel3d #stage .ct .sb,#panel3d #stage #vw .sb{white-space:nowrap;min-height:38px;padding:0 11px}
+#panel3d #stage .ct #spd .sb{flex:1 0 auto;min-width:38px;padding:0 6px}
 #panel3d #stage .ct #spd .sb[aria-pressed=true]{color:#141518;background:white}
+#panel3d #stage[data-skin="anatomy"] .ct #spd .sb[aria-pressed=true]{color:#ffffff;background:#111316}
 @media(max-width:760px){
  #panel3d #stageHome #stage{height:clamp(452px,69dvh,590px)!important}
  #panel3d #stage #vw,#panel3d #stage .ct{gap:3px;padding:5px 3px}

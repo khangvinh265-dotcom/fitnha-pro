@@ -376,6 +376,81 @@
     'Vịn tay cầm để giữ thăng bằng, gập gối và hông rồi đứng lên bằng lực chân. Gài lại chốt trước khi tháo đai.',
     'Dùng tay kéo người lên','Giảm tải và chỉ tựa tay nhẹ lên tay cầm.',{aliases:['Hip Belt Squat','Belt Squat Machine']});
   aliasesFor('incline_chest_press_machine','Đẩy ngực trên bằng máy');
+  // DK 17.6 • all twelve supported angle / implement pairs have separate IDs.
+  aliasesFor('decline_chest_press_machine','Decline Ches Press Machine','Decline Machine Chest Press','Máy đẩy ngực dưới','Máy đẩy ngực dốc xuống','Đẩy ngực dưới máy','Decline chest machine');
+  aliasesFor('incline_chest_press_machine','Incline Ches Press Machine','Incline Machine Chest Press','Máy đẩy ngực trên');
+  aliasesFor('chest_press_machine','Ches Press Machine','Máy đẩy ngực ngang');
+  Object.assign(byId.get('decline_chest_press_machine'),{
+    equip:'Máy đẩy ngực dưới',
+    steps:['Chỉnh chiều cao ghế để tay cầm nằm dưới đường ngang vai. Đặt chân vững, tựa lưng và hông vào đệm.',
+      'Đẩy hai tay ra trước và chếch xuống theo cung máy. Giữ cổ tay thẳng hàng với cẳng tay.',
+      'Thu tay chậm tới khi khuỷu gần ngang thân. Không để vai bị kéo ra sau quá mức.'],
+    checks:{head:'Gáy tự nhiên, mắt nhìn trước.',torso:'Giữ lưng trên tựa đệm, hai vai không nhô lên.',hip:'Mông bám mặt ghế, không nhấc người khi đẩy.',base:'Hai bàn chân đặt chắc. Nắm tay cầm cân hai bên.'},
+    err:[{e:'Vai nhô về trước khi đẩy',f:'Giảm tải, chỉnh ghế và dừng trước khi vai rời đệm.'},{e:'Tay cầm quá cao so với ngực',f:'Kiểm tra độ cao ghế và vị trí bắt đầu theo máy.'}],
+    breath:'Thở ra khi đẩy chếch xuống, hít vào lúc thu tay.'
+  });
+  guide('incline_barbell_press','Đẩy ngực trên bằng thanh tạ đòn','Incline Barbell Bench Press','press','Tạ đòn, ghế dốc lên và giá có chốt an toàn',2,'chest_upper',chest,
+    'Chỉnh ghế dốc lên khoảng 30°, đặt chốt an toàn và nhờ người hỗ trợ đưa đòn ra. Đặt chân chắc, hai tay nắm cân.',
+    'Hạ đòn chậm về ngực trên, giữ cổ tay trên khuỷu. Đẩy lên trên vai, không nhấc mông hoặc nảy đòn.',
+    'Hạ thanh về cổ','Giảm tải và đưa thanh về vùng ngực trên trong biên độ kiểm soát được.',{aliases:['Đẩy ngực trên tạ đòn','Barbell Incline Press','Incline Bench Press','Incline Barbell Press','Đẩy ngực ghế dốc lên tạ đòn']});
+  guide('decline_db_press','Đẩy ngực dưới tạ đơn','Decline Dumbbell Bench Press','press','Hai tạ đơn và ghế dốc xuống có đệm giữ chân',3,'chest_lower',chest,
+    'Cố định chân trên ghế dốc xuống nhẹ, tựa lưng và nhờ người hỗ trợ đưa từng tạ. Bắt đầu với hai tạ nhẹ ở trên vai.',
+    'Mở tay có kiểm soát về hai bên ngực dưới. Đẩy hai tạ lên gần nhau, không va tạ. Nhờ hỗ trợ nhận lại tạ trước khi ngồi dậy.',
+    'Hai tay lệch nhau hoặc hạ tạ quá sâu','Giảm tải, thu ngắn biên độ và giữ cẳng tay gần thẳng đứng.',{aliases:['Decline Dumbbell Press','Dumbbell Decline Press','Decline DB press','Đẩy ngực ghế dốc xuống tạ đơn']});
+  const angles=[
+    ['incline_chest_press_machine','incline_db_press','incline_barbell_press','smith_incline_press'],
+    ['chest_press_machine','db_bench_press','bench_press','smith_bench_press'],
+    ['decline_chest_press_machine','decline_db_press','decline_press','smith_decline_press']
+  ];
+  window.DKPressAngles=angles;
+  // Studio 17.5 — curated manual-log movements. No inferred camera rules.
+  byId.get('rdl').equip='Thanh tạ đòn';
+  const points175={
+    standing_hip_abduction:['Mắt nhìn thẳng, cằm ngang.','Hai vai ngang nhau, tránh nghiêng về chân trụ.','Giữ hai bên chậu ngang nhau khi dang chân.','Gối chân trụ mềm, mũi chân di chuyển hướng về trước.'],
+    lying_leg_raise:['Đầu tựa sàn, cổ thư giãn.','Vai và lưng trên tựa đều trên thảm.','Thu ngắn pha hạ nếu thắt lưng nhấc lên.','Tay xuôi theo thân, giữ hai chân song song.'],
+    flutter_kick:['Thả lỏng cổ, không nhấc cằm theo chân.','Giữ vai tựa thảm, tránh đẩy tay mạnh xuống sàn.','Giữ chậu yên, đá từ khớp hông.','Đầu gối hơi mềm, hai chân đổi chiều đồng thời.'],
+    db_bent_row:['Nhìn xuống phía trước, cổ theo lưng.','Kéo khuỷu về sau, tránh nhún vai.','Gập tại hông, giữ góc nghiêng thân ổn định.','Hai chân bám sàn, cổ tay thẳng hàng cẳng tay.'],
+    db_front_raise:['Mắt nhìn ngang, không rướn cằm.','Hạ vai xa tai, khuỷu hơi cong suốt đường nâng.','Siết bụng nhẹ, không đẩy hông lấy đà.','Cầm tạ trung tính, hai chân trụ vững.'],
+    alternating_hammer_curl:['Giữ đầu ở chính giữa hai vai.','Cánh tay sát thân, tránh đưa khuỷu ra trước.','Không xoắn thân về phía tay đang cuốn.','Ngón cái hướng lên khi cuốn, không gập cổ tay.'],
+    db_rdl:['Cổ nối dài tự nhiên theo lưng.','Hạ vai và giữ tạ gần chân.','Đưa hông ra sau, tránh ngồi xuống như squat.','Giữ lực đều trên bàn chân và gối hơi chùng.'],
+    farmer_march:['Nhìn về một điểm cố định phía trước.','Giữ vai ngang, tạ không lắc theo bước.','Tránh nghiêng chậu khi một chân rời sàn.','Giữ chắc tay cầm, đặt bàn chân nhẹ dưới hông.']
+  };
+  function practical(id,name,en,pat,level,primary,support,aliases,steps,error,fix,breath,easy,options={}){
+    const {free=false,side=false,tempo='2-1-2-0',base=[6,8,10]}=options;
+    const regions=primary.split(' '),secondaryRegions=support.split(' ');
+    const [head,torso,hip,baseCue]=points175[id];
+    EX.push({id,name,en,pat,lvl:level,mode:free?'calisthenics':'gym',equip:free?bw:'Cặp tạ đơn',
+      cat:({core:'Thân giữa',pull:'Kéo',push:'Vai',legs:'Thân dưới'})[pat],
+      regions,secondaryRegions,pri:[...new Set(regions.map(baseKey))],sec:secondaryRegions.map(baseKey).filter(k=>!regions.map(baseKey).includes(k)),
+      aliases,steps,err:[{e:error,f:fix}],breath,easy,hard:'Tăng dần số lần khi vẫn kiểm soát được toàn bộ biên độ.',
+      manualOnly:true,plannerReady:false,studio175:true,kind:'reps',side,base,tempo,met:3.5,
+      dose:base.map((v,i)=>(i?2:1)+' × '+v+' lần'+(side?' mỗi bên':'')),
+      checks:{head,torso,hip,base:baseCue}});
+  }
+  practical('standing_hip_abduction','Đứng dang chân sang bên','Standing Hip Abduction','legs',1,'glutes','abs obliques',['Đứng dạng hông','Standing leg abduction','Đá chân ngang'],
+    ['Đứng thẳng, hai bàn chân hướng tới trước. Nếu cần, chạm nhẹ tay vào tường để giữ thăng bằng.','Dồn lực vào chân trụ, giữ thân thẳng và hai bên hông ngang nhau.','Đưa chân kia sang bên trong tầm kiểm soát, mũi chân hướng trước. Thu về chậm rồi đổi bên.'],
+    'Nghiêng thân để nâng chân cao','Giảm biên độ và giữ vai trên hông.','Thở ra khi dang chân, hít vào khi thu về.','Vịn điểm tựa chắc và dang chân thấp.',{free:true,side:true});
+  practical('lying_leg_raise','Nằm nâng hai chân','Lying Leg Raise','core',2,'abs','obliques',['Nằm nâng chân','Leg raises','Nâng chân nằm ngửa'],
+    ['Nằm ngửa, tay xuôi hai bên và hai gối hơi mềm.','Giữ lưng dưới ổn định. Nâng hai chân cùng lúc tới gần thẳng đứng.','Hạ chậm, dừng trước khi lưng dưới nhấc khỏi sàn rồi nâng lại.'],
+    'Lưng võng khi chân gần sàn','Gập gối thêm và kết thúc pha hạ sớm hơn.','Thở ra khi nâng chân, hít vào khi hạ.','Nâng từng chân với gối gập.',{free:true,tempo:'2-0-3-0'});
+  practical('flutter_kick','Nằm đá chân luân phiên','Flutter Kick','core',2,'abs','obliques',['Flutter kicks','Đá chân cắt kéo dọc'],
+    ['Nằm ngửa, thả lỏng cổ, hai tay dọc thân. Nâng hai chân khỏi sàn.','Giữ bụng căng nhẹ và lưng dưới ổn định. Đá chân lên xuống ngược chiều nhau từ hông.','Đổi chân nhịp nhàng trong biên độ nhỏ. Một lượt trái và phải tính là một lần.'],
+    'Đạp gối như đạp xe','Giữ góc gối gần như cố định và nâng cả hai chân cao hơn nếu lưng võng.','Thở đều suốt chuỗi đá chân.','Co nhẹ gối, giảm biên độ đá.',{free:true,tempo:'Luân phiên',base:[6,10,14]});
+  practical('db_bent_row','Gập người chèo hai tạ đơn','Dumbbell Bent-Over Row','pull',2,'traps lats','biceps lowback',['Bent over dumbbell row','Chèo lưng hai tay','Double dumbbell row'],
+    ['Đứng rộng bằng hông, cầm hai tạ với lòng bàn tay hướng vào nhau.','Chùng gối, đẩy hông ra sau, giữ lưng tự nhiên và thả hai tạ dưới vai.','Kéo hai khuỷu về sau cho tạ gần hai bên sườn, giữ thân yên rồi hạ chậm.'],
+    'Nhổm thân lên để giật tạ','Giảm tải và giữ nguyên độ nghiêng thân suốt hiệp.','Thở ra khi kéo, hít vào khi hạ.','Chèo từng tay có ghế đỡ.');
+  practical('db_front_raise','Nâng tạ đơn ra trước','Dumbbell Front Raise','push',1,'shoulders','chest_upper abs',['Front raise','Nâng vai trước tạ đơn'],
+    ['Đứng vững, cầm hai tạ nhẹ dọc bên đùi, lòng bàn tay hướng vào nhau.','Giữ gối mềm và thân đứng yên. Nâng hai tạ ra trước với khuỷu hơi cong.','Đến ngang vai hoặc thấp hơn nếu cần, dừng một nhịp rồi hạ chậm.'],
+    'Ngả người ra sau lấy đà','Chọn tạ nhẹ hơn và giữ xương sườn trên hông.','Thở ra khi nâng, hít vào khi hạ.','Thực hành nâng tay không tải.');
+  practical('alternating_hammer_curl','Cuốn tạ búa luân phiên','Alternating Hammer Curl','pull',1,'biceps','shoulders',['Hammer curl luân phiên','Alternate hammer curl','Cuốn búa từng tay'],
+    ['Đứng thẳng, hai tạ cạnh đùi, lòng bàn tay hướng vào nhau.','Giữ cánh tay sát thân và cổ tay thẳng. Gập một khuỷu, đưa tạ về phía vai cùng bên.','Hạ hết nhịp trong tầm kiểm soát rồi mới đổi tay. Ghi số lần của từng bên.'],
+    'Vung vai và xoay thân khi đổi tay','Giữ vai ngang và để tay nghỉ yên cạnh đùi.','Thở ra khi cuốn, hít vào khi duỗi.','Dùng tạ nhẹ hơn và dừng giữa hai lần.',{side:true});
+  practical('db_rdl','Romanian deadlift tạ đơn','Dumbbell Romanian Deadlift','legs',2,'hams glutes','lowback abs',['RDL tạ đơn','DB RDL','Dumbbell RDL'],
+    ['Đứng rộng bằng hông, cầm hai tạ sát mép ngoài đùi.','Chùng gối nhẹ, đẩy hông ra sau và hạ tạ sát hai chân. Giữ lưng tự nhiên, cổ theo trục lưng.','Dừng khi cảm thấy đùi sau căng mà lưng vẫn ổn định. Đưa hông tới trước để đứng thẳng.'],
+    'Hạ tạ xa chân hoặc cố chạm sàn','Giữ tay dài và tạ gần ống chân. Thu ngắn biên độ nếu lưng bắt đầu cong.','Hít vào khi gập hông, thở ra khi đứng lên.','Tập gập hông không tải trước.',{tempo:'3-1-2-0'});
+  practical('farmer_march','Cầm tạ bước tại chỗ','Farmer Carry March','core',2,'abs obliques','glutes traps',['Farmer march','Farmer’s march','Xách tạ nâng gối'],
+    ['Đứng thẳng với hai tạ vừa sức bên đùi, tay dài, cổ tay thẳng.','Giữ vai cân bằng, chuyển trọng lượng qua chân trụ rồi nâng gối kia lên trong tầm vững.','Đặt chân lại dưới hông trước khi đổi bên. Mỗi lần nâng gối tính một lần cho bên đó.'],
+    'Đung đưa tạ và nghiêng người sang bên','Giảm tải và nâng gối thấp hơn để giữ thân ổn định.','Thở đều, thở ra lúc nâng gối.','Bước tại chỗ không tạ.',{side:true});
   // A family identifies a movement and its target. Equipment is an explicit
   // choice, never inferred from similar names or folded into the log key.
   const families=new Map(),book15=new Map(EX.map(e=>[e.id,e]));
@@ -389,22 +464,22 @@
     }
   }
   group('Đẩy ngực phẳng/Flat Chest Press','db_bench_press/Tạ đơn/Dumbbell|bench_press/Tạ đòn/Barbell|smith_bench_press/Smith/Smith Machine|chest_press_machine/Máy đẩy ngực/Chest Press Machine|single_arm_cable_chest_press/Cáp một tay/Single cable|pause_bench_press/Dừng đáy/Paused|larsen_press/Larsen|single_arm_db_bench_press/Tạ đơn một tay/Single arm|alternating_db_bench_press/Luân phiên/Alternating|neutral_grip_db_press/Tay trung tính/Neutral grip|dumbbell_squeeze_press/Ép sát tạ/Squeeze');
-  group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|incline_cable_press/Cáp/Cable|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
-  group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine|decline_cable_press/Cáp/Cable');
+  group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|incline_barbell_press/Tạ đòn/Barbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|incline_cable_press/Cáp/Cable|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
+  group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|decline_db_press/Tạ đơn/Dumbbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine|decline_cable_press/Cáp/Cable');
   group('Đẩy trên sàn/Floor Press','barbell_floor_press/Tạ đòn/Barbell|db_floor_press/Tạ đơn/Dumbbell');
   group('Ép ngực ngang/Chest Fly','dumbbell_fly/Tạ đơn/Dumbbell|cable_fly/Cáp/Cable|pec_deck/Máy/Pec deck|single_arm_cable_fly/Cáp một tay/Single cable|cable_crossover_horizontal/Cáp chéo/Crossover');
   group('Ép ngực trên/Upper Chest Fly','incline_dumbbell_fly/Tạ đơn/Dumbbell|incline_cable_fly/Cáp trên ghế/Incline cable|low_to_high_cable_fly/Cáp từ thấp/Low to high');
   group('Ép ngực dưới/Lower Chest Fly','decline_cable_fly/Cáp trên ghế/Decline cable|cable_crossover/Cáp từ cao/High to low');
   group('Đẩy vai/Shoulder Press','ohp/Tạ đơn/Dumbbell|shoulder_press_machine/Máy/Machine|single_arm_landmine_press/Đòn neo một tay/Single landmine|pike_pushup/Chữ V/Pike|incline_pike_pushup/Chữ V kê tay/Incline pike');
-  group('Chèo lưng/Row','barbell_row/Tạ đòn/Barbell|seated_cable_row/Cáp ngồi/Seated cable|t_bar_row/T-bar|chest_supported_tbar_row/T-bar tựa ngực/Supported T-bar|inverted_row/Xà thấp/Inverted|high_inverted_row/Xà khuỷu mở/High row');
+  group('Chèo lưng/Row','barbell_row/Tạ đòn/Barbell|db_bent_row/Hai tạ đơn/Two dumbbells|seated_cable_row/Cáp ngồi/Seated cable|t_bar_row/T-bar|chest_supported_tbar_row/T-bar tựa ngực/Supported T-bar|inverted_row/Xà thấp/Inverted|high_inverted_row/Xà khuỷu mở/High row');
   group('Kéo xô/Lat Pulldown','lat_pulldown/Tay rộng/Wide|close_grip_lat_pulldown/Tay hẹp/Close grip|iliac_lat_pulldown/Một tay về hông/Iliac');
   group('Kéo qua đầu/Pullover','machine_pullover/Máy/Machine|dumbbell_pullover/Tạ đơn/Dumbbell');
   group('Bay vai sau/Rear Delt Fly','rear_delt_fly/Tạ đơn/Dumbbell|reverse_pec_deck/Máy/Machine');
   group('Nâng chữ Y/Y Raise','prone_y_raise/Nằm sấp/Prone|incline_db_y_raise/Tạ đơn ghế dốc/Incline dumbbell');
-  group('Cuốn tay trước/Biceps Curl','bicep_curl/Tạ đơn/Dumbbell|barbell_curl/Tạ đòn/Barbell|hammer_curl/Tay búa/Hammer|incline_bicep_curl/Ghế dốc/Incline');
+  group('Cuốn tay trước/Biceps Curl','bicep_curl/Tạ đơn/Dumbbell|barbell_curl/Tạ đòn/Barbell|hammer_curl/Tay búa/Hammer|alternating_hammer_curl/Búa luân phiên/Alternating hammer|incline_bicep_curl/Ghế dốc/Incline');
   group('Duỗi tay sau/Triceps Extension','overhead_tricep_ext/Tạ qua đầu/Overhead dumbbell|cable_overhead_triceps/Cáp qua đầu/Overhead cable|tricep_pushdown/Cáp kéo xuống/Pushdown');
   group('Đẩy thiên tay sau/Triceps Press','close_grip_bench/Tạ đòn tay hẹp/Close grip|diamond_pushup/Kim cương/Diamond|dip/Ghế/Bench dip|machine_assisted_dip/Máy trợ lực/Assisted dip');
-  group('Gập hông/Hip Hinge','deadlift/Từ sàn/Conventional|rdl/Romanian');
+  group('Gập hông/Hip Hinge','deadlift/Từ sàn/Conventional|rdl/RDL tạ đòn/Barbell RDL|db_rdl/RDL tạ đơn/Dumbbell RDL');
   group('Squat/Squat','squat/Tự thân/Bodyweight|barbell_squat/Tạ sau vai/Back squat|front_squat/Tạ trước vai/Front squat|goblet_squat/Tạ đơn/Dumbbell|kettlebell_goblet_squat/Tạ ấm/Kettlebell|box_squat/Hộp/Box|pause_squat/Dừng đáy/Paused|safety_bar_squat/Đòn đệm/Safety bar|zercher_squat/Zercher|overhead_squat/Qua đầu/Overhead|landmine_squat/Đòn neo/Landmine|belt_squat/Đai/Belt');
   group('Squat sumo/Sumo Squat','dumbbell_sumo_squat/Tạ đơn/Dumbbell|barbell_sumo_squat/Tạ đòn/Barbell');
   group('Hack squat/Hack Squat','vertical_hack_squat/Máy đứng/Vertical|landmine_hack_squat/Đòn neo/Landmine');
@@ -445,7 +520,7 @@
     return p.includes(key);
   }
   function list(mode, filter, query) {
-    const q = norm(query), tokens = q.split(' '), compact = q.replace(/ /g,'');
+    const q = norm(query).replace(/\bches(?= press\b)/g,'chest'), tokens = q.split(' '), compact = q.replace(/ /g,'');
     const candidates = EX.filter(e => (mode === 'all' || (mode === 'beginner' ? e.lvl === 1 : mode === e.mode)) && matches(e,filter));
     if (!q) return candidates;
     // Vietnamese tone marks distinguish, for example, “tạ đơn” and “tạ đòn”.

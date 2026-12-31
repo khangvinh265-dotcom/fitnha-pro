@@ -3,9 +3,9 @@
 window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
   const surfaces = [];
   const surfaceMat = new T.MeshStandardMaterial({
-    vertexColors:true, map:fibres, roughness:.46, metalness:.09, envMapIntensity:.43
+    vertexColors:true, map:fibres, roughness:.78, metalness:0, envMapIntensity:.22
   });
-  const neutral = new T.Color(0xa7afb9);
+  const neutral = new T.Color(0x565a5e);
   const clamp = a => Math.max(0,Math.min(1,a));
   const smooth = a => { a=clamp(a); return a*a*(3-2*a); };
   const peak = (v,w) => Math.exp(-(v*v)/(w*w));
@@ -60,10 +60,11 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
         const pectoral = band(y+.047*(x/.16)**2,.356,.519,.047) *
           smooth((.18-x)/.048)*sternum*front**.54;
         muscle('chest',pectoral,.034,(y-.45+.025*(1-x/.17))*(1+2.4*x)*7);
-        relief -= .004*peak(y-.366+.026*(x/.155)**2,.009)*front;
+        relief -= .006*peak(y-.366+.026*(x/.155)**2,.0085)*front;
         relief += .004*oval(x-.073,y-.445-.13*x,.066,.026);
         relief -= .006*peak(x,.009)*band(y,.14,.54,.04);
         relief += .005*peak(y-.511-.018*x/.17,.009)*front;
+        relief -= .003*peak(y-.526-.018*x/.17,.009)*front;
         for (const [i,h] of [.331,.275,.218,.16].entries()) {
           const b=oval(x-.035,y-h-.05*x,.034,.032);
           muscle('abs',b*sternum,.015-i*.001,x*12);
@@ -72,7 +73,8 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
         muscle('obliques',flank,.009,(x-y*.35)*10);
         // Serratus and the inguinal fold meet the oblique on a diagonal.
         for(let i=0;i<3;i++) relief += .005*oval(x-.123,y-.294-.025*i-.54*(x-.106),.044,.013);
-        relief -= .006*peak(y-.036-.58*x,.014)*front;
+        relief -= .0075*peak(y-.036-.58*x,.013)*front;
+        relief -= .0035*peak(y+.012-.72*x,.012)*front*smooth((x-.025)/.03);
       } else {
         const centre=smooth(x/.016);
         const lats=band(y-.53*x,.14,.401,.088)*smooth((x-.008-.3*(y-.19))/.046)*
@@ -86,8 +88,10 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
         relief += .011*oval(x-.118,y-.472,.057,.032);
         relief += .006*oval(x-.085,y-.433+.38*x,.057,.019);
         relief -= .009*peak(x,.013)*band(y,.08,.593,.045);
+        relief -= .0055*peak(x,.011)*band(y,-.085,.08,.03);
         muscle('lowback',oval(x-.034,y-.224,.027,.123),.015,x*10);
         muscle('glutes',oval(x-.078,y+.003-.14*x,.081,.078)*back**.48,.026,(y+.34*x)*7);
+        relief -= .0065*peak(y+.078-.12*x,.012)*back*smooth((x-.018)/.02);
       }
     } else if (profile===leg) {
       const thigh=band(y-.027*out,-.406,-.038,.098);
@@ -97,14 +101,16 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
       muscle('quads',thigh*outer,.013,out+.65*y);
       muscle('quads',inner,.018,out-.61*y);
       muscle('hams',band(y,-.405,-.039,.089)*back**.7*(.72+.28*peak(Math.abs(out)-.53,.25)),.016,out-.6*y);
-      relief -= .0045*peak(out-.46+.53*(y+.255),.125)*thigh*front;
-      relief -= .003*peak(out+.41-.45*(y+.21),.14)*thigh*front;
+      relief -= .006*peak(out-.46+.53*(y+.255),.115)*thigh*front;
+      relief -= .0045*peak(out+.41-.45*(y+.21),.125)*thigh*front;
+      relief -= .006*peak(y+.052+.04*out,.016)*back;
       relief += .004*oval(out+.44,y+.382,.31,.038)*front;
       relief += .01*peak(y+.433,.024)*front**6;
       relief += .006*peak(y+.428,.023)*Math.abs(out)**5;
       relief -= .004*peak(y+.428,.025)*back;
       const calf=peak(out+.4,.48)*peak(y+.578,.091)+peak(out-.54,.54)*peak(y+.561,.082);
       muscle('calves',calf*back**.37,.018,out+.48*y);
+      relief -= .0035*peak(out+.06,.11)*back*band(y,-.72,-.48,.07);
       relief += .006*peak(out-.19,.31)*front*band(y,-.81,-.463,.091);
       relief += .005*back**6*peak(y+.732,.094);
     } else {
@@ -112,16 +118,19 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
       muscle('biceps',oval(out+.09,y+.16,.73,.088)*front,.018,out-.69*y);
       muscle('triceps',back**.58*peak(y+.141,.102)*(.76+.24*peak(out-.5,.3)),.018,out+.68*y);
       relief += .005*oval(out-.58,y+.024,.34,.061);
-      relief -= .003*peak(out-.63,.16)*front*peak(y+.145,.084);
-      relief -= .004*peak(y+.083-.021*out,.013)*Math.max(0,out);
+      relief -= .0045*peak(out-.63,.15)*front*peak(y+.145,.084);
+      relief -= .0055*peak(y+.083-.021*out,.012)*Math.max(0,out);
       relief += .003*peak(y+.29,.017)*front*Math.abs(out);
       relief += .008*peak(y+.284,.018)*back**5;
       relief += .007*oval(out-.56,y+.36,.37,.073)*front;
       relief += .004*oval(out+.55,y+.378,.26,.064);
+      relief -= .004*peak(out+.04,.16)*front*band(y,-.49,-.31,.06);
       relief += .003*peak(out-.33-.75*(y+.5),.12)*front*peak(y+.45,.09);
     }
     const mix = smooth((strength-.055)/.63);
-    tint -= .15*peak(strength-.12,.105);
+    tint -= .28*peak(strength-.13,.105) + Math.min(.32, Math.max(0, -relief*30));
+    tint += .06*smooth((strength-.38)/.48);
+    tint = Math.max(.48, Math.min(1.08, tint));
     return {relief,key,mix,tint,u:.5+.43*Math.sin(u*1.54),v:.5+.45*Math.sin(v*4)};
   }
 
@@ -199,14 +208,19 @@ window.createDKAnatomy = function (T, joints, muscleMaterials, fibres, coarse) {
     function paint() {
       for(let i=0;i<count;i++) {
         const m=muscleMaterials[keys[i]];
+        const r=m?.userData?.r||0;
         color.copy(neutral);
-        if(m) color.lerp(m.color,weights[i]).multiplyScalar(tints[i]);
-        const y=bind[3*i+1];
-        // Contour compression shorts with narrow seam and side piping.
-        if((curve===torso&&y<.104)||(curve===leg&&y>-.121)){
-          const seam=curve===leg && side*bind[i*3]>.062 && Math.abs(bind[3*i+2])<.009;
-          color.setHex(seam?0xe31432:curve===torso&&y>.078?0x343841:0x20232a);
-          if(m?.userData.r && keys[i]==='glutes')color.lerp(m.color,weights[i]*.83);
+        if(m && r===2) {
+          const w=Math.pow(weights[i],.72);
+          color.lerp(m.color,w).multiplyScalar(tints[i]+(1-tints[i])*.22*w);
+        } else if(m && r===1) {
+          const w=weights[i]*.72;
+          color.lerp(m.color,w).multiplyScalar(tints[i]+(1-tints[i])*.15*w);
+        } else if(m && r===3) {
+          const w=Math.pow(weights[i],.62);
+          color.lerp(m.color,w).multiplyScalar(tints[i]+(1-tints[i])*.24*w);
+        } else {
+          color.multiplyScalar(tints[i]);
         }
         colors.setXYZ(i,color.r,color.g,color.b);
       }

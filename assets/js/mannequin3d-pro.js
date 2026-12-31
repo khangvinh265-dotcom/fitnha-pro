@@ -1,4 +1,4 @@
-/* DK Fitness — Mô hình AI 3D Giải Phẫu Sắc Nét (Sculpted Parametric Mesh + PBR Studio Environment + 86 Bài Tập + 12 Nhóm Cơ Tương Tác) */
+/* DK Fitness — Mô hình AI 3D Giải Phẫu Sắc Nét (Sculpted Parametric Mesh + PBR Studio Environment + 158 Bài Tập + 12 Nhóm Cơ Tương Tác) */
 window.createMannequin3D = function({ MUS, EXM }) {
   const $ = s => document.querySelector(s);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -33,34 +33,39 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const camera = new T.PerspectiveCamera(30, 1, 0.05, 60);
 
   /* ==================== STUDIO ENVIRONMENT MAP (PBR REFLECTIONS) ==================== */
+  let darkEnv = null, clayEnv = null;
   (function buildStudioEnv() {
     try {
       const pmrem = new T.PMREMGenerator(ren);
       pmrem.compileEquirectangularShader();
-      const envScene = new T.Scene();
-      envScene.background = new T.Color(0x0b0b0b);
-
-      const addPanel = (color, pos, scale, rot = [0, 0, 0]) => {
-        const m = new T.Mesh(
-          new T.PlaneGeometry(scale[0], scale[1]),
-          new T.MeshBasicMaterial({ color, side: T.DoubleSide })
-        );
-        m.position.set(pos[0], pos[1], pos[2]);
-        m.rotation.set(rot[0], rot[1], rot[2]);
-        envScene.add(m);
+      const makeEnv = (bg, panels) => {
+        const envScene = new T.Scene();
+        envScene.background = new T.Color(bg);
+        for (const [color, pos, scale, rot = [0, 0, 0]] of panels) {
+          const m = new T.Mesh(
+            new T.PlaneGeometry(scale[0], scale[1]),
+            new T.MeshBasicMaterial({ color, side: T.DoubleSide })
+          );
+          m.position.set(pos[0], pos[1], pos[2]);
+          m.rotation.set(rot[0], rot[1], rot[2]);
+          envScene.add(m);
+        }
+        return pmrem.fromScene(envScene, 0.04).texture;
       };
-      // Softbox chính (ấm, nổi khối cơ)
-      addPanel(0xffffff, [4, 5, 5], [6, 5], [-0.5, 0.6, 0]);
-      // Softbox đỉnh đầu
-      addPanel(0xffffff, [0, 7, 1], [6, 6], [Math.PI / 2, 0, 0]);
-      // Rim light trái (vàng champagne nhẹ)
-      addPanel(0xffffff, [-6, 3, -3], [4, 6], [0, 1.1, 0]);
-      // Rim light phải (xanh ngọc malachite nhẹ)
-      addPanel(0xffffff, [6, 2.5, -4], [4, 5], [0, -1.0, 0]);
-      // Bounce từ sàn
-      addPanel(0x141414, [0, -4, 0], [10, 10], [-Math.PI / 2, 0, 0]);
-
-      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      darkEnv = makeEnv(0x0b0b0b, [
+        [0xffffff, [4, 5, 5], [6, 5], [-0.5, 0.6, 0]],
+        [0xffffff, [0, 7, 1], [6, 6], [Math.PI / 2, 0, 0]],
+        [0xffffff, [-6, 3, -3], [4, 6], [0, 1.1, 0]],
+        [0xffffff, [6, 2.5, -4], [4, 5], [0, -1.0, 0]],
+        [0x141414, [0, -4, 0], [10, 10], [-Math.PI / 2, 0, 0]]
+      ]);
+      clayEnv = makeEnv(0x686a66, [
+        [0xf0f0ea, [0, 7, 1], [9, 9], [Math.PI / 2, 0, 0]],
+        [0xffffff, [4, 4.5, 5], [7, 6], [-0.5, 0.6, 0]],
+        [0x9fa3a0, [-5.5, 3, 2], [6, 6], [0, 1.0, 0]],
+        [0x4c4f4c, [0, -4, 0], [12, 12], [-Math.PI / 2, 0, 0]]
+      ]);
+      scene.environment = clayEnv;
       pmrem.dispose();
     } catch (e) {}
   })();
@@ -169,8 +174,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
       for (let x = 0; x < size; x++) {
         const u = x / (size - 1) * 2 - 1;
         const phase = (u * (1 + .22 * v * v) + .04 * Math.sin(v * 3)) * 43;
-        const grain = 12 * Math.sin(phase) + 7 * Math.sin(phase * 1.7);
-        const value = Math.round(230 + grain - 53 * u * u - 32 * v * v);
+        const grain = 22 * Math.sin(phase) + 11 * Math.sin(phase * 1.85);
+        const value = Math.max(0, Math.min(255, Math.round(228 + grain - 58 * u * u - 34 * v * v)));
         const i = (y * size + x) * 4;
         pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
         pixels[i + 3] = 255;
@@ -180,6 +185,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
     texture.generateMipmaps = true;
     texture.magFilter = T.LinearFilter;
     texture.minFilter = T.LinearMipmapLinearFilter;
+    const maxAniso = ren.capabilities?.getMaxAnisotropy?.();
+    if (maxAniso) texture.anisotropy = Math.min(4, maxAniso);
     texture.needsUpdate = true;
     return texture;
   }
@@ -350,6 +357,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const shortsMat = kit(0x111111), jerseyMat = kit(0x1a1a1a);
   const edgeMat = kit(0xc8102e), sockMat = kit(0xe6e9e4), hairMat = kit(0x211a19);
   const panelMat = kit(0x222222);
+  const aqua = kit(0xc8102e);
   const band = (parent, material, y, height, width, depth) =>
     add(parent, CYL, material, 0,y,0,width,height,depth);
 
@@ -562,7 +570,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   apparel.push(nose);
   add(nk,SPH,lipMat,0,0.108,0.096,0.021,0.0025,0.004);
   for (const sign of [-1,1]) {
-    add(nk,SPH,bodyMat,sign*0.082,0.141,-0.005,0.012,0.023,0.014);
+    apparel.push(add(nk,SPH,bodyMat,sign*0.082,0.141,-0.005,0.012,0.023,0.014));
     add(nk,SPH,hairMat,sign*0.079,0.184,-0.004,0.014,0.038,0.041);
     add(nk,SPH,hairMat,sign*0.034,0.146,0.093,0.013,0.0035,0.004).rotation.y = sign*0.4;
     const brow = add(nk,SPH,hairMat,sign*0.035,0.160,0.093,0.021,0.004,0.005);
@@ -1579,6 +1587,22 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (A.bar) barPose(A,P);
     else setFK(P);
     flats(A);
+    if(A.id==='farmer_march'||A.id==='standing_hip_abduction'){
+      // Counterbalance over the supporting foot, correcting drift in the frontal plane.
+      const side=P.px<0?'r':'l';
+      upd();
+      // Keep the sole of the stance foot level. Release the raised foot gradually.
+      for(const k of ['l','r']){
+        const ankleJoint=M[k+'Ank'];
+        ankleJoint.parent.getWorldQuaternion(tq).invert();
+        ankleJoint.quaternion.slerp(tq,k===side?1:1-pullEase(Math.abs(P.px)/.08));
+      }
+      const ankle=M[side+'Ank'].getWorldPosition(tv);
+      const s=side==='l'?1:-1;
+      if(!A.stance175)A.stance175={x:Math.abs(ankle.x),z:ankle.z};
+      root.position.x+=s*A.stance175.x-ankle.x;
+      root.position.z+=A.stance175.z-ankle.z;
+    }
     if (A.ground === 'frame' && A.sup) root.position.y -= minY(A.sup);
     else if (A.ground === 'init') root.position.y += A._dy || 0;
     root.position.y += P.lift + (A.support || 0);
@@ -1734,6 +1758,10 @@ window.createMannequin3D = function({ MUS, EXM }) {
 
     if (A.bar && !A.raise && !A.scap)
       OUT.depth=a.p.depth+(b.p.depth-a.p.depth)*phase;
+    if(A.id==='db_rdl'){
+      hingePose(OUT,false);
+      OUT.lSx=OUT.rSx=-OUT.rx-1+15*OUT.depth;
+    }
     if (A.floorPull) hingePose(OUT, A.id === 'deadlift');
     let c = null; for (let j = i; j >= 0 && c == null; j--) c = K[j].c;
     A._cue = c || '';
@@ -1795,6 +1823,25 @@ window.createMannequin3D = function({ MUS, EXM }) {
     variation(y?'prone_y_raise':'prone_t_raise',reach(y?-170:82),reach(y?-186:95),{view:{th:28,ph:36}});
   }
   const supine = {...hips(.11,0,-90),...arms(6,16,0)};
+  // Studio 17.5. Free weights follow each hand. Keep planted feet fixed.
+  const planted175={ground:'frame',sup:['lHeel','rHeel','lToe','rToe'],flat:feet,prop:'dumbbells',view:{th:42,ph:78}};
+  const ready175={lHz:4,rHz:-4,...arms(0,11,-8)};
+  variation('db_front_raise',ready175,{...ready175,...arms(-82,6,-12)},planted175);
+  variation('alternating_hammer_curl',ready175,ready175,
+    {...planted175,alternating:true,dur:6,kf:[[0,ready175,'Giữ khuỷu gần sườn'],[.21,{...ready175,lE:-123,lSx:-4},'Hạ tay trái'],[.46,ready175,'Đổi tay'],[.5,ready175],[.71,{...ready175,rE:-123,rSx:-4},'Hạ tay phải'],[.96,ready175]]});
+  const row175={...ROW_BOT,...legs(-70,25),...arms(-49,10,-5)};
+  variation('db_bent_row',row175,{...row175,...arms(26,19,-87)},{...planted175,view:{th:65,ph:71}});
+  variation('db_rdl',{...ready175,...arms(-1,12,-4)},{...ready175,...arms(-65,12,-4)},
+    {...planted175,ground:'init',pins:['ll','rl'],view:{th:57,ph:78}});
+  const side175={...ready175,...arms(-45,4,-60),lSy:-21,rSy:21};
+  alternate('standing_hip_abduction',side175,{...side175,lHz:36,rHz:-12,px:-.12},
+    {...side175,rHz:-36,lHz:12,px:.12},{...planted175,prop:null,view:{th:13,ph:82}});
+  alternate('farmer_march',ready175,{...ready175,lHx:-74,lK:78,rHz:-10,px:-.09},
+    {...ready175,rHx:-74,rK:78,lHz:10,px:.09},planted175);
+  variation('lying_leg_raise',{...supine,...legs(-25,7)},{...supine,...legs(-91,7)},{view:{th:65,ph:65}});
+  const flutter175={...supine,...legs(-20,6)};
+  variation('flutter_kick',{...flutter175,lHx:-39},{...flutter175,rHx:-39},
+    {dur:1.45,view:{th:61,ph:63},kf:[[0,{...flutter175,lHx:-39},'Đổi chân · giữ hông yên'],[.5,{...flutter175,rHx:-39},'Đá nhẹ từ hông']]});
   const hollow = {...supine,rx:-77,nk:24,...legs(-30,4),...arms(-12,9,0)};
   variation('hollow_hold',hollow,{...hollow,sp:1});
   variation('reverse_crunch',{...supine,...legs(-90,90)},{...supine,...hips(.19,0,-103),...legs(-109,90),sp:7,nk:10});
@@ -1892,8 +1939,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const stand15=hips(.91,0),seated15=hips(.555,0,-5);
   for(const [ids,pose15,prop] of [
     ['pause_bench_press larsen_press reverse_grip_bench_press dumbbell_fly smith_bench_press single_arm_db_bench_press alternating_db_bench_press neutral_grip_db_press dumbbell_squeeze_press dumbbell_pullover',BENCH_TOP,'bench_db_flat'],
-    ['incline_dumbbell_fly smith_incline_press incline_cable_press incline_cable_fly',INC_TOP,'bench_db_incline'],
-    ['smith_decline_press decline_cable_press decline_cable_fly',{...BENCH_TOP,rx:-104},'bench_decline'],
+    ['incline_barbell_press incline_dumbbell_fly smith_incline_press incline_cable_press incline_cable_fly',INC_TOP,'bench_db_incline'],
+    ['decline_db_press smith_decline_press decline_cable_press decline_cable_fly',{...BENCH_TOP,rx:-104},'bench_decline'],
     ['barbell_floor_press db_floor_press',hips(.117,0,-90),'mat']
   ])register15(ids,'bench',pose15,pose15,prop,51,64);
   if(ANIM.alternating_db_bench_press){
@@ -1929,6 +1976,14 @@ window.createMannequin3D = function({ MUS, EXM }) {
       a.dur=6;a.kf=[[0,stand15,'Bước lên'],[.25,{...down,depth:1}],[.5,{...stand15,pz:.635,depth:2},'Đổi chân'],[.75,{...down,pz:.95,depth:3}],[.999,{...stand15,pz:1.27,depth:4}]];
     }
   }
+  // Fixed pivot shared by the hand solver and plate-loaded machine.
+  function pressArm176(id,d,sh,s){
+    const upper=id==='incline_chest_press_machine';
+    const a0=upper?.24:-.59,a=a0+.445*d,r=.70;
+    const pivot=v15(s*.493,sh.y+(upper?.01:-.09)+r*Math.cos(a0),sh.z+.163-r*Math.sin(a0));
+    const wrist=v15(s*.302,pivot.y-r*Math.cos(a),pivot.z+r*Math.sin(a));
+    return {pivot,wrist,a};
+  }
   function solve15(A,P){
     const id=A.id,d=P.depth,kind=A.rig15;
     const single=id.startsWith('single_arm'),smith=id.startsWith('smith'),fly=id.includes('fly');
@@ -1953,7 +2008,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
           const reverse=id==='reverse_grip_bench_press',squeeze=id==='dumbbell_squeeze_press';
           const db=id.includes('_db_')||id.startsWith('db_')||id.includes('cable');
           const width=squeeze?.088:db?.155+.206*q:reverse?.274:.342;
-          const dz=smith?.061:reverse?.168*q:.109*q;
+          const dz=smith?.061:reverse?.168*q:id==='incline_barbell_press'?.067*q:id==='decline_db_press'?.15*q:.109*q;
           hand(v15(s*width,sh.y+.511-(floor?.265:.317)*q,sh.z+dz),squeeze||reverse?.24:1.16,-.25,1);
         }
       }else if(kind==='leg'){
@@ -2005,8 +2060,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
           relative(.493*Math.sin(t),-.04,.493*Math.cos(t),.3,-1,.4);
         }else if(id==='shoulder_press_machine')relative(.24-.17*d,.101+.416*d,.105-.06*d,1,-1,.2);
         else{
-          const angle=id.startsWith('incline')?.51:-.36,r=.173+.339*d;
-          relative(.16-.123*d,r*Math.sin(angle),r*Math.cos(angle),1,-.6,-.4);
+          const {wrist}=pressArm176(id,d,sh,s);
+          hand(wrist,1,-.6,-.4);
         }
       }else if(kind==='stand'){
         foot(.166*s,.076,.125*s);
@@ -2042,6 +2097,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
         const j=M[k+'Wr'],to=dst.sub(joint15(k+'Wr')).normalize();
         j.quaternion.copy(j.parent.getWorldQuaternion(parentQ).invert()).multiply(jointQ.setFromUnitVectors(v15(0,-1,0),to));
       }
+      if(A.id.endsWith('_chest_press_machine'))angle=-Math.PI/2-pressArm176(id,d,joint15(k+'Sh'),s).a;
       if(id==='machine_pullover')angle=Math.PI+.52+2.38*d-1.42;
       if(id==='dumbbell_pullover')angle=Math.PI-.36*d;
       if(angle!==null){
@@ -2201,6 +2257,32 @@ window.createMannequin3D = function({ MUS, EXM }) {
       }else{bell15(l,xAxis,.06);bell15(r,xAxis,.06)}
     }
     if(id==='machine_pullover')pulloverUnit(d,l,r);
+    else if(id.endsWith('_chest_press_machine')){
+      seat15(-.088);
+      const upper=id.startsWith('incline');
+      pad15(0,.053,-.31,1.18,.098,.14,0,0);
+      pad15(0,1.251,-.184,.235,.16,.085,-.088);
+      for(const [k,s] of SIDES){
+        const {pivot:p,a}=pressArm176(id,d,joint15(k+'Sh'),s);
+        const x=p.x,grip=s===1?l:r,tip=v15(x,grip.y,grip.z);
+        const axle=(at,u,v,r,c)=>rod15(v15(x+u*s,at.y,at.z),v15(x+v*s,at.y,at.z),r,c);
+        pad15(x,.05,.12,.122,.1,1.1,0,0);
+        for(const z of [-.39,.62])pad15(x,.028,z,.152,.056,.17,0,3);
+        const top=v15(x,p.y,-.34);
+        pad15(x,p.y/2,-.34,.087,p.y,.09,0,0);
+        rod15(top,p,.044,0);
+        if(!upper)rod15(v15(x,p.y-.59,-.34),v15(x,p.y,.30),.032,0);
+        rod15(p,tip,.034,0).name=k+' press arm';
+        axle(p,-.052,.052,.074,3);axle(p,.052,.062,.056,2);axle(p,.062,.077,.026,1);
+        axle(tip,-.28,.022,.015,1);
+        rod15(grip.clone().add(v15(-.082,0,0)),grip.clone().add(v15(.082,0,0)),.02,3).name=k+' press handle';
+        const t=a+(upper?.16:.71);
+        const horn=v15(x,p.y-.54*Math.cos(t),p.z+.54*Math.sin(t));
+        rod15(p,horn,.034,0);axle(horn,0,.194,.021,1);
+        axle(horn,.038,.112,.151,3);axle(horn,.11,.12,.117,2);axle(horn,.12,.135,.051,1);
+      }
+      pad15(0,1.39,-.34,1.075,.081,.08,0,0);
+    }
     else if(kind==='machine'){
       const rear=id==='reverse_pec_deck';
       seat15(-.088);
@@ -2309,6 +2391,10 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (id === 'wall_pushup') { A.handAxis = 180; A.flare = 0.64; }
     if (id === 'pike_pushup') A.flare = 0.38;
     if (id === 'pushup' || id === 'incline_pushup' || id === 'knee_pushup') A.flare = 0.95;
+    if(id==='db_rdl'){
+      A.kneeOut=.08;
+      for(const {p} of frames)hingePose(p,false);
+    }
     if (id === 'deadlift' || id === 'rdl') {
       A.ground = 'init';
       A.pins = ['ll','rl'];
@@ -2422,12 +2508,12 @@ window.createMannequin3D = function({ MUS, EXM }) {
     const h = helper(A);
     if (A.setup) A.setup(h, A);
     const P0 = A._kf[0].p;
-    if (A.ground === 'init' && A.sup && !['deadlift','rdl'].includes(A.id)) { setFK(P0); flats(A); A._dy = -minY(A.sup); }
+    if (A.ground === 'init' && A.sup && !['deadlift','rdl','db_rdl'].includes(A.id)) { setFK(P0); flats(A); A._dy = -minY(A.sup); }
     pose(A, P0, false);
     if (A.anc) A._anc = avgXZ(A.anc);
     pose(A, P0, false);
     if (A.pins) { A._pins = {}; for (const k of A.pins) A._pins[k] = mk[LIMB[k].e].getWorldPosition(new T.Vector3()); }
-    if (A.id === 'rdl' || A.id === 'deadlift') {
+    if (A.id === 'rdl' || A.id === 'db_rdl' || A.id === 'deadlift') {
       for (const [side, sign] of SIDES) A._pins[side+'l'].set(sign*0.16,0.076,0);
     }
     if (A.bench && !A.rig15) {
@@ -2470,6 +2556,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if(A.id==='medicine_ball_chest_pass')z1=1.4;
       if(A.rig15==='machine'){z0=-.46;x0=-.72;x1=.72;y1=Math.max(y1,1.66)}
       if(A.id==='vertical_hack_squat')y1=2;
+      if(A.id.endsWith('_chest_press_machine')){z1=A.id.startsWith('decline')?1.14:.81;y1=1.97;x0=-.78;x1=.78}
       if(A.id==='machine_pullover'){z0=-.68;z1=.68;y1=1.69}
       if(A.id==='dumbbell_pullover'){z0=-1.19;z1=.78;y1=1.32}
       y0=0;
@@ -2488,25 +2575,65 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (child.material === hairMat || child.material === lipMat) apparel.push(child);
   }
   const surface = window.createDKAnatomy(T,M,mm,fibres,coarse);
+  const mkLook = (color, roughness, metalness, envMapIntensity, clearcoat) => ({ color, roughness, metalness, envMapIntensity, clearcoat });
+  const clayPropLight = mkLook(0x686c6f, .66, .08, .22, 0);
+  const clayPropMid   = mkLook(0x4d5155, .74, .04, .18, 0);
+  const clayPropDark  = mkLook(0x3a3e42, .78, .04, .16, 0);
+  const clayPropPad   = mkLook(0x303438, .86, 0,   .12, 0);
+  const equipMats = [
+    [chromeMat, clayPropLight], [knurlMat, clayPropLight], [trimGoldMat, clayPropLight], [steelCap, clayPropLight], [palette15[1], clayPropLight],
+    [steelDarkMat, clayPropMid], [steelMidMat, clayPropMid], [palette15[0], clayPropMid],
+    [plateMat, clayPropDark], [plateRingMat, clayPropDark], [cableWireMat, clayPropDark], [palette15[2], clayPropDark], [aqua, clayPropDark],
+    [padMat, clayPropPad], [leatherMat, clayPropPad], [rubberMat, clayPropPad], [palette15[3], clayPropPad],
+    [wallMat, mkLook(0x9fa39e, .88, 0, .14, 0)], [wallSlatMat, mkLook(0x858984, .88, 0, .14, 0)]
+  ].map(([m, clay]) => [m, mkLook(m.color.getHex(), m.roughness, m.metalness, m.envMapIntensity ?? 1, m.clearcoat), clay]);
+  function applyEquipmentLook(studio) {
+    for (const [m, orig, clay] of equipMats) {
+      const look = studio ? clay : orig;
+      m.color.setHex(look.color);
+      m.roughness = look.roughness;
+      m.metalness = look.metalness;
+      m.envMapIntensity = look.envMapIntensity;
+      if (typeof m.clearcoat === 'number' && typeof look.clearcoat === 'number') m.clearcoat = look.clearcoat;
+    }
+    stations.setClay(studio);
+  }
   function styleScene() {
     const studio = curSkin === 'anatomy';
     stage.dataset.skin = curSkin;
     for (const mesh of apparel) mesh.visible = !studio;
     for (const mesh of anatomy) mesh.visible = studio;
     surface.show(studio);
-    sockMat.color.setHex(studio ? 0x4a4a4a : 0xe6e9e4);
+    applyEquipmentLook(studio);
+    bodyMat.clearcoat = studio ? 0 : 0.07;
+    bodyMat.envMapIntensity = studio ? 0.22 : 0.48;
+    suitMat.roughness = studio ? 0.78 : 0.62;
+    suitMat.metalness = studio ? 0 : 0.12;
+    suitMat.envMapIntensity = studio ? 0.22 : 0.8;
+    sockMat.color.setHex(studio ? 0x565a5e : 0xe6e9e4);
+    sockMat.roughness = studio ? 0.78 : 0.84;
+    sockMat.metalness = 0;
     floor.material = studio ? shadowFloor : floorM;
     grid.visible = ring1.visible = ring2.visible = !studio;
     updateMat();
-    sky.groundColor.setHex(studio ? 0x5f6570 : 0x141414);
-    sky.intensity = studio ? .26 : .38;
-    key.intensity = studio ? 1.21 : 1.35;
-    key.shadow.radius = studio ? 6 : 1;
+    scene.environment = studio ? clayEnv : darkEnv;
+    sky.color.setHex(studio ? 0xdce0dd : 0xf6f9ff);
+    sky.groundColor.setHex(studio ? 0x3b3e42 : 0x141414);
+    sky.intensity = studio ? 0.42 : 0.38;
+    key.color.setHex(studio ? 0xfffdf8 : 0xffffff);
+    key.intensity = studio ? 1.05 : 1.35;
+    key.shadow.radius = studio ? 5 : 1;
+    fill.color.setHex(studio ? 0xe6e9ec : 0xffffff);
+    fill.intensity = studio ? 0.22 : 0.26;
+    rimL.color.setHex(studio ? 0xf4f6f8 : 0xffffff);
+    rimL.intensity = studio ? 0.42 : 1.52;
+    rimR.color.setHex(studio ? 0xf2f0ec : 0xffeef1);
+    rimR.intensity = studio ? 0.30 : 1.12;
     ren.shadowMap.type = studio ? T.PCFShadowMap : T.PCFSoftShadowMap;
-    key.color.setHex(studio ? 0xffffff : 0xffffff);
-    rimL.color.setHex(studio ? 0xc8dcff : 0xffffff);
-    rimR.color.setHex(studio ? 0xffffff : 0xffffff);
-    ren.toneMappingExposure = studio ? .54 : .63;
+    ren.toneMappingExposure = studio ? 0.62 : 0.63;
+    shadowFloor.color.setHex(studio ? 0x22252a : 0x010205);
+    shadowFloor.opacity = studio ? 0.16 : 0.32;
+    smudge.opacity = studio ? 0.14 : 1.0;
     theme();
   }
   function updateMat() {
@@ -2514,7 +2641,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   }
   const jerseyZones = new Set(['abs','obliques','chest','lowback','back']);
   const SKINS = {
-    anatomy: { body:0x9ba3ae,bodyRough:.48,bodyMetal:.09,restMus:0x969fa9,joint:0x474747,suit:0x4a4a4a },
+    anatomy: { body:0x565a5e,bodyRough:.78,bodyMetal:0,restMus:0x565a5e,joint:0x45494d,suit:0x565a5e },
     athlete: { body:0xbb7957,bodyRough:0.68,bodyMetal:0,restMus:0xbb7957,joint:0x995940,suit:0x141414 },
     porcelain: { body: 0xd6dce4, bodyRough: 0.42, bodyMetal: 0.08, restMus: 0xc7d0dc, joint: 0x8a8a8a, suit: 0x161616 },
     bronze:    { body: 0xc99c58, bodyRough: 0.34, bodyMetal: 0.58, restMus: 0xb98b48, joint: 0x7a5b2b, suit: 0x111f1b },
@@ -2534,17 +2661,21 @@ window.createMannequin3D = function({ MUS, EXM }) {
     for (const k in mm) {
       const m = mm[k];
       if (hoverMuscle === k) {
-        m.color.setHex(0xffffff); m.emissive.setHex(0x555555); m.userData.r = 3;
+        m.color.setHex(curSkin === 'anatomy' ? 0xf02418 : 0xffffff);
+        m.emissive.setHex(curSkin === 'anatomy' ? 0x260402 : 0x555555);
+        m.userData.r = 3;
       } else if (focusMuscle === k) {
-        m.color.setHex(0xffffff); m.emissive.setHex(0x666666); m.userData.r = 3;
+        m.color.setHex(curSkin === 'anatomy' ? 0xf02418 : 0xffffff);
+        m.emissive.setHex(curSkin === 'anatomy' ? 0x260402 : 0x666666);
+        m.userData.r = 3;
       } else {
         const r = hl && e ? (e.pri.includes(k) ? 2 : e.sec.includes(k) ? 1 : 0) : 0;
         if (curSkin === 'anatomy') {
-          m.color.setHex(r === 2 ? 0xeb0722 : r === 1 ? 0xcf5962 : sk.restMus);
-          m.emissive.setHex(r === 2 ? 0x690100 : 0);
-          m.roughness = .7;
+          m.color.setHex(r === 2 ? 0xd61912 : r === 1 ? 0xb84238 : sk.restMus);
+          m.emissive.setHex(r === 2 ? 0x220302 : 0);
+          m.roughness = .78;
           m.metalness = 0;
-          m.envMapIntensity = .32;
+          m.envMapIntensity = .22;
           m.userData.r = r;
           continue;
         }
@@ -2617,14 +2748,14 @@ window.createMannequin3D = function({ MUS, EXM }) {
   function setView(v) {
     if (!A) return;
     const d = A.view;
-    const studioAngles = { bench_press:[41,61],pec_deck:[32,77], machine_pullover:[61,78],dumbbell_pullover:[68,66],squat: [34, 82], pushup: [56, 84],
+    const studioAngles = { decline_chest_press_machine:[19,80],incline_chest_press_machine:[24,79],decline_db_press:[55,68],incline_barbell_press:[62,71],bench_press:[41,61],pec_deck:[32,77], machine_pullover:[61,78],dumbbell_pullover:[68,66],squat: [34, 82], pushup: [56, 84],
       leg_press:[119,80], calf_press:[94,82], lat_pulldown:[141,83], iliac_lat_pulldown:[127,81] };
     if (A.bar && !A.raise && !A.negative) {
        studioAngles[cur]=cur==='chinup' ? [205,91] : A.neutral ? [149,86] : [158,91];
      }
      const preset = curSkin === 'anatomy' && studioAngles[cur];
     const detailButton=$('#vw [data-v="hands"]');
-     const available=!!(benchGrip(A)||A.id.endsWith("pullover") || A.bar || A.chestUnit || A.legUnit || A.prop==='lowBar' || dbMeshes.some(m=>m.visible));
+     const available=!!(benchGrip(A)||A.id.endsWith('_chest_press_machine')||A.id.endsWith("pullover") || A.bar || A.chestUnit || A.legUnit || A.prop==='lowBar' || dbMeshes.some(m=>m.visible));
      if(detailButton) detailButton.hidden=!available;
      cam.detail=v==='hands' && available;
      const gripView=A.id.endsWith('pullover')?[55,62]:A.bar || A.prop==='lowBar' ? [155,72] :
@@ -2772,7 +2903,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       barGrip.visible=!!A.bar || A.prop==='lowBar';
       if (barGrip.visible)
         barGrip.rotation.y=A.id==='chinup' ? 0 : A.neutral ? s*Math.PI/2 : Math.PI;
-      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.id==='machine_pullover');
+      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.id.endsWith('_chest_press_machine') || A.id==='machine_pullover');
       cradle.visible=A.id==='dumbbell_pullover';
        machineGrip.rotation.y=A.prop==='chest_press' ? Math.PI : 0;
       const free=!pressGrip.visible && !cradle.visible && !supporting && !barGrip.visible && !machineGrip.visible && !cup.visible && !(fist.visible && fist.parent.visible);
@@ -2851,7 +2982,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       if(!theme.backdrop){
         const bg=document.createElement('canvas');bg.width=bg.height=512;
         const ctx=bg.getContext('2d'),g=ctx.createRadialGradient(256,211,2,256,222,355);
-        g.addColorStop(0,'#424951');g.addColorStop(.66,'#23282f');g.addColorStop(1,'#111318');
+        g.addColorStop(0,'#f6f7f3');g.addColorStop(.66,'#eff0ec');g.addColorStop(1,'#e5e7e1');
         ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
         theme.backdrop=new T.CanvasTexture(bg);theme.backdrop.encoding=T.sRGBEncoding;
       }
@@ -2958,7 +3089,6 @@ window.createMannequin3D = function({ MUS, EXM }) {
   }, { passive: false });
   cv.addEventListener('dblclick', () => { api.view('def'); api.onView && api.onView('def'); });
 
-  const aqua = kit(0xc8102e);
   const loopBand=cc(scene,aqua), bandEnd=new T.Vector3();
   const bands = [cc(scene,aqua),cc(scene,aqua)], discs = [cc(scene,aqua),cc(scene,aqua)];
   const platform = cp(scene,steelMidMat), tread = cp(scene,aqua);
@@ -3032,7 +3162,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
 
     const hasDb = pr === 'incline_curl' || pr === 'dumbbells' || pr === 'bench_db_flat' || pr === 'bench_db_incline' || pr === 'bench_db';
     cup.visible=id==='goblet_squat' || id==='overhead_tricep_ext';
-    const neutral=['hammer_curl','lateral_raise','rear_delt_fly','db_row','overhead_tricep_ext'].includes(id);
+    const neutral=['db_rdl','db_front_raise','db_bent_row','farmer_march','alternating_hammer_curl','hammer_curl','lateral_raise','rear_delt_fly','db_row','overhead_tricep_ext'].includes(id);
     const pressAngle=id==='ohp' ? .35 : A.bench ? .45 : 0;
     dbMeshes.forEach((m, idx) => {
       const {s,fist}=hands[idx];
@@ -3098,7 +3228,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
     clock = o.t || 0; loops = Math.floor(clock * (A.alternating ? 2 : 1));
     station15.visible=!!A.rig15;
     current15=A;
-    if(A.rig15){barbell.visible=false;bRackGrp.visible=false;for(const m of dbMeshes)m.visible=false}
+    bRackGrp.scale.y=id==='incline_barbell_press'?1.22:1;
+    if(A.rig15){barbell.visible=false;bRackGrp.visible=id==='incline_barbell_press';for(const m of dbMeshes)m.visible=false}
     if (visible()) draw(0);
   };
   api.focusMuscle = k => {

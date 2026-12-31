@@ -13,7 +13,7 @@
   const KEY = 'fitnha.pro.v1';
   const S = {
     prof: { sex: 'm', age: 22, h: 168, w: 62, waist: '', act: 1.375, std: 'asia', own: false },
-    plan: { mode: 'calisthenics', goal: 'mus', lvl: 0, days: [0, 2, 4], mins: 30, start: '', swaps: {} },
+    plan: { mode: 'calisthenics', goal: 'mus', lvl: 0, days: [0, 2, 4], mins: 30, start: '', swaps: {}, doses: {} },
     done: {}, aiHist: [], ex: 'squat', libMode: 'all', filt: 'all', search: '', exLang: 'vi', selMuscle: 'chest', snd: true, theme: ''
   };
   try {
@@ -34,6 +34,7 @@
   S.plan.days = [...new Set(S.plan.days.map(Number).filter(d => d >= 0 && d < 7))].slice(0, 6);
   if (!['calisthenics', 'gym', 'hybrid'].includes(S.plan.mode)) S.plan.mode = 'calisthenics';
   if (!S.plan.swaps || typeof S.plan.swaps !== 'object') S.plan.swaps = {};
+  if (!S.plan.doses || typeof S.plan.doses !== 'object') S.plan.doses = {};
   const save = () => {
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch { toast('Chưa lưu được thay đổi. Hãy kiểm tra quyền lưu và dung lượng trình duyệt.'); }
@@ -589,7 +590,26 @@
   function sessFor(day,week=viewW){
     const j=sortedDays().indexOf(day);
     if(j<0)return null;
-    const s=planner.session(S.plan,j,week,pendingLight.has(week+'.'+day));
+    const base=planner.session(S.plan,j,week,pendingLight.has(week+'.'+day));
+    const doses=S.plan.doses||{};
+    let extraSecs=0;
+    const items=base.items.map((it,i)=>{
+      const ov=doses[j+'.'+i];
+      if(!ov)return it;
+      const isTime=it.kind==='time';
+      const minV=isTime?5:1, maxV=isTime?(it.id==='stand'?3600:600):100;
+      const nextSets=clamp(Math.round(Number(ov.sets)||it.sets),1,10);
+      const nextV=clamp(Math.round(Number(ov.v)||it.v),minV,maxV);
+      if(nextSets===it.sets&&nextV===it.v)return it;
+      const sideMult=it.side?2:1, rest=it.rest||60;
+      const oldWork=it.sets*(isTime?it.v:it.v*3.5)*sideMult+Math.max(0,it.sets-1)*rest;
+      const newWork=nextSets*(isTime?nextV:nextV*3.5)*sideMult+Math.max(0,nextSets-1)*rest;
+      extraSecs+=newWork-oldWork;
+      return {...it,sets:nextSets,v:nextV,custom:true,defSets:it.sets,defV:it.v};
+    });
+    const mins=extraSecs?Math.max(5,Math.round(base.mins+extraSecs/60)):base.mins;
+    const metSeconds=extraSecs?Math.max(60,Math.round(base.metSeconds+extraSecs*3.8)):base.metSeconds;
+    const s={...base,items,mins,metSeconds};
     s.kcal=Math.round(s.metSeconds*kg()/3600);
     return s;
   }
@@ -623,7 +643,7 @@
     planner,generatePlanAI:previewPlan,
     applyPlan(input) {
       const p=planner.normalize(input);
-      Object.assign(S.plan,p,{swaps:{},start:WKEY});
+      Object.assign(S.plan,p,{swaps:{},doses:{},start:WKEY});
       viewW=0;pendingLight.clear();UNDO.length=0;save();renderPlan();
     }
   });
@@ -656,12 +676,22 @@
       const light=pendingLight.has(viewW+'.'+d);
       const head=s.type==='R'?'Giữ nhịp dễ chịu, có thể nói chuyện.':'Nghỉ '+s.items[0].rest+' giây giữa hiệp hoặc lâu hơn nếu cần.';
       const cards=s.items.map((it,i)=>{
+        const slotKey=j+'.'+i;
         const name=it.name||exName(EXM[it.id]);
         const dose=(EXM[it.id]&&!EXM[it.id].guideOnly?'<img class="dk-set" alt="" loading="lazy" src="assets/images/thumb/'+it.id+'.webp">':'')+'<b>'+name+'</b><span>'+doseStr(it)+'</span>';
         const more=it.slot && planner.alternative(P,j,i,viewW);
-        return '<span class="xi">'+(it.name?'<span class="xn">'+dose+'</span>':'<button class="xn" data-id="'+it.id+'">'+dose+'</button>')+
-          (it.slot&&DKVariants.get(it.id)?'<details class="dk-choices" data-index="'+j+'.'+i+'"><summary>'+(S.exLang==='en'?'Variants':'Biến thể')+'</summary></details>':'')+
-          (more?'<button class="sw" data-k="'+j+'.'+i+'" aria-label="Đổi '+name+'" title="Đổi sang '+EXM[more].name+'">'+SWAP+'</button>':'')+'</span>';
+        const isTime=it.kind==='time';
+        const step=isTime?(it.v>=120?60:5):1;
+        const minV=isTime?5:1, maxV=isTime?(it.id==='stand'?3600:600):100;
+        const unitLbl=isTime?'Giây':'Rep';
+        const doseBar=`<div class="dk-dose-bar" role="group" aria-label="Chỉnh số hiệp và ${unitLbl.toLowerCase()} cho ${esc(name)}">`
+          +`<div class="dk-dose-grp"><span>Hiệp</span><button type="button" data-dose-k="${slotKey}" data-dose-f="sets" data-dose-d="-1"${it.sets<=1?' disabled':''} aria-label="Giảm số hiệp">−</button><input class="dk-dose-in" type="number" inputmode="numeric" min="1" max="10" value="${it.sets}" data-dose-in="${slotKey}" data-dose-f="sets" aria-label="Số hiệp ${esc(name)}"><button type="button" data-dose-k="${slotKey}" data-dose-f="sets" data-dose-d="1"${it.sets>=10?' disabled':''} aria-label="Tăng số hiệp">+</button></div>`
+          +`<div class="dk-dose-grp"><span>${unitLbl}</span><button type="button" data-dose-k="${slotKey}" data-dose-f="v" data-dose-d="-${step}"${it.v<=minV?' disabled':''} aria-label="Giảm ${unitLbl.toLowerCase()}">−</button><input class="dk-dose-in" type="number" inputmode="numeric" min="${minV}" max="${maxV}" value="${it.v}" data-dose-in="${slotKey}" data-dose-f="v" aria-label="${unitLbl} ${esc(name)}"><button type="button" data-dose-k="${slotKey}" data-dose-f="v" data-dose-d="${step}"${it.v>=maxV?' disabled':''} aria-label="Tăng ${unitLbl.toLowerCase()}">+</button></div>`
+          +(it.custom?`<button type="button" class="dk-dose-rst" data-dose-rst="${slotKey}" title="Đặt về mặc định" aria-label="Đặt số hiệp và rep về mặc định">↺</button>`:'')
+          +`</div>`;
+        return `<div class="xi${it.custom?' is-custom':''}"><div class="xi-top">`+(it.name?'<span class="xn">'+dose+'</span>':'<button class="xn" data-id="'+it.id+'">'+dose+'</button>')+
+          (it.slot&&DKVariants.get(it.id)?'<details class="dk-choices" data-index="'+slotKey+'"><summary>'+(S.exLang==='en'?'Variants':'Biến thể')+'</summary></details>':'')+
+          (more?'<button class="sw" data-k="'+slotKey+'" aria-label="Đổi '+name+'" title="Đổi sang '+EXM[more].name+'">'+SWAP+'</button>':'')+`</div>${doseBar}</div>`;
       }).join('');
       return `<div class="dr${td?' today':''}${ok?' done':''}">${dh}<div class="db"><h3>${s.title}${s.location?' · '+s.location:''}</h3><p class="dm">Khoảng ${s.mins} phút · Mức gắng sức ${s.rpe}/10 · ~${nf(s.kcal)} kcal</p><div class="ib"><i style="width:${s.rpe*10}%"></i></div><p class="dm">${head}</p><div class="xs">${cards}</div></div><div class="ac"><button class="go" data-go="${d}">Bắt đầu</button>
       <button class="ok" data-easy="${d}" aria-pressed="${light}">${light?'Về buổi thường':'Giảm tải buổi này'}</button>
@@ -671,7 +701,7 @@
   }
 
   $('#planGear').onchange=e=>planSet('gear',e.target.value);
-  const planSet = (k, v) => { pendingLight.clear(); S.plan[k] = k==='days'?planner.normalize({days:v}).days:v; S.plan.swaps = {}; UNDO.length = 0; save(); renderPlan(); };
+  const planSet = (k, v) => { pendingLight.clear(); S.plan[k] = k==='days'?planner.normalize({days:v}).days:v; S.plan.swaps = {}; S.plan.doses = {}; UNDO.length = 0; save(); renderPlan(); };
   $('#planMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('mode', b.dataset.v); });
   $('#goal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('goal', b.dataset.v); });
   $('#lvl').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('lvl', +b.dataset.v); });
@@ -694,7 +724,48 @@
     const used=Array.from(panel.closest('.xs').querySelectorAll('.xn[data-id]'),x=>x.dataset.id).filter(x=>x!==id);
     panel.insertAdjacentHTML('beforeend',DKVariants.buttons(id,S.exLang,used,'data-slot="'+panel.dataset.index+'"'));
   },true);
+  function setDose(slotKey, field, nextVal) {
+    const [j, i] = slotKey.split('.').map(Number);
+    const day = sortedDays()[j];
+    const base = planner.session(S.plan, j, viewW, pendingLight.has(viewW + '.' + day))?.items?.[i];
+    if (!base) return;
+    if (!S.plan.doses || typeof S.plan.doses !== 'object') S.plan.doses = {};
+    const prev = S.plan.doses[slotKey];
+    const cur = { sets: prev?.sets ?? base.sets, v: prev?.v ?? base.v };
+    const isTime = base.kind === 'time';
+    const minV = isTime ? 5 : 1, maxV = isTime ? (base.id === 'stand' ? 3600 : 600) : 100;
+    if (field === 'sets') cur.sets = clamp(Math.round(nextVal), 1, 10);
+    else cur.v = clamp(Math.round(nextVal), minV, maxV);
+    UNDO.push({ type: 'dose', k: slotKey, prev: prev ? { ...prev } : undefined });
+    if (cur.sets === base.sets && cur.v === base.v) delete S.plan.doses[slotKey];
+    else S.plan.doses[slotKey] = cur;
+    save(); renderPlan();
+  }
+  $('#rows').addEventListener('change', e => {
+    const inp = e.target.closest('[data-dose-in]'); if (!inp) return;
+    const n = Math.round(Number(inp.value));
+    if (Number.isFinite(n)) setDose(inp.dataset.doseIn, inp.dataset.doseF, n);
+    else renderPlan();
+  });
   $('#rows').addEventListener('click', e => {
+    const dBtn = e.target.closest('[data-dose-k]');
+    if (dBtn) {
+      const grp = dBtn.closest('.dk-dose-grp');
+      const curIn = grp?.querySelector('.dk-dose-in');
+      const next = (Number(curIn?.value) || 0) + Number(dBtn.dataset.doseD);
+      setDose(dBtn.dataset.doseK, dBtn.dataset.doseF, next);
+      return;
+    }
+    const dRst = e.target.closest('[data-dose-rst]');
+    if (dRst) {
+      const k = dRst.dataset.doseRst;
+      if (S.plan.doses?.[k]) {
+        UNDO.push({ type: 'dose', k, prev: { ...S.plan.doses[k] } });
+        delete S.plan.doses[k];
+        save(); renderPlan(); toast('Đã đặt lại số hiệp và rep mặc định.');
+      }
+      return;
+    }
     const easy=e.target.closest('[data-easy]');
     if(easy){const k=viewW+'.'+easy.dataset.easy; if(pendingLight.has(k)) pendingLight.delete(k);else pendingLight.add(k);renderPlan();return;}
     const go = e.target.closest('[data-go]'); if (go) { startWorkout(+go.dataset.go); return; }
@@ -717,10 +788,23 @@
     const [j,i]=k.split('.').map(Number);
     const nx=requested||planner.alternative(S.plan,j,i,viewW);
     if(!nx){toast('Chưa có bài khác phù hợp.');return;}
-    UNDO.push({k,prev:S.plan.swaps[k]});S.plan.swaps[k]=nx;
+    const prevDose=S.plan.doses?.[k]?{...S.plan.doses[k]}:undefined;
+    UNDO.push({type:'swap',k,prev:S.plan.swaps[k],prevDose});
+    S.plan.swaps[k]=nx;
+    if(S.plan.doses)delete S.plan.doses[k];
     save();renderPlan();toast('Đã đổi sang '+exName(EXM[nx])+'.');
   }
-  $('#undo').onclick = () => { const u = UNDO.pop(); if (!u) return; if (u.prev) S.plan.swaps[u.k] = u.prev; else delete S.plan.swaps[u.k]; save(); renderPlan(); toast('Đã hoàn tác.'); };
+  $('#undo').onclick = () => {
+    const u = UNDO.pop(); if (!u) return;
+    if (u.type === 'dose') {
+      if (!S.plan.doses || typeof S.plan.doses !== 'object') S.plan.doses = {};
+      if (u.prev) S.plan.doses[u.k] = u.prev; else delete S.plan.doses[u.k];
+    } else {
+      if (u.prev) S.plan.swaps[u.k] = u.prev; else delete S.plan.swaps[u.k];
+      if (u.prevDose) S.plan.doses[u.k] = u.prevDose; else if (S.plan.doses) delete S.plan.doses[u.k];
+    }
+    save(); renderPlan(); toast('Đã hoàn tác.');
+  };
 
   const PL = { on: false, st: [], i: 0, left: 0, cnt: 0, pz: false, day: -1, el: 0, kc: 0, last: 0, sess: null, fin: false, cam: true, camReady: false, camDrive: false, camOpening: false };
   function completed(s) {

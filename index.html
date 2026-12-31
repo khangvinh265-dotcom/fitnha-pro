@@ -6,8 +6,8 @@
 <title>DK Fitness: tập đúng form, ăn đúng lượng, lịch tập rõ ràng</title>
 <link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
 <link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
-<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 160 bài Calisthenics và Gym, 160 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
-<meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập 4 tuần.">
+<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 160 bài Calisthenics và Gym, 160 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập theo tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
+<meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập theo tuần.">
 <link rel="preload" href="assets/css/style.css" as="style">
 <link rel="stylesheet" href="assets/css/dk-noir.css?v=2">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noi-dung-latin.woff2" crossorigin>
@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="18.0-musq">
+<meta name="dk-release" content="18.1-weekly">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
 <link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
 <link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.8">
@@ -79,7 +79,7 @@
       </div>
       <div class="dk-quickstart" role="region" aria-label="Bắt đầu nhanh">
         <a class="dk-qs-card" href="#luyen-tap"><span class="dk-qs-num">1</span><div><b>Xem mẫu 3D &amp; kỹ thuật</b><small>160 bài tập 3D xoay 360°, tô đỏ nhóm cơ đang tập.</small></div></a>
-        <button type="button" class="dk-qs-card" data-setup><span class="dk-qs-num">2</span><div><b>Lập lịch tập 4 tuần</b><small>Trả lời 4 bước ngắn, tự chia buổi theo ngày rảnh.</small></div></button>
+        <button type="button" class="dk-qs-card" data-setup><span class="dk-qs-num">2</span><div><b>Lập lịch tập theo tuần</b><small>Trả lời 4 bước ngắn, tự chia buổi theo ngày rảnh.</small></div></button>
         <a class="dk-qs-card" href="#dinh-duong"><span class="dk-qs-num">3</span><div><b>Tính BMI &amp; dinh dưỡng</b><small>Biết ngay calo &amp; lượng đạm phù hợp cơ thể.</small></div></a>
       </div>
       <div class="dk-head dk-sub"><h2>Tập theo nhóm cơ</h2><a href="#luyen-tap">Thư viện ↗</a></div>
@@ -128,7 +128,7 @@
       <div class="ar-list">
         <h2 id="areasH">Khám phá DK Fitness</h2>
         <a class="ar cur" href="#luyen-tap"><strong>Luyện tập</strong><span class="ar-d">Xem kỹ thuật và lỗi thường gặp. 160 mô hình 3D, 86 bài có Camera AI.</span><span class="ar-n"><b>160</b> bài tập</span></a>
-        <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
+        <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ theo tuần.</span><span class="ar-n"><b>7</b> ngày</span></a>
         <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
         <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
       </div>
@@ -174,7 +174,7 @@
       <div class="ai-plan-drawer" id="aiPlanDrawer" hidden>
         <div class="ai-plan-hd">
           <div>
-            <b>Tự xếp lịch 4 tuần</b>
+            <b>Tự xếp lịch tập</b>
             <div class="ai-plan-stats" id="aiPlanProfileTxt">Chọn ngày rảnh và dụng cụ. Lịch được tính ngay trên thiết bị của bạn.</div>
           </div>
           <button type="button" class="lt-close-drawer" id="aiPlanCloseBtn" style="display:inline-flex">Đóng</button>
@@ -234,7 +234,7 @@
         <div class="ai-plan-result" id="aiPlanResult" hidden>
           <div id="aiPlanOutput"></div>
           <div class="res-acts">
-            <button type="button" class="pri" id="aiPlanApplyBtn">Áp dụng vào Lịch tập 4 tuần</button>
+            <button type="button" class="pri" id="aiPlanApplyBtn">Áp dụng vào Lịch tập</button>
             <button type="button" id="aiPlanRegenBtn">Tạo phương án khác</button>
           </div>
         </div>
@@ -554,7 +554,7 @@
 <div class="view" id="lich-trinh">
 <header class="vh">
   <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/chung-chan.webp" width="960" height="960" alt="" loading="lazy"></div>
-  <div class="wrap"><h2>Lịch tập 4 tuần</h2><p class="sub">Chọn ngày rảnh và số phút tối đa. Lịch tự chia buổi tập, dành chỗ cho nghỉ ngơi và giảm tải ở tuần 4.</p></div>
+  <div class="wrap"><h2>Lịch tập theo tuần</h2><p class="sub">Chọn ngày rảnh và số phút tối đa. Lịch tự chia buổi tập và dành chỗ cho ngày nghỉ phục hồi.</p></div>
 </header>
 <section id="lich" class="band">
   <div class="wrap">
@@ -593,12 +593,11 @@
         <label id="homeGear">Dụng cụ ở nhà
           <select id="planGear"><option value="basic">Tường và sàn</option><option value="bar">Có xà thấp</option><option value="full">Có xà thấp và xà cao</option><option value="db">Có đôi tạ đơn</option></select>
         </label>
-        <label><input id="planIncrease" type="checkbox"> Tăng dần ở tuần 2–3 khi đã tập vững</label>
       </div>
       <p id="planWhy" aria-live="polite"></p>
       <details><summary>Cách xếp lịch và lưu ý khi tập</summary>
         <p>Lịch dành cho người lớn khỏe mạnh. 3 buổi Full Body; 4 buổi Upper/Lower; 5 buổi Push/Pull/Leg/Upper/Lower; 6 buổi Push/Pull/Leg hai vòng. Người mới và lịch toàn thân sát ngày được giảm tải. Chọn thời lượng phù hợp và nghỉ thêm khi cần.</p>
-        <p>Chỉ bật tăng dần khi bạn hoàn thành các hiệp với tư thế ổn định và còn sức. Mỗi tuần thêm 1 lần hoặc 5 giây mỗi hiệp nếu thời gian cho phép. Tuần 4 tập nhẹ hơn. Nếu đau, hãy dừng bài. Khi đang chấn thương hoặc có hạn chế vận động, hãy hỏi chuyên gia trước khi tập.</p>
+        <p>Khi đã hoàn thành các hiệp với tư thế ổn định và còn sức, bạn có thể tăng nhẹ số lần lặp hoặc mức tạ ở các buổi sau. Nếu đau, hãy dừng bài. Khi đang chấn thương hoặc có hạn chế vận động, hãy hỏi chuyên gia trước khi tập.</p>
         <p>Tham khảo <a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener">ACSM</a>, <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842" target="_blank" rel="noopener">Mayo Clinic</a>, <a href="https://jeffnippard.com/products/fundamentals-hypertrophy-program" target="_blank" rel="noopener">Jeff Nippard</a> và <a href="https://www.nerdfitness.com/blog/beginner-body-weight-workout-burn-fat-build-muscle/" target="_blank" rel="noopener">Steve Kamb</a>.</p>
       </details>
     </div>
@@ -607,11 +606,10 @@
       <div class="st"><span>Năng lượng tiêu hao</span><b id="stK">0</b><small>kcal/tuần, ước tính theo MET</small></div>
       <div class="st"><span>Thời gian tập</span><b id="stM">0</b><small>phút mỗi tuần</small></div>
     </div>
-    <h3 class="h3">Chu kỳ 4 tuần</h3>
-    <div class="ws" id="ws" role="group" aria-label="Xem tuần trong chu kỳ"></div>
+    <h3 class="h3">Lịch tập tuần này</h3>
     <p class="rpe">Mức gắng sức 6/10 là vừa sức, vẫn còn dư vài lần lặp. Mỗi buổi gồm 5 phút khởi động và 2 phút thả lỏng. Dừng khi đau. Chọn tên bài để xem cách tập.</p>
     <div class="ws-resume" hidden></div><div class="rows" id="rows"></div>
-    <div class="pa"><button id="undo">Hoàn tác đổi bài</button><button id="restart">Bắt đầu lại từ tuần 1</button></div>
+    <div class="pa"><button id="undo">Hoàn tác đổi bài</button></div>
   </div>
 </section>
 <section class="band">

@@ -559,8 +559,8 @@
   let now = new Date(), dow = (now.getDay() + 6) % 7, mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let WKEY = ymd(mon); if (!/^\d{4}-\d\d-\d\d$/.test(S.plan.start || '')) S.plan.start = WKEY;
-  const pw = () => { const [y, m, d] = S.plan.start.split('-').map(Number); return ((Math.round((mon - new Date(y, m - 1, d)) / 864e5 / 7) % 4) + 4) % 4; };
-  let viewW = pw();
+  const pw = () => 0;
+  let viewW = 0;
   const DS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   const planner=window.createDKPlanner(EX);
   Object.assign(S.plan,planner.normalize(S.plan));
@@ -615,7 +615,7 @@
       return '<li><b>'+DS[d]+' · '+s.title+(s.location?' · '+s.location:'')+' · '+s.mins+' phút</b><div>'+
         s.items.map(it=>(it.name||exName(EXM[it.id]))+' '+doseStr(it)).join(' · ')+'</div></li>';
     });
-    const html='<b>Tuần đầu · '+p.days.length+' buổi</b><ol class="dk-preview">'+list.join('')+'</ol><p>'+planWarning(p)+'</p>'+
+    const html='<b>Lịch tuần · '+p.days.length+' buổi</b><ol class="dk-preview">'+list.join('')+'</ol><p>'+planWarning(p)+'</p>'+
       '<p>Đã tính 5 phút khởi động, các khoảng nghỉ và 2 phút thả lỏng. Dừng nếu thấy đau. Nếu đang chấn thương, hãy hỏi chuyên gia trước khi tập.</p>';
     return {html,source:'local',text:html.replace(/<[^>]*>/g,' ').trim()};
   }
@@ -643,19 +643,16 @@
     $('#planWhy').textContent=planWarning(P);
     $('#homeGear').hidden=P.mode==='gym';
     $('#planGear').value=P.gear;
-    $('#planIncrease').checked=P.increase;
-    const WK=[['Tuần 1','Làm quen'],['Tuần 2',P.increase?'Tăng nhẹ':'Giữ nhịp'],['Tuần 3',P.increase?'Thêm một chút':'Củng cố'],['Tuần 4','Giảm tải']];
     $$('#splitPresets [data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days.length));
     const ss = days.map(d => ({ d, s: sessFor(d) })), dn = days.filter(d => S.done[WKEY + ':' + d]).length;
     $('#stDone').textContent = `${dn}/${days.length}`; $('#stBar').style.width = (days.length ? dn / days.length * 100 : 0) + '%';
     $('#stK').textContent = '~' + nf(Math.round(ss.reduce((a, x) => a + x.s.kcal, 0) / 10) * 10);
     $('#stM').textContent = nf(ss.reduce((a, x) => a + x.s.mins, 0));
-    $('#ws').innerHTML = WK.map((x, i) => { const r = rpeOf(i); return `<button data-w="${i}" aria-pressed="${i === viewW}"><span>${x[0]}${i === cw ? ' · tuần này' : ''}</span><b>${x[1]}</b><i><u style="width:${r * 10}%"></u></i><small>Độ mệt ${r}/10</small></button>`; }).join('');
     $('#rows').innerHTML = DS.map((dl, d) => {
-      const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + d + 7*(viewW-cw)), dd = `${dt.getDate()}/${dt.getMonth() + 1}`, x = ss.find(y => y.d === d), td = d === dow && viewW===cw;
+      const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + d), dd = `${dt.getDate()}/${dt.getMonth() + 1}`, x = ss.find(y => y.d === d), td = d === dow;
       const dh = `<div class="dh"><b class="dn">${dl}</b><span class="dd">${dd}</span>${td ? '<span class="tg">Hôm nay</span>' : ''}</div>`;
       if (!x) return `<div class="dr rest${td ? ' today' : ''}">${dh}<p>Nghỉ phục hồi. Có thể đi bộ nhẹ nếu thấy thoải mái.</p></div>`;
-      const s=x.s, j=days.indexOf(d), ok=!!S.done[ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+7*(viewW-cw)))+':'+d];
+      const s=x.s, j=days.indexOf(d), ok=!!S.done[WKEY+':'+d];
       const light=pendingLight.has(viewW+'.'+d);
       const head=s.type==='R'?'Giữ nhịp dễ chịu, có thể nói chuyện.':'Nghỉ '+s.items[0].rest+' giây giữa hiệp hoặc lâu hơn nếu cần.';
       const cards=s.items.map((it,i)=>{
@@ -667,14 +664,13 @@
           (more?'<button class="sw" data-k="'+j+'.'+i+'" aria-label="Đổi '+name+'" title="Đổi sang '+EXM[more].name+'">'+SWAP+'</button>':'')+'</span>';
       }).join('');
       return `<div class="dr${td?' today':''}${ok?' done':''}">${dh}<div class="db"><h3>${s.title}${s.location?' · '+s.location:''}</h3><p class="dm">Khoảng ${s.mins} phút · Mức gắng sức ${s.rpe}/10 · ~${nf(s.kcal)} kcal</p><div class="ib"><i style="width:${s.rpe*10}%"></i></div><p class="dm">${head}</p><div class="xs">${cards}</div></div><div class="ac"><button class="go" data-go="${d}">Bắt đầu</button>
-      ${viewW!==3?'<button class="ok" data-easy="'+d+'" aria-pressed="'+light+'">'+(light?'Về buổi thường':'Giảm tải buổi này')+'</button>':''}
-      ${viewW===cw&&d<=dow?(S.done[WKEY+':'+d]?.fromWorkouts?'<a class="ok" href="#dkTrainingLog">Đã tập · Nhật ký ↗</a>':'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>'):''}</div></div>`;
+      <button class="ok" data-easy="${d}" aria-pressed="${light}">${light?'Về buổi thường':'Giảm tải buổi này'}</button>
+      ${d<=dow?(S.done[WKEY+':'+d]?.fromWorkouts?'<a class="ok" href="#dkTrainingLog">Đã tập · Nhật ký ↗</a>':'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>'):''}</div></div>`;
     }).join('');
     $('#undo').disabled = !UNDO.length; document.dispatchEvent(new Event('dk-plan'));
   }
 
   $('#planGear').onchange=e=>planSet('gear',e.target.value);
-  $('#planIncrease').onchange=e=>{S.plan.increase=e.target.checked;save();renderPlan();};
   const planSet = (k, v) => { pendingLight.clear(); S.plan[k] = k==='days'?planner.normalize({days:v}).days:v; S.plan.swaps = {}; UNDO.length = 0; save(); renderPlan(); };
   $('#planMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('mode', b.dataset.v); });
   $('#goal').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) planSet('goal', b.dataset.v); });
@@ -690,7 +686,6 @@
     });
   }
   $('#days').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; const d = +b.dataset.v, ds = S.plan.days; if (ds.includes(d)) { if (ds.length === 1) { toast('Cần ít nhất 1 ngày tập mỗi tuần.'); return; } planSet('days', ds.filter(x => x !== d)); } else { if (ds.length >= 6) { toast('Tối đa 6 buổi/tuần.'); return; } planSet('days', [...ds, d]); } });
-  $('#ws').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; viewW = +b.dataset.w; renderPlan(); });
   // Build equipment buttons only for opened rows, including keyboard activation.
   $('#rows').addEventListener('toggle',ev=>{
     const panel=ev.target;
@@ -703,7 +698,7 @@
     const easy=e.target.closest('[data-easy]');
     if(easy){const k=viewW+'.'+easy.dataset.easy; if(pendingLight.has(k)) pendingLight.delete(k);else pendingLight.add(k);renderPlan();return;}
     const go = e.target.closest('[data-go]'); if (go) { startWorkout(+go.dataset.go); return; }
-    const ok = e.target.closest('[data-ok]'); if (ok && +ok.dataset.ok<=dow && viewW===pw()) { const k = WKEY + ':' + ok.dataset.ok; if (S.done[k]) delete S.done[k]; else S.done[k] = {...completed(sessFor(+ok.dataset.ok)),date:ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+Number(ok.dataset.ok)))}; save(); renderPlan(); return; }
+    const ok = e.target.closest('[data-ok]'); if (ok && +ok.dataset.ok <= dow) { const k = WKEY + ':' + ok.dataset.ok; if (S.done[k]) delete S.done[k]; else S.done[k] = {...completed(sessFor(+ok.dataset.ok)),date:ymd(new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+Number(ok.dataset.ok)))}; save(); renderPlan(); return; }
     const variant=e.target.closest('[data-slot]');
     if(variant){
       const k=variant.dataset.slot,id=variant.dataset.variant;
@@ -726,7 +721,6 @@
     save();renderPlan();toast('Đã đổi sang '+exName(EXM[nx])+'.');
   }
   $('#undo').onclick = () => { const u = UNDO.pop(); if (!u) return; if (u.prev) S.plan.swaps[u.k] = u.prev; else delete S.plan.swaps[u.k]; save(); renderPlan(); toast('Đã hoàn tác.'); };
-  $('#restart').onclick = () => { S.plan.start = WKEY; S.plan.increase=false; pendingLight.clear(); viewW = 0; save(); renderPlan(); toast('Chu kỳ bắt đầu lại từ tuần 1.'); };
 
   const PL = { on: false, st: [], i: 0, left: 0, cnt: 0, pz: false, day: -1, el: 0, kc: 0, last: 0, sess: null, fin: false, cam: true, camReady: false, camDrive: false, camOpening: false };
   function completed(s) {
@@ -1136,7 +1130,7 @@
     if(!lastAiPlanCfg)return;
     FIT.applyPlan(lastAiPlanCfg);
     setAiPlanOpen(false);go('#lich-trinh',true);
-    toast('Đã áp dụng đúng lịch vừa xem. Bắt đầu từ tuần 1.');
+    toast('Đã áp dụng lịch tập mới.');
   };
   FIT.foods=FOODS;
   FIT.nutri=nutri;

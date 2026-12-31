@@ -74,14 +74,14 @@ const marked=(d)=>!!S.done[shownWeek+':'+d];
 function preview(){
  const {dow,week}=F.weekInfo(),days=S.plan.days,active=slots[chosen];
  const next=days.find(d=>d>chosen)??days[0],wraps=next<=chosen;
- const workout=active||(wraps?P.session(S.plan,days.indexOf(next),(week+1)%4):slots[next]);
+ const workout=active||(wraps?P.session(S.plan,days.indexOf(next),0):slots[next]);
  const title=active?(section[active.type]||active.title):'Ngày nghỉ';
  const tag=chosen===dow?(active?.location||(active?.type==='R'?'Tập nhẹ':active?S.plan.mode==='gym'?'Phòng gym':'Tại nhà':'Phục hồi')):label(chosen);
  const focus=active?.title.split(' · ')[1];
  const description=active?`${focus?focus+'<br>':''}${active.items.length} bài · ${active.mins} phút${chosen===dow?'':' · '+(active.location||(active.type==='R'?'Tập nhẹ':S.plan.mode==='gym'?'Phòng gym':'Tại nhà'))}`:`Buổi tới · ${label(next)}${wraps?' tuần sau':''}<br>${section[workout.type]||workout.title} · ${workout.mins} phút`;
  const src='assets/images/studio/'+(images[active?.type]||'pullup')+'.webp';
  if($('#dkFigure').getAttribute('src')!==src)$('#dkFigure').src=src;
- $('#dkMain').innerHTML=`<div class="dk-kicker">${tag} <i></i> Tuần ${week+1}/4</div><h2>${title}</h2><p>${description}</p><div class="dk-actions">${active?`<button data-start="${chosen}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.8Q3 1 4 1.5L14 7.4Q15 8 14 8.6L4 14.5Q3 15 3 14.2Z" fill="currentColor"/></svg>${marked(chosen)?'Tập lại':'Bắt đầu'}</button>`:`<button ${wraps?'data-upcoming':`data-day="${next}"`}>Xem buổi tới →</button>`}<a href="#lich-trinh">Lịch tập ↗</a></div>`;
+ $('#dkMain').innerHTML=`<div class="dk-kicker">${tag}</div><h2>${title}</h2><p>${description}</p><div class="dk-actions">${active?`<button data-start="${chosen}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.8Q3 1 4 1.5L14 7.4Q15 8 14 8.6L4 14.5Q3 15 3 14.2Z" fill="currentColor"/></svg>${marked(chosen)?'Tập lại':'Bắt đầu'}</button>`:`<button ${wraps?'data-upcoming':`data-day="${next}"`}>Xem buổi tới →</button>`}<a href="#lich-trinh">Lịch tập ↗</a></div>`;
 }
 function overview(){
  const {dow,week,WKEY,get}=F.weekInfo(),days=S.plan.days;
@@ -134,7 +134,7 @@ const questions=[
  ['Bạn muốn tập để làm gì?',()=>choices('goal',[['mus','Tăng cơ'],['fat','Giảm mỡ'],['end','Sức bền']])+'<h3>Trình độ hiện tại</h3>'+choices('lvl',[[0,'Mới tập'],[1,'Trung bình'],[2,'Nâng cao']])],
  ['Bạn tập ở đâu?',()=>choices('mode',[['calisthenics','Tại nhà','pushup'],['gym','Phòng gym','leg_press'],['hybrid','Kết hợp','hammer_curl']])+(draft.mode==='gym'?'<p>Lịch gym sử dụng máy tập, tạ và ghế. Bạn có thể đổi bài sau khi áp dụng.</p>':'<h3>Dụng cụ tại nhà</h3>'+choices('gear',[['basic','Tường và sàn','wall_pushup'],['bar','Xà thấp','inverted_row'],['full','Xà thấp và cao','pullup'],['db','Đôi tạ đơn','bicep_curl']]))],
  ['Bạn rảnh ngày nào?',()=>`<div class="dk-days">${P.dayNames.map((v,d)=>`<button data-free="${d}" aria-pressed="${draft.days.includes(d)}" ${draft.days.includes(d)?draft.days.length===1?'disabled':'':draft.days.length===6?'disabled':''}>${v}</button>`).join('')}</div><p>${draft.days.length} buổi · ${P.structure(draft)}</p><h3>Tối đa mỗi buổi</h3>`+choices('mins',[20,30,45,60,75,90].map(v=>[v,v+' phút']))],
- ['Lịch tập của bạn',()=>F.generatePlanAI(draft).html+'<button data-other>Tạo phương án khác</button><p>Áp dụng sẽ bắt đầu lại ở tuần 1 và thay các bài đã đổi.</p>']
+ ['Lịch tập của bạn',()=>F.generatePlanAI(draft).html+'<button data-other>Tạo phương án khác</button><p>Áp dụng sẽ cập nhật lịch tuần mới và thay các bài đã đổi.</p>']
 ];
 function setup(){
  const [title,content]=questions[step];
@@ -158,15 +158,8 @@ document.addEventListener('click',e=>{
    preview();
  }
  else if('upcoming' in d){
-   const {week}=F.weekInfo();
-   if(week===3){
-     const s=P.session(S.plan,0,0);
-     panel('Tuần 1 · Chu kỳ tiếp theo',s.title,`<p>${P.dayNames[S.plan.days[0]]} · ${s.mins} phút</p>`+s.items.map(i=>`<div class="dk-between">${i.name||book[i.id].name}<b>${i.sets} × ${i.v} ${i.kind==='time'?'giây':'lần'}${i.side?' mỗi bên':''}</b></div>`).join(''),'<button data-close>Đóng</button>');
-   }else{
-     location.hash='lich-trinh';
-     $('#ws [data-w="'+(week+1)+'"]').click();
-     setTimeout(()=>$('#rows .dr:not(.rest)').scrollIntoView(),150);
-   }
+   const s=P.session(S.plan,0,0);
+   panel('Buổi đầu tuần tới',s.title,`<p>${P.dayNames[S.plan.days[0]]} · ${s.mins} phút</p>`+s.items.map(i=>`<div class="dk-between">${i.name||book[i.id].name}<b>${i.sets} × ${i.v} ${i.kind==='time'?'giây':'lần'}${i.side?' mỗi bên':''}</b></div>`).join(''),'<button data-close>Đóng</button>');
  }
  else if('start' in d)F.startDay(+d.start);
  else if('journal' in d){if(window.DKMusq?.openQuickLog)window.DKMusq.openQuickLog('food');else journal();}

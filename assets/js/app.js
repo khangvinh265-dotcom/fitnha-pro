@@ -930,127 +930,6 @@
   document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return; const h = a.getAttribute('href'); if (h.length < 2 || !document.getElementById(h.slice(1))) return; e.preventDefault(); go(h); });
   window.addEventListener('popstate', () => go(location.hash, false));
 
-  const PKEY = 'kkp.points.v1', MAX = 10000, DAY_CAP = 1500, BONUS10 = 1200, PER_MIN = 12;
-  const STAGES = [
-    { at: 0, n: 'Khởi đầu', d: 'Ghi buổi đầu tiên để bắt đầu tích điểm.' },
-    { at: 1000, n: 'Làm quen', d: 'Bạn đã vượt mốc 1.000 điểm.' },
-    { at: 2500, n: 'Săn chắc', d: 'Bạn đã đạt một phần tư chặng đường.' },
-    { at: 4500, n: 'Định hình', d: 'Bạn đã vượt mốc 4.500 điểm.' },
-    { at: 7000, n: 'Rõ cơ', d: 'Bạn đã vượt mốc 7.000 điểm.' },
-    { at: 10000, n: 'Sáu múi', d: 'Bạn đã đạt điểm tối đa của mùa này.' }
-  ];
-  const INT = { light: { n: 'Nhẹ', x: 'Đi bộ, giãn cơ, yoga', f: 1 }, mod: { n: 'Vừa', x: 'Calisthenics, Gym theo lịch', f: 1.25 }, hard: { n: 'Cao', x: 'HIIT, tạ nặng, chạy nhanh', f: 1.5 } };
-  let P = { total: 0, train: {}, mins: 0, log: [], bonus: {}, bonus10: false, aiDay: {}, timer: null };
-  try { const o = JSON.parse(localStorage.getItem(PKEY) || 'null'); if (o && typeof o === 'object') P = Object.assign(P, o); } catch (e) {}
-  if (!P.train || typeof P.train !== 'object') P.train = {}; if (!Array.isArray(P.log)) P.log = []; if (!P.bonus || typeof P.bonus !== 'object') P.bonus = {}; if (!P.aiDay || typeof P.aiDay !== 'object') P.aiDay = {};
-  P.total = clamp(+P.total || 0, 0, MAX); P.mins = +P.mins || 0;
-  const saveP = () => { try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch (e) {} };
-  const stageIx = t => { let i = 0; STAGES.forEach((s, k) => { if (t >= s.at) i = k; }); return i; };
-  const streakEnd = k => { let n = 0; while (P.train[k]) { n++; k = shift(k, -1); } return n; };
-  const streak = () => { const t = today(); return P.train[t] ? streakEnd(t) : streakEnd(shift(t, -1)); };
-  function sessionPts(min, f) {
-    const t = today(), first = !P.train[t], st = first ? streakEnd(shift(t, -1)) + 1 : streakEnd(t);
-    const base = Math.round(min * PER_MIN * f), milestone = min >= 20 ? 50 : 0, sb = first ? Math.min(st, 7) * 10 : 0;
-    const room = Math.max(0, DAY_CAP - (P.train[t] || 0)), raw = min >= 1 ? base + milestone + sb : 0;
-    return { pts: Math.min(raw, room), base, milestone, sb, st, capped: raw > room };
-  }
-  function addTotal(pts, reason, kind = 'bonus', meta = {}) {
-    const before = P.total; P.total = Math.min(MAX, before + Math.max(0, pts)); const got = P.total - before;
-    P.log.unshift({ ts: Date.now(), pts: got, reason, kind, ...meta }); P.log = P.log.slice(0, 80); saveP();
-    const s0 = stageIx(before), s1 = stageIx(P.total); renderAll();
-    if (got > 0) floatGain(got); if (s1 > s0) setTimeout(() => levelUp(s1), 900); return got;
-  }
-  function recordTraining(min, f, label) {
-    min = Math.floor(min); if (min < 1) { toast('Buổi tập cần ít nhất 1 phút để được tính điểm.'); return -1; }
-    const r = sessionPts(min, f), t = today(); P.train[t] = (P.train[t] || 0) + r.pts || P.train[t] || 1; P.mins += min;
-    const got = addTotal(r.pts, label || 'Buổi tập', 'train', { min });
-    toast(`+${nf(got)} điểm cho ${min} phút tập.`);
-    if (!P.bonus10 && streakEnd(t) >= 10) { P.bonus10 = true; setTimeout(() => { addTotal(BONUS10, 'Thưởng chuỗi 10 ngày liên tiếp', 'bonus'); toast('Chuỗi 10 ngày liên tiếp! Thưởng thêm 1.200 điểm.'); }, 1900); }
-    return got;
-  }
-  function dailyBonus(key, pts, reason) { const t = today(); if (P.bonus[key] === t) return 0; P.bonus[key] = t; return addTotal(pts, reason, 'bonus'); }
-  window.KKP = { recordTraining, dailyBonus, get points() { return P.total; } };
-
-  let UID = 0;
-  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mix = (a, b, t) => '#' + hx(a).map((v, i) => Math.round(v + (hx(b)[i] - v) * t).toString(16).padStart(2, '0')).join('');
-  function avatarSVG(p, attrs = '') {
-    p = clamp(p, 0, 1); const u = 'kav' + (++UID), f = v => v.toFixed(1), X = v => (100 + v).toFixed(1), op = v => clamp(v, 0, 1).toFixed(2);
-    const n = 7 + 2 * p, S = 38 + 12 * p, C = 37 + 7 * p, W = 38 - 9 * p, B = 7 * (1 - p), Hh = 35 - 4 * p, dR = 10 + 5 * p, ua = 7.5 + 4.5 * p, fa = 6.5 + 2 * p, th = 15 + 4 * p;
-    const sh = [100 + S - 1, 90], sh2 = [100 + S + 1, 98], el = [100 + S + 9 + 2 * p, 150], wr = [100 + S + 12 + 2 * p, 206], thx = 100 + Math.max(Hh * 0.5 + 2, th + 1.5), ink = '#101010';
-    const seg = (a, b, r, ex) => { const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, len = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[0] - a[0], b[1] - a[1]) * 180 / Math.PI; return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(r)}" ry="${f(len / 2 + ex)}" transform="rotate(${f(ang)} ${f(cx)} ${f(cy)})"/>`; };
-    const bi = [sh2[0] + (el[0] - sh2[0]) * .45 - ua * .25, sh2[1] + (el[1] - sh2[1]) * .45];
-    const half = `<ellipse cx="${f(thx)}" cy="276" rx="${f(th)}" ry="56" fill="url(#${u}s)"/><path d="M99.3,60 L${X(n)},60 C${X(n + 2)},70 ${X(S - 16)},71 ${X(S - 5)},77 C${X(S + 1)},80 ${X(S + 1)},98 ${X(C + 2)},116 C${X(C + B * .5)},132 ${X(W + B)},146 ${X(W + B * .85)},163 C${X(W + B * .6)},177 ${X(Hh + 1)},183 ${X(Hh)},197 L${X(Hh)},212 L99.3,212 Z" fill="url(#${u}s)"/><path d="M99.3,${f(118 + 3 * (1 - p))} C${X(11)},130 ${X(C - 8)},127 ${X(C - 1)},110" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" opacity="${op(.16 + .6 * p)}"/>${[0, 1, 2].map(i => `<rect x="101.7" y="${126 + i * 17}" width="${f(10.5 + 1.6 * p)}" height="14" rx="4.6" fill="#fff" fill-opacity=".2" stroke="${ink}" stroke-width=".9" opacity="${op(ss(.36 + i * .17, .78 + i * .08, p))}"/>`).join('')}<path d="M99.3,188 L${X(Hh + 1.5)},186 C${X(Hh + 3)},208 ${X(Hh + 4.5)},230 ${X(Hh + 5)},252 L${X(6)},256 L99.3,238 Z" fill="url(#${u}k)"/><path d="M99.3,186.6 L${X(Hh + 1.5)},184.6 L${X(Hh + 1.9)},190.4 L99.3,192.4 Z" fill="url(#${u}g)"/><g fill="url(#${u}s)">${seg(el, wr, fa, 8)}<circle cx="${f(el[0])}" cy="${f(el[1])}" r="${f(fa + .7)}"/>${seg(sh2, el, ua, 7)}<ellipse cx="${f(wr[0] + 1)}" cy="${f(wr[1] + 12)}" rx="5.6" ry="8.6"/><ellipse cx="${f(sh[0])}" cy="${f(sh[1])}" rx="${f(dR)}" ry="${f(dR + 3)}"/></g><ellipse cx="${f(bi[0])}" cy="${f(bi[1])}" rx="${f(ua * .5)}" ry="13" fill="#fff" opacity="${op(.06 + .2 * p)}"/>`;
-    const rays = p >= .999 ? `<g class="av-rays" opacity=".55">${Array.from({ length: 18 }, (_, i) => { const a = i / 18 * Math.PI * 2; return `<line x1="${f(100 + Math.cos(a) * 72)}" y1="${f(150 + Math.sin(a) * 72)}" x2="${f(100 + Math.cos(a) * 124)}" y2="${f(150 + Math.sin(a) * 124)}" stroke="#C8102E" stroke-width="${i % 2 ? .6 : 1.2}"/>`; }).join('')}</g>` : '';
-    const s0 = mix('#d2d2d2', '#ffffff', p), s1 = mix('#858585', '#a8a8a8', p), s2 = mix('#333333', '#2a2a2a', p);
-    return `<svg viewBox="0 0 200 322" ${attrs} xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="${u}s" gradientUnits="userSpaceOnUse" x1="45" y1="30" x2="150" y2="320"><stop offset="0" stop-color="${s0}"/><stop offset=".42" stop-color="${s1}"/><stop offset="1" stop-color="${s2}"/></linearGradient><linearGradient id="${u}k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A3A"/><stop offset="1" stop-color="#1C1C1C"/></linearGradient><linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F4F4"/><stop offset="1" stop-color="#9A9A9A"/></linearGradient><radialGradient id="${u}a"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><circle cx="100" cy="150" r="118" fill="url(#${u}a)" opacity="${op(.12 + .88 * ss(.88, 1, p))}"/>${rays}<path d="M${f(100 - n)},47 L${f(100 + n)},47 L${f(100 + n + 1)},64 L${f(100 - n - 1)},64 Z" fill="url(#${u}s)"/><g>${half}</g><g transform="matrix(-1 0 0 1 200 0)">${half}</g><ellipse cx="100" cy="34" rx="15.5" ry="19" fill="url(#${u}s)"/><path d="M84.4,33 C84.6,17 94,12.5 100,12.5 C106,12.5 115.4,17 115.6,33 C112.5,25 107,22 100,22 C93,22 87.5,25 84.4,33 Z" fill="#161616"/></svg>`;
-  }
-  function medalSVG(p) {
-    p = clamp(p, 0, 1); const si = stageIx(p * MAX);
-    return window.DKPattern.profilePlate({ p, top: 'DK FITNESS', bot: `CẤP ${si + 1}, ${STAGES[si].n.toUpperCase()}`, core: avatarSVG(p, 'x="-128" y="-204" width="256" height="412"') });
-  }
-  function ringMini(p) { const L = 2 * Math.PI * 15; return `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><circle cx="18" cy="18" r="15" fill="none" stroke="#C8102E" stroke-width="3" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${(L * (1 - p)).toFixed(1)}" transform="rotate(-90 18 18)"/></svg>`; }
-
-  function renderAll() {
-    const t = P.total, p = t / MAX, si = stageIx(t), st = STAGES[si], nx = STAGES[si + 1], td = P.train[today()] || 0, sk = streak();
-    if ($('#navPts')) { $('#navPts').textContent = nf(t); $('#navRing').innerHTML = ringMini(p); }
-    $('#homeMedal').innerHTML = medalSVG(p); $('#homeStage').textContent = st.n; $('#homePts').textContent = nf(t); $('#homeToday').textContent = nf(td); $('#homeStreak').textContent = sk; $('#homeNext').textContent = nx ? nf(nx.at - t) : '0';
-    if(document.body.dataset.view==='thanh-tich')$('#prMedal').innerHTML=medalSVG(p); $('#prStage').textContent = st.n; $('#prSub').textContent = nx ? `${st.d} Còn ${nf(nx.at - t)} điểm nữa để lên cấp “${nx.n}”.` : st.d;
-    $('#prFill').style.width = (p * 100) + '%'; $('#prTrack').querySelectorAll('u').forEach(x => x.remove());
-    STAGES.slice(1, -1).forEach(s => { const u = document.createElement('u'); u.style.left = (s.at / MAX * 100) + '%'; $('#prTrack').appendChild(u); });
-    $('#prTicks').innerHTML = STAGES.map((s, i) => `<span class="${t >= s.at ? 'got' : ''}" style="left:${s.at / MAX * 100}%">${i ? '<em>' + s.n + '</em>' + nf(s.at) : '0'}</span>`).join('');
-    $('#prTotal').textContent = nf(t); $('#prToday').textContent = nf(td); $('#prStreak').textContent = sk; $('#prMins').textContent = nf(P.mins);
-    const tk = today();
-    $('#prDays').innerHTML = Array.from({ length: 10 }, (_, i) => { const k = shift(tk, i - 9), v = P.train[k] || 0, [, m, d] = k.split('-'); return `<div class="d10${v ? ' on' : ''}${k === tk ? ' today' : ''}">${+d}/${+m}<b>${v ? nf(v) : '–'}</b></div>`; }).join('');
-    $('#prLog').innerHTML = P.log.length ? P.log.slice(0, 30).map(l => { const d = new Date(l.ts); return `<li><span>${esc(l.reason)}${l.min ? ` · ${l.min} phút` : ''}</span><small>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}, ${d.getDate()}/${d.getMonth() + 1}</small><b>+${nf(l.pts)}</b></li>`; }).join('') : '<li><span class="empty">Chưa có điểm nào.</span></li>';
-    if(document.body.dataset.view==='thanh-tich')$('#prStages').innerHTML = STAGES.map((s, i) => `<div class="stg${t >= s.at ? ' got' : ''}${i === si ? ' cur' : ''}"><div class="av">${avatarSVG(s.at / MAX)}</div><b>${s.n}</b><small>${i === si ? 'Bạn đang ở đây' : nf(s.at) + ' điểm'}</small></div>`).join('');
-    renderTimer();
-  }
-  function floatGain(n) { const g = $('#gain'); if (!g) return; g.hidden = true; void g.offsetWidth; g.textContent = '+' + nf(n); g.hidden = false; clearTimeout(floatGain.t); floatGain.t = setTimeout(() => { g.hidden = true; }, 1750); }
-  let lvlRet = null;
-  function levelUp(i) { const s = STAGES[i]; $('#lvUpAv').innerHTML = medalSVG(s.at / MAX); $('#lvUpName').textContent = s.n; $('#lvUpSub').textContent = s.d; lvlRet = document.activeElement; $('#lvUp').hidden = false; $('#lvUpOk').focus(); }
-  const closeLvl = () => { $('#lvUp').hidden = true; if (lvlRet && lvlRet.focus) lvlRet.focus(); };
-  $('#lvUpOk').onclick = closeLvl; $('#lvUp').addEventListener('click', e => { if (e.target.id === 'lvUp') closeLvl(); });
-  let seasonArm = 0;
-  $('#prSeason').onclick = () => { if (Date.now() - seasonArm > 4000) { seasonArm = Date.now(); $('#prSeason').textContent = 'Bấm lần nữa để xác nhận'; setTimeout(() => { $('#prSeason').textContent = 'Bắt đầu mùa mới'; }, 4000); return; } seasonArm = 0; P = { total: 0, train: {}, mins: 0, log: [], bonus: {}, bonus10: false, aiDay: {}, timer: P.timer }; saveP(); renderAll(); $('#prSeason').textContent = 'Bắt đầu mùa mới'; toast('Mùa mới đã bắt đầu.'); };
-
-  const T = Object.assign({ mode: 'up', target: 30, int: 'mod', run: false, start: 0, acc: 0, cheer: 0, half: false }, P.timer || {});
-  if (!INT[T.int]) T.int = 'mod';
-  const saveT = () => { P.timer = { ...T }; saveP(); }, elapsed = () => T.acc + (T.run ? Date.now() - T.start : 0);
-  const fmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
-  (function buildDial() {
-    const f = v => v.toFixed(1), L = 2 * Math.PI * 156;
-    let s = `<circle cx="160" cy="160" r="156" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1"/><circle id="tmArc" cx="160" cy="160" r="156" fill="none" stroke="#C8102E" stroke-width="3" stroke-dasharray="${f(L)}" stroke-dashoffset="${f(L)}" transform="rotate(-90 160 160)"/>`;
-    for (let i = 0; i < 240; i++) { if (i % 4 === 0) continue; const a = i / 240 * Math.PI * 2 - Math.PI / 2; s += `<line x1="${f(160 + Math.cos(a) * 146)}" y1="${f(160 + Math.sin(a) * 146)}" x2="${f(160 + Math.cos(a) * 149)}" y2="${f(160 + Math.sin(a) * 149)}" stroke="#fff" stroke-opacity=".28" stroke-width=".5"/>`; }
-    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 - Math.PI / 2, major = i % 5 === 0; s += `<line class="tk" x1="${f(160 + Math.cos(a) * (major ? 136 : 143))}" y1="${f(160 + Math.sin(a) * (major ? 136 : 143))}" x2="${f(160 + Math.cos(a) * 149)}" y2="${f(160 + Math.sin(a) * 149)}" stroke="rgba(255,255,255,.55)" stroke-width="${major ? 1.8 : .8}"/>`; if (major) s += `<text x="${f(160 + Math.cos(a) * 122)}" y="${f(160 + Math.sin(a) * 122 + 4.4)}" text-anchor="middle" font-size="12.5" font-family="DK Tieu De, serif" font-weight="400" fill="#fff" fill-opacity=".82">${i === 0 ? 60 : i}</text>`; }
-    s += `<g id="tmHand"><line x1="160" y1="2" x2="160" y2="30" stroke="#C8102E" stroke-width="2"/><circle cx="160" cy="4" r="3" fill="#C8102E"/></g>`; $('#tmDial').innerHTML = s;
-  })();
-  const tkEls = $$('#tmDial .tk'), arcLen = 2 * Math.PI * 156; let lastLit = -1;
-  function renderTimer() {
-    const ms = elapsed(), min = Math.floor(ms / 60000), total = T.target * 60000, down = T.mode === 'down', shown = down ? Math.max(0, total - ms) : ms;
-    $('#tmTime').textContent = fmt(down && T.run ? shown + 999 : shown); $('#tmLbl').textContent = down ? `Hẹn giờ ${T.target} phút` : 'Thời gian tập';
-    $('#tmPts').textContent = `+${nf(sessionPts(min, INT[T.int].f).pts)} điểm`; $('#tmState').textContent = T.run ? `Đang tập · ${INT[T.int].n}` : ms > 0 ? 'Tạm dừng' : 'Sẵn sàng';
-    const frac = down ? clamp(ms / total, 0, 1) : (ms % 3600000) / 3600000; $('#tmArc').setAttribute('stroke-dashoffset', (arcLen * (1 - frac)).toFixed(1));
-    const lit = Math.floor(frac * 60); if (lit !== lastLit) { lastLit = lit; tkEls.forEach((el, i) => el.setAttribute('stroke', i < lit ? '#C8102E' : 'rgba(255,255,255,.55)')); }
-    $('#tmHand').setAttribute('transform', `rotate(${((ms % 60000) / 60000 * 360).toFixed(1)} 160 160)`);
-    $('#tmStart').textContent = T.run ? 'Tạm dừng' : ms > 0 ? 'Tiếp tục' : 'Bắt đầu'; $('#tmFinish').disabled = ms < 1000; $('#tmReset').disabled = !T.run && !ms;
-    $$('#tmMode [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === T.mode));
-    $$('#tmPre [data-v]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === T.target));
-    $$('#tmInt [data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === T.int));
-    $('#tmPreBox').hidden = !down;
-  }
-  $('#tmInt').innerHTML = Object.entries(INT).map(([k, v]) => `<button type="button" data-v="${k}"><b>${v.n}</b><span>${v.x}</span><em>× ${nf(v.f, 2)}</em></button>`).join('');
-  const locked = () => { if (elapsed() > 0) { toast('Hãy kết thúc hoặc hủy buổi đang chạy trước.'); return true; } return false; };
-  $('#tmMode').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || locked()) return; T.mode = b.dataset.v; saveT(); renderTimer(); });
-  $('#tmPre').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b || locked()) return; T.target = +b.dataset.v; saveT(); renderTimer(); });
-  $('#tmInt').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; T.int = b.dataset.v; saveT(); renderTimer(); });
-  $('#tmStart').onclick = () => { if (T.run) { T.acc += Date.now() - T.start; T.run = false; } else { T.start = Date.now(); T.run = true; } saveT(); renderTimer(); };
-  function finishTimer() { const min = Math.floor(elapsed() / 60000); if (min < 1) { toast('Cần tập ít nhất 1 phút để nhận điểm.'); return; } T.run = false; T.acc = 0; saveT(); recordTraining(min, INT[T.int].f, `Bấm giờ, cường độ ${INT[T.int].n.toLowerCase()}`); renderTimer(); }
-  $('#tmFinish').onclick = finishTimer;
-  $('#tmReset').onclick = () => { T.run = false; T.acc = 0; saveT(); renderTimer(); };
-  $('#tmLow').onclick = () => { const msg = 'Hạ cường độ xuống một nấc nhưng đừng dừng đồng hồ. Hít thở sâu 5 lần rồi tiếp tục nhé!'; $('#tmCheerTxt').textContent = msg; speak(msg); };
-  setInterval(() => { if (!T.run) return; if (T.mode === 'down' && elapsed() >= T.target * 60000) { T.acc = T.target * 60000; T.run = false; finishTimer(); return; } if(!document.hidden&&document.body.dataset.view==='thanh-tich')renderTimer(); }, 250);
-
   const EN = [
     { n: 'Cạn kiệt', s: 'gần hết pin', msg: 'Hôm nay hãy ưu tiên phục hồi.', note: 'Nghỉ ngơi đúng cách cũng là một phần của tập luyện.', min: 10, int: 'light', plan: '10 phút giãn cơ và đi bộ nhẹ', pd: 'Xoay khớp, giãn cơ, đi bộ chậm.' },
     { n: 'Mệt', s: 'uể oải', msg: 'Phiên bản 15 phút vẫn tốt hơn 0 phút.', note: 'Thử 5 phút đầu rồi hẵng quyết định.', min: 15, int: 'light', plan: '15 phút toàn thân nhẹ', pd: 'Squat, hít đất chống gối, Plank, Bird Dog.' },
@@ -1061,25 +940,25 @@
   const battery = i => { const H = [16, 22, 28, 34, 40], half = d => { let o = ''; for (let k = 0; k <= i; k++) { const h = H[i - k], x = 60 + d * (17 + k * 7.6); o += `<rect x="${(x - 2.2).toFixed(1)}" y="${24 - h / 2}" width="4.4" height="${h}" fill="currentColor"/>`; } const e = 60 + d * (17 + i * 7.6 + 6); return o + `<path d="M${60 + d * (17 + i * 7.6)} 24H${e}" stroke="currentColor" stroke-width="2"/>`; }; return `<svg viewBox="0 0 120 48" aria-hidden="true"><path d="M43 24H77" stroke="currentColor" stroke-width="2"/>${half(-1)}${half(1)}</svg>`; };
   const enBtns = i => EN.map((e, k) => `<button type="button" class="en-btn" data-en="${k}" aria-pressed="${k === i}">${battery(k)}<span>${e.n}<small>${e.s}</small></span></button>`).join('');
   let enSel = -1;
-  function renderEnergy() { $('#enLevels').innerHTML = enBtns(enSel); $('#homeEnergy').innerHTML = enBtns(enSel); if (enSel < 0) { $('#enResult').hidden = true; return; } const e = EN[enSel]; $('#enResult').hidden = false; $('#enMsg').textContent = e.msg; $('#enNote').textContent = e.note; $('#enPlanH').textContent = e.plan; $('#enPlanP').textContent = e.pd; $('#enGo').textContent = `Hẹn giờ ${e.min} phút`; }
-  function pickEnergy(i) { enSel = i; renderEnergy(); if (dailyBonus('energy', 10, 'Điểm danh năng lượng')) toast('+10 điểm chuyên cần.'); }
+  function renderEnergy() { $('#enLevels').innerHTML = enBtns(enSel); $('#homeEnergy').innerHTML = enBtns(enSel); if (enSel < 0) { $('#enResult').hidden = true; return; } const e = EN[enSel]; $('#enResult').hidden = false; $('#enMsg').textContent = e.msg; $('#enNote').textContent = e.note; $('#enPlanH').textContent = e.plan; $('#enPlanP').textContent = e.pd; $('#enGo').textContent = 'Mở lịch tập hôm nay'; }
+  function pickEnergy(i) { enSel = i; renderEnergy(); }
   $('#enLevels').addEventListener('click', e => { const b = e.target.closest('[data-en]'); if (b) pickEnergy(+b.dataset.en); });
   $('#homeEnergy').addEventListener('click', e => { const b = e.target.closest('[data-en]'); if (!b) return; pickEnergy(+b.dataset.en); go('#nang-luong'); });
-  $('#enGo').onclick = () => { const e = EN[enSel]; if (!e) return; Object.assign(T, { mode: 'down', target: e.min, int: e.int }); saveT(); renderTimer(); go('#bam-gio'); };
+  $('#enGo').onclick = () => go('#lich-trinh');
   let brT = 0;
   $('#brBtn').onclick = () => { const orb = $('#brOrb'), txt = $('#brTxt'); if (brT) { clearInterval(brT); brT = 0; orb.classList.remove('big'); txt.textContent = 'Sẵn sàng'; $('#brBtn').textContent = 'Bắt đầu thở'; return; } const PH = [['Hít vào', true], ['Giữ hơi', true], ['Thở ra', false], ['Giữ', false]]; let sec = 0; $('#brBtn').textContent = 'Dừng'; const step = () => { if (sec >= 64) { clearInterval(brT); brT = 0; orb.classList.remove('big'); txt.textContent = 'Xong.'; $('#brBtn').textContent = 'Thở lại'; return; } const ph = PH[Math.floor(sec / 4) % 4]; orb.classList.toggle('big', ph[1]); txt.textContent = `${ph[0]} ${4 - sec % 4}`; sec++; }; step(); brT = setInterval(step, 1000); };
 
   const CARDS = [
-    ['Khi bạn mệt', 'Hôm nay không cần xuất sắc. Chỉ cần có mặt.', 'Bấm giờ 10 phút, hết giờ mới quyết định có tập tiếp hay không.'],
+    ['Khi bạn mệt', 'Hôm nay không cần xuất sắc. Chỉ cần có mặt.', 'Tập nhẹ 10 phút rồi mới quyết định có tập tiếp hay không.'],
     ['Khi bạn mệt', 'Năng lượng thường đến sau khi bắt đầu, hiếm khi đến trước.', 'Làm 20 lần Jumping Jack rồi xem cảm giác thay đổi thế nào.'],
-    ['Khi bạn mệt', 'Một buổi tập ngắn vẫn giữ được chuỗi ngày. Chuỗi ngày mới là thứ làm nên vóc dáng.', 'Hẹn giờ 15 phút cường độ nhẹ ngay bây giờ.'],
+    ['Khi bạn mệt', 'Một buổi tập ngắn vẫn giữ được nhịp thói quen. Chính sự đều đặn mới làm nên vóc dáng.', 'Chọn buổi 15 phút nhẹ nhàng trong lịch tập ngay bây giờ.'],
     ['Khi bạn mệt', 'Mệt là tín hiệu để giảm tải, không phải lý do để bỏ cuộc.', 'Chọn biến thể dễ hơn cho mọi bài hôm nay.'],
     ['Khi bạn mệt', 'Cơ thể bạn đã làm việc cả ngày. Hãy đối xử với nó như một người đồng đội.', 'Uống một ly nước đầy rồi giãn cơ 5 phút.'],
     ['Khi bạn mệt', 'Bạn không cần thêm động lực. Bạn cần năm phút đầu tiên.', 'Thay đồ tập ngay, trước khi kịp nghĩ thêm.'],
     ['Khi bạn mệt', 'Ngày bạn tập dù không muốn là ngày tinh thần bạn mạnh lên nhiều nhất.', 'Viết ra một câu về lý do bạn bắt đầu tập.'],
     ['Khi bạn mệt', 'Chậm lại cũng là tiến về phía trước.', 'Tập mọi bài với nhịp hạ chậm 3 giây.'],
     ['Kỷ luật', 'Kỷ luật là lời hứa nhỏ bạn giữ với chính mình mỗi ngày.', 'Chọn sẵn giờ tập của ngày mai và đặt báo thức.'],
-    ['Kỷ luật', 'Thói quen không cần hoàn hảo, chỉ cần không đứt quá hai ngày.', 'Kiểm tra chuỗi ngày trong hồ sơ điểm của bạn.'],
+    ['Kỷ luật', 'Thói quen không cần hoàn hảo, chỉ cần không đứt quá hai ngày.', 'Mở Nhật ký sức mạnh để xem các buổi bạn đã hoàn thành.'],
     ['Kỷ luật', 'Lịch tập đã chuẩn bị sẵn. Việc của bạn chỉ là bấm Bắt đầu.', 'Mở lịch tập và làm buổi của hôm nay.'],
     ['Kỷ luật', 'Đừng đợi thứ Hai. Hôm nay cũng có thể là ngày đầu tiên.', 'Tập một bài bất kỳ trong 10 phút.'],
     ['Kỷ luật', 'Một lần lặp đúng form đáng giá hơn mười lần làm vội.', 'Soi form một bài bằng camera AI hôm nay.'],
@@ -1088,7 +967,7 @@
     ['Kỷ luật', 'Giấc ngủ, bữa ăn và buổi tập: ba việc nhỏ làm nên một thay đổi lớn.', 'Đi ngủ trước 23 giờ tối nay.'],
     ['Tiến bộ', 'Hôm nay bạn đã khỏe hơn phiên bản của chính mình tuần trước.', 'So số lần lặp hôm nay với tuần trước.'],
     ['Tiến bộ', 'Cơ bụng được tạo ra trong phòng tập và được lộ ra trong căn bếp.', 'Thêm một phần rau xanh vào bữa tối.'],
-    ['Tiến bộ', 'Mỗi trăm điểm là một bước gần hơn tới sáu múi.', 'Xem bức tượng của bạn đang ở cấp nào.'],
+    ['Tiến bộ', 'Mỗi hiệp tập đúng kỹ thuật là một bước gần hơn tới mục tiêu.', 'Mở mô hình 3D để rà lại form bài bạn sắp tập.'],
     ['Tiến bộ', 'Thay đổi nhỏ mỗi ngày, cộng dồn vài tháng, thành khác biệt ai cũng thấy.', 'Ghi lại cân nặng và vòng eo hôm nay.'],
     ['Tiến bộ', 'Không ai thấy những buổi tập lúc 6 giờ sáng, nhưng ai cũng thấy kết quả.', 'Thử tập buổi sáng một lần trong tuần này.'],
     ['Tiến bộ', 'Cái mỏi hôm nay là sức mạnh của ngày mai đang được xây.', 'Giãn cơ 3 phút sau buổi tập.'],
@@ -1097,10 +976,10 @@
     ['Tự tin', 'Bạn tập vì quý cơ thể mình, không phải vì ghét nó.', 'Kể ra một việc cơ thể đã giúp bạn làm được hôm nay.'],
     ['Tự tin', 'Mỗi giọt mồ hôi là một lần bạn chọn chính mình.', 'Tự khen bản thân một câu sau buổi tập.'],
     ['Tự tin', 'Sức mạnh thật sự là quay lại sau một tuần bỏ tập.', 'Chọn buổi ngắn nhất trong lịch và làm ngay.'],
-    ['Tự tin', 'Bạn đã đi xa hơn bạn nghĩ.', 'Mở lịch sử tích điểm và nhìn lại chặng đường.'],
+    ['Tự tin', 'Bạn đã đi xa hơn bạn nghĩ.', 'Mở Nhật ký sức mạnh và nhìn lại chặng đường.'],
     ['Tự tin', 'Lưng thẳng, vai mở: bạn tự tin hơn ngay cả trước khi có sáu múi.', 'Đứng thẳng trước gương 30 giây, thở sâu.'],
     ['Tự tin', 'Hãy là người truyền cảm hứng mà bạn từng mong gặp.', 'Rủ một người bạn cùng tập trong tuần này.'],
-    ['Tự tin', 'Không có buổi tập tệ, chỉ có buổi tập chưa diễn ra.', 'Bấm giờ ngay, dù chỉ 10 phút.'],
+    ['Tự tin', 'Không có buổi tập tệ, chỉ có buổi tập chưa diễn ra.', 'Bắt đầu ngay, dù chỉ 10 phút vận động nhẹ.'],
     ['Tự tin', 'Cơ thể khỏe là món quà bạn tặng chính mình của mười năm sau.', 'Đi bộ 15 phút sau bữa tối.']
   ];
   let pool = shuffle(CARDS.map((_, i) => i)), opened = 0;
@@ -1117,7 +996,7 @@
     const say = e.target.closest('[data-say]'); if (say) { e.stopPropagation(); speak(say.dataset.say); return; }
     const c = e.target.closest('.fcard'); if (!c) return;
     const on = !c.classList.contains('flip'); c.classList.toggle('flip', on);
-    if (on) { opened++; if (dailyBonus('flip', 10, 'Lật thẻ động viên')) toast('+10 điểm chuyên cần cho lá bài đầu tiên hôm nay.'); }
+    if (on) opened++;
     $('#ftCount').textContent = `Đã lật ${$$('#deck .fcard.flip').length}/3 lá · tổng ${opened} lá`;
   });
   $('#ftShuffle').onclick = () => { $$('#deck .fcard.flip').forEach(c => c.classList.remove('flip')); setTimeout(deal, 300); };
@@ -1256,10 +1135,9 @@
     toast('Đã áp dụng đúng lịch vừa xem. Bắt đầu từ tuần 1.');
   };
   FIT.foods=FOODS;
-  renderAll(); renderEnergy(); renderNutri();
-  document.addEventListener('dk-new-day',()=>{renderAll();renderEnergy();renderNutri()});
+  renderEnergy(); renderNutri();
+  document.addEventListener('dk-new-day',()=>{renderEnergy();renderNutri()});
   document.addEventListener('kkp:view',e=>{
-    if(e.detail==='thanh-tich')renderAll();
     if(e.detail==='dong-luc'&&!$('#deck').childElementCount)deal();
   });
 

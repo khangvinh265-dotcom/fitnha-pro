@@ -375,6 +375,11 @@
 }
 #ggModal .gg-adv[open] summary { margin-bottom: 10px; color: var(--ink); }
 
+/* 8. 5-tab mobile bottom bar after removing timer/points */
+body nav.mob-tabbar, :root[data-device=mobile] nav.mob-tabbar {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 /* Keep mobile 320px/390px cleanly bounded */
 @media (max-width: 390px) {
   .ex-preview-media { padding: 14px 10px; }

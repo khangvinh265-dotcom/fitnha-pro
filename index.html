@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DK Fitness: tập đúng form, ăn đúng lượng, tích điểm mỗi buổi</title>
+<title>DK Fitness: tập đúng form, ăn đúng lượng, lịch tập rõ ràng</title>
 <link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
 <link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
 <meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 160 bài Calisthenics và Gym, 160 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập 4 tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
@@ -25,10 +25,10 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="17.7-ux">
+<meta name="dk-release" content="17.8-clean">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
 <link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
-<link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.7">
+<link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.8">
 </head>
 <body data-view="tong-quan">
 
@@ -41,11 +41,9 @@
       <a href="#lich-trinh">Lịch tập</a>
       <a href="#dinh-duong">Dinh dưỡng</a>
       <a href="#dong-luc">Động lực</a>
-      <a href="#thanh-tich">Bấm giờ</a>
       <a href="#sang-lap">Nhà sáng lập</a>
     </div>
     <div class="nv-act">
-      <a class="pts-chip" href="#ho-so" aria-label="Điểm tích lũy của bạn"><span id="navRing"></span><b id="navPts">0</b><small>điểm</small></a>
       <button id="deviceSwitchBtn" aria-label="Đổi bố cục hiển thị" type="button" title="Đổi giao diện Máy tính / Điện thoại"><span class="dev-txt">Máy tính</span></button>
       <button id="themeBtn" type="button" title="Đổi nền sáng / tối" aria-label="Đổi nền sáng hoặc tối"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
       <button id="ggAuthBtn" type="button" title="Hồ sơ và đăng nhập" aria-label="Hồ sơ và đăng nhập"><span id="ggAuthLabel">Đăng nhập</span></button>
@@ -116,7 +114,6 @@
         <img data-src="assets/images/studio/chung-chan.webp" width="960" height="960" alt="" loading="lazy">
         <img data-src="assets/images/studio/cuon-ta.webp" width="960" height="960" alt="" loading="lazy">
         <img data-src="assets/images/studio/hit-dat.webp" width="960" height="960" alt="" loading="lazy">
-        <img data-src="assets/images/studio/xa-kep.webp" width="960" height="960" alt="" loading="lazy">
       </div>
       <div class="ar-list">
         <h2 id="areasH">Khám phá DK Fitness</h2>
@@ -124,29 +121,6 @@
         <a class="ar" href="#lich-trinh"><strong>Lịch tập</strong><span class="ar-d">Chọn ngày rảnh, dụng cụ và thời gian. Lịch tự chia buổi tập và ngày nghỉ cho 4 tuần.</span><span class="ar-n"><b>4</b> tuần</span></a>
         <a class="ar" href="#dinh-duong"><strong>Dinh dưỡng</strong><span class="ar-d">Chỉ số BMI, năng lượng mỗi ngày, thực đơn mẫu và thực phẩm nên ưu tiên.</span><span class="ar-n"><b>32</b> thực phẩm</span></a>
         <a class="ar" href="#dong-luc"><strong>Động lực</strong><span class="ar-d">Chọn mức năng lượng để nhận buổi tập vừa sức, bài thở và thẻ động viên.</span><span class="ar-n"><b>32</b> thẻ</span></a>
-        <a class="ar" href="#bam-gio"><strong>Bấm giờ</strong><span class="ar-d">Đồng hồ buổi tập tính điểm theo thời gian thật, tích lũy qua sáu cấp hình thể.</span><span class="ar-n"><b>12</b> điểm mỗi phút</span></a>
-      </div>
-    </div>
-  </section>
-
-  <section class="score" aria-labelledby="scoreH">
-    <div class="wrap score-g">
-      <a class="score-medal" id="homeMedal" href="#ho-so" aria-label="Xem hồ sơ thành tích"></a>
-      <div class="score-t">
-        <h2 id="scoreH">Điểm của bạn</h2>
-        <p class="score-n"><b id="homePts">0</b><span>trên 10.000 điểm</span></p>
-        <dl class="score-s">
-          <div><dt>Cấp hiện tại</dt><dd id="homeStage">Khởi đầu</dd></div>
-          <div><dt>Hôm nay</dt><dd id="homeToday">0</dd></div>
-          <div><dt>Ngày liên tiếp</dt><dd id="homeStreak">0</dd></div>
-          <div><dt>Còn để lên cấp</dt><dd id="homeNext">1.000</dd></div>
-        </dl>
-        <ol class="how" aria-label="Cách tích điểm">
-          <li><b>Bấm giờ</b> khi bắt đầu tập, dừng khi xong buổi.</li>
-          <li><b>Nhận 12 điểm mỗi phút</b>, nhân theo cường độ và cộng thưởng chuỗi ngày.</li>
-          <li>Hình minh họa thay đổi theo cấp điểm, không phản ánh cơ thể thực tế.</li>
-        </ol>
-        <a class="btn pri" href="#bam-gio">Bấm giờ buổi tập</a>
       </div>
     </div>
   </section>
@@ -630,13 +604,29 @@
     <div class="pa"><button id="undo">Hoàn tác đổi bài</button><button id="restart">Bắt đầu lại từ tuần 1</button></div>
   </div>
 </section>
+<section class="band">
+<section class="wrap" id="dkTrainingLog" aria-label="Nhật ký sức mạnh">
+<h2>Nhật ký sức mạnh</h2><div class="ws-resume" hidden></div><p class="sub">Ghi từng hiệp trên trình duyệt này. Bạn có thể xuất nhật ký để chuyển thiết bị.</p>
+<form id="dkWeeklyForm">
+<label class="dk-log-exercise">Bài tập <select id="dkLogExercise" required></select></label>
+<label><span id="dkLogAmountLabel">Số rep thực tế</span><input id="dkLogAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label>
+<label>Tổng tạ (kg)<input id="dkLogKg" type="number" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Tùy chọn"></label>
+<label>Ngày tập<input id="dkLogDate" type="date" required></label><button id="dkLogSubmit" type="submit">Ghi hiệp</button><button id="dkLogCancel" type="button" hidden>Hủy sửa</button>
+</form><small>Dùng hai tạ đơn 10 kg thì nhập 20 kg. Ghi riêng từng bên nếu tập một bên. Không dùng tạ thì để trống.</small>
+<p id="dkWeeklyStatus" role="status"></p>
+<div id="dkWeekControl"><button id="dkWeekPrev" type="button" aria-label="Tuần trước">‹</button><b id="dkWeekRange"></b><button id="dkWeekNext" type="button" aria-label="Tuần sau">›</button><button id="dkWeekNow" type="button">Tuần này</button></div>
+<div id="dkSummary"></div><p id="dkWeekCompare"></p>
+<h3>Tiến độ theo bài</h3><div id="dkExSummary"></div><details><summary>Lịch sử từng hiệp · Sửa/xóa</summary><ol id="dkLogHistory"></ol></details>
+<div id="dkLogTransfer"><button id="dkLogExport" type="button">Xuất nhật ký JSON</button><label for="dkLogImport">Nhập nhật ký JSON</label><input type="file" id="dkLogImport" accept=".json,application/json"></div>
+</section>
+</section>
 </div>
 
 <!-- ==================== ĐỘNG LỰC ==================== -->
 <div class="view" id="dong-luc">
 <header class="vh">
   <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/hit-dat.webp" width="960" height="960" alt="" loading="lazy"></div>
-  <div class="wrap"><h2>Động lực</h2><p class="sub">Ngày mệt không có nghĩa là ngày bỏ tập. Chọn mức gần nhất với cảm giác của bạn để nhận buổi tập vừa sức. Điểm danh lần đầu mỗi ngày được cộng 10 điểm.</p></div>
+  <div class="wrap"><h2>Động lực</h2><p class="sub">Ngày mệt không có nghĩa là ngày bỏ tập. Chọn mức gần nhất với cảm giác của bạn để nhận buổi tập vừa sức.</p></div>
 </header>
   <section id="nang-luong" class="band">
     <div class="wrap">
@@ -655,7 +645,7 @@
           <p class="lb">Buổi tập vừa sức</p>
           <h3 id="enPlanH"></h3>
           <p id="enPlanP"></p>
-          <button type="button" id="enGo">Hẹn giờ và bắt đầu</button>
+          <button type="button" id="enGo">Mở lịch tập hôm nay</button>
         </div>
       </div>
       <div class="en-kit">
@@ -682,104 +672,13 @@
       <div class="sec-top">
         <div>
           <h2>Lật một lá, nhận một lời nhắn</h2>
-          <p class="sub">Mỗi lá là một lời động viên khác nhau kèm một thử thách nhỏ. Lật lá đầu tiên trong ngày được cộng 10 điểm chuyên cần.</p>
+          <p class="sub">Mỗi lá là một lời động viên khác nhau kèm một thử thách nhỏ.</p>
         </div>
         <div class="ft-act"><button type="button" id="ftShuffle">Chia bài mới</button><span id="ftCount" aria-live="polite"></span></div>
       </div>
       <div class="deck" id="deck"></div>
     </div>
   </section>
-</div>
-
-<!-- ==================== BẤM GIỜ & THÀNH TÍCH ==================== -->
-<div class="view" id="thanh-tich">
-<header class="vh">
-  <div class="vh-pic" aria-hidden="true"><div class="ring" data-engrave></div><img src="assets/images/studio/xa-kep.webp" width="960" height="960" alt="" loading="lazy"></div>
-  <div class="wrap"><h2>Bấm giờ</h2><p class="sub">Bật đồng hồ khi bắt đầu, bấm “Kết thúc và nhận điểm” khi xong. Đồng hồ vẫn chạy đúng khi bạn chuyển tab hoặc tải lại trang.</p></div>
-</header>
-  <section id="bam-gio" class="band">
-    <div class="wrap">
-      <div class="tm-grid">
-        <div class="chrono">
-          <svg id="tmDial" viewBox="0 0 320 320" aria-hidden="true"></svg>
-          <div class="chrono-face" aria-live="off">
-            <span class="ch-lbl" id="tmLbl">Thời gian tập</span>
-            <b id="tmTime">00:00</b>
-            <span class="ch-pts" id="tmPts">+0 điểm</span>
-            <span class="ch-state" id="tmState">Sẵn sàng</span>
-          </div>
-        </div>
-        <div class="tm-ctl">
-          <fieldset><legend>Chế độ</legend>
-            <div class="seg" id="tmMode"><button type="button" data-v="up">Bấm giờ tự do</button><button type="button" data-v="down">Hẹn giờ đếm ngược</button></div>
-          </fieldset>
-          <fieldset id="tmPreBox"><legend>Thời lượng</legend>
-            <div class="seg" id="tmPre"><button type="button" data-v="10">10 phút</button><button type="button" data-v="15">15</button><button type="button" data-v="20">20</button><button type="button" data-v="30">30</button><button type="button" data-v="45">45</button><button type="button" data-v="60">60</button></div>
-          </fieldset>
-          <fieldset><legend>Cường độ</legend>
-            <div class="int" id="tmInt"></div>
-          </fieldset>
-          <div class="tm-btns">
-            <button type="button" class="pri" id="tmStart">Bắt đầu</button>
-            <button type="button" id="tmFinish" disabled>Kết thúc và nhận điểm</button>
-            <button type="button" id="tmReset" disabled>Hủy</button>
-          </div>
-          <div class="cheer" id="tmCheer">
-            <p id="tmCheerTxt" aria-live="polite">Đặt điện thoại xuống, bấm Bắt đầu. Cứ 5 phút sẽ có một lời cổ vũ.</p>
-            <button type="button" id="tmLow">Mình đang đuối sức</button>
-          </div>
-          <p class="tm-rule"><b>Luật tính điểm:</b> 12 điểm mỗi phút × hệ số cường độ, +50 khi tập đủ 20 phút, +10 mỗi ngày trong chuỗi (tối đa +70) ở buổi đầu tiên của ngày. Tối đa 1.500 điểm mỗi ngày. Chuỗi 10 ngày liên tiếp thưởng thêm 1.200 điểm. Buổi tập hoàn thành trong trình chạy lịch tập và báo cáo soi form AI cũng được cộng điểm.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="ho-so" class="band">
-    <div class="wrap pr-grid">
-      <div class="pr-av"><div class="medal" id="prMedal"></div></div>
-      <div class="pr-info">
-        <p class="lb">Cấp điểm của bạn</p>
-        <h2 id="prStage">Khởi đầu</h2>
-        <p id="prSub"></p>
-        <div class="pr-track" id="prTrack"><i id="prFill"></i></div>
-        <div class="pr-ticks" id="prTicks"></div>
-        <dl class="pr-stats">
-          <div><dt>Tổng điểm</dt><dd id="prTotal">0</dd></div>
-          <div><dt>Hôm nay</dt><dd id="prToday">0</dd></div>
-          <div><dt>Chuỗi ngày</dt><dd id="prStreak">0</dd></div>
-          <div><dt>Phút đã tập</dt><dd id="prMins">0</dd></div>
-        </dl>
-        <h3 class="pr-h3">10 ngày gần nhất</h3>
-        <div class="days10" id="prDays"></div>
-        <h3 class="pr-h3">Lịch sử tích điểm</h3>
-        <ol class="plog" id="prLog"></ol>
-        <div class="pr-act"><button type="button" id="prSeason">Bắt đầu mùa mới</button><span id="prSeasonHint">Đặt lại điểm để bắt đầu mùa mới.</span></div>
-        <div class="gg-profile-bar" id="ggProfileBar">
-          <div>
-            <b id="ggProfTitle">Chưa liên kết tài khoản Google</b>
-            <small id="ggProfSub">Dữ liệu tập luyện chỉ lưu trên trình duyệt này.</small>
-          </div>
-          <button type="button" class="pri" id="ggProfBtn">Liên kết Google</button>
-        </div>
-      </div>
-    </div>
-    <div class="wrap stages" id="prStages"></div>
-<section class="wrap" id="dkTrainingLog" aria-label="Nhật ký sức mạnh">
-<h2>Nhật ký sức mạnh</h2><div class="ws-resume" hidden></div><p class="sub">Ghi từng hiệp trên trình duyệt này. Bạn có thể xuất nhật ký để chuyển thiết bị.</p>
-<form id="dkWeeklyForm">
-<label class="dk-log-exercise">Bài tập <select id="dkLogExercise" required></select></label>
-<label><span id="dkLogAmountLabel">Số rep thực tế</span><input id="dkLogAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label>
-<label>Tổng tạ (kg)<input id="dkLogKg" type="number" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Tùy chọn"></label>
-<label>Ngày tập<input id="dkLogDate" type="date" required></label><button id="dkLogSubmit" type="submit">Ghi hiệp</button><button id="dkLogCancel" type="button" hidden>Hủy sửa</button>
-</form><small>Dùng hai tạ đơn 10 kg thì nhập 20 kg. Ghi riêng từng bên nếu tập một bên. Không dùng tạ thì để trống.</small>
-<p id="dkWeeklyStatus" role="status"></p>
-<div id="dkWeekControl"><button id="dkWeekPrev" type="button" aria-label="Tuần trước">‹</button><b id="dkWeekRange"></b><button id="dkWeekNext" type="button" aria-label="Tuần sau">›</button><button id="dkWeekNow" type="button">Tuần này</button></div>
-<div id="dkSummary"></div><p id="dkWeekCompare"></p>
-<h3>Tiến độ theo bài</h3><div id="dkExSummary"></div><details><summary>Lịch sử từng hiệp · Sửa/xóa</summary><ol id="dkLogHistory"></ol></details>
-<div id="dkLogTransfer"><button id="dkLogExport" type="button">Xuất nhật ký JSON</button><label for="dkLogImport">Nhập nhật ký JSON</label><input type="file" id="dkLogImport" accept=".json,application/json"></div>
-</section>
-  </section>
-
 </div>
 
 <!-- ==================== NHÀ SÁNG LẬP (nội dung sửa trong assets/js/dk-founders.js) ==================== -->
@@ -810,17 +709,6 @@
 <dialog id="dkSheet" aria-labelledby="dkTitle"><div class="dk-top"><span id="dkStep"></span><button aria-label="Đóng" data-close>×</button></div>
 <div id="dkBody"></div><div id="dkFoot"></div></dialog>
 
-<div class="lvl" id="lvUp" hidden role="dialog" aria-modal="true" aria-labelledby="lvUpName">
-  <div class="lvl-card">
-    <div id="lvUpAv"></div>
-    <p class="lvl-new">Lên cấp mới</p>
-    <h2 id="lvUpName"></h2>
-    <p id="lvUpSub"></p>
-    <button type="button" class="pri" id="lvUpOk">Tập tiếp</button>
-  </div>
-</div>
-<div id="gain" hidden aria-hidden="true"></div>
-
 <footer>
   <div class="frieze" aria-hidden="true"></div>
   <div class="wrap ft-g">
@@ -830,7 +718,7 @@
     </div>
     <div>
       <h3>Khu vực</h3>
-      <a href="#luyen-tap">Luyện tập</a><a href="#lich-trinh">Lịch tập</a><a href="#dinh-duong">Dinh dưỡng</a><a href="#dong-luc">Động lực</a><a href="#thanh-tich">Bấm giờ</a>
+      <a href="#luyen-tap">Luyện tập</a><a href="#lich-trinh">Lịch tập</a><a href="#dinh-duong">Dinh dưỡng</a><a href="#dong-luc">Động lực</a>
     </div>
     <div>
       <h3>Nhà đồng sáng lập</h3>
@@ -872,10 +760,6 @@
   <a href="#dong-luc">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.8 3.2 5 6.2 5 9.5a5 5 0 1 1-10 0c0-1.6.6-3.1 1.6-4.5.3 1.4 1.1 2.2 2 2.5-.6-2.5-.2-5.1 1.4-7.5Z"/></svg>
     <span>Động lực</span>
-  </a>
-  <a href="#thanh-tich">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
-    <span>Bấm giờ</span>
   </a>
 </nav>
 
@@ -1009,10 +893,10 @@
 <script defer src="assets/js/dk-founders.js?v=2"></script>
 <script defer src="assets/js/planner.js?v=15"></script>
 <script defer src="assets/js/training-log.js?v=14"></script>
-<script defer src="assets/js/app.js?v=17.7"></script>
+<script defer src="assets/js/app.js?v=17.8"></script>
 <script defer src="assets/js/press-angles.js?v=17.7"></script>
 <script defer src="assets/js/coach-knowledge.js?v=17.4"></script>
-<script defer src="assets/js/chatbot.js?v=17.4"></script>
+<script defer src="assets/js/chatbot.js?v=17.8"></script>
 <script defer src="assets/js/studio.js?v=14"></script>
 <script defer src="assets/js/session-picker.js?v=17.6"></script>
 <script defer src="assets/js/session.js?v=15"></script>

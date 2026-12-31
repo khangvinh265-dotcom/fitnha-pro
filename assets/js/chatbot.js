@@ -141,7 +141,7 @@
         text:'Chào bạn! Bạn muốn xem lịch hôm nay, kiểm tra kỹ thuật hay hỏi cách tăng tạ?',
         actions: [
           { label: 'Bài cho Người mới', type: 'filterBeg' },
-          { label: 'Mở Bấm giờ', type: 'nav', target: '#bam-gio' },
+          { label: 'Mở Lịch tập', type: 'nav', target: '#lich-trinh' },
           { label: 'Xem Dinh dưỡng', type: 'nav', target: '#tu-van' }
         ]
       };
@@ -154,7 +154,7 @@
     }
     if (/(ban la ai|ban lam duoc gi|co chuc nang gi|huong dan dung|giup gi duoc)/.test(q)) {
       return {
-        text: `Mình là **Trợ lý PT AI của DK Fitness**. Mình có thể giúp bạn:\n• **Hướng dẫn ${librarySize} bài tập** (mở 3D hoặc Camera AI ở bài được hỗ trợ).\n• **Tính nhanh BMI, calo, đạm** (chỉ cần nhắn *"cao 170 nặng 65"*).\n• **Tư vấn lịch tập, khởi động, phục hồi, đau cơ/khớp**.\n• **Làm tác vụ nhanh:** *"đổi nền tối/sáng"*, *"mở bấm giờ"*, *"đổi tượng đồng"*, *"tập buổi hôm nay"*.\n• Ghi chú chỉ hiển thị trong thẻ **Ghi chú**.`,
+        text: `Mình là **Trợ lý PT AI của DK Fitness**. Mình có thể giúp bạn:\n• **Hướng dẫn ${librarySize} bài tập** (mở 3D hoặc Camera AI ở bài được hỗ trợ).\n• **Tính nhanh BMI, calo, đạm** (chỉ cần nhắn *"cao 170 nặng 65"*).\n• **Tư vấn lịch tập, khởi động, phục hồi, đau cơ/khớp**.\n• **Làm tác vụ nhanh:** *"đổi nền tối/sáng"*, *"đổi tượng đồng"*, *"tập buổi hôm nay"*.\n• Ghi chú chỉ hiển thị trong thẻ **Ghi chú**.`,
         actions: [{ label: 'Lọc bài Người mới', type: 'filterBeg' }]
       };
     }
@@ -175,7 +175,7 @@
       return { text: `Đã đổi chất liệu mô hình 3D sang **${sk[1]}**!`, actions: [{ label: 'Xem mô hình 3D', type: 'open3d', exId: window.fitnha?.S?.ex || 'squat' }] };
     }
     if (/(mo bam gio|bat dong ho|bam gio|tich diem|xem diem)/.test(q) && q.length < 40) {
-      return { text: 'Chọn Bấm giờ để theo dõi thời gian tập.', actions: [{ label: 'Mở Bấm giờ ngay', type: 'nav', target: '#bam-gio' }, { label: 'Xem Hồ sơ điểm', type: 'nav', target: '#ho-so' }] };
+      return { text: 'Chức năng Bấm giờ và Điểm đã được gỡ bỏ cho gọn hơn. Bạn có thể xem lịch tập và nhật ký hiệp tập tại đây:', actions: [{ label: 'Mở Lịch tập', type: 'nav', target: '#lich-trinh' }, { label: 'Xem Nhật ký tập', type: 'nav', target: '#dkTrainingLog' }] };
     }
     if (/(tap buoi hom nay|bat dau tap|tap ngay)/.test(q) && q.length < 35) {
       return { text: 'Sẵn sàng vào buổi tập hôm nay! Nhớ khởi động kỹ khớp 3–5 phút và giữ form chuẩn nhé.', actions: [{ label: 'Mở Lịch tập hôm nay', type: 'nav', target: '#lich-trinh' }, { label: 'Lọc bài Người mới', type: 'filterBeg' }] };

@@ -709,7 +709,7 @@
         ${ses && !ses.rest ? `<button type="button" class="musq-prog-cta" data-start-today="${ses.dow}">${ses.done ? 'Tập lại' : 'Bắt đầu tập'}</button>` : `<button type="button" class="musq-prog-cta" data-ql="walk">Đi bộ nhẹ</button>`}
       </div>
       <div class="musq-bento">
-        <a class="musq-bento-card" href="#dkTrainingLog">
+        <a class="musq-bento-card" href="#lich-trinh">
           <div class="musq-b-hd"><b>Sức mạnh</b><span aria-hidden="true">›</span></div>
           <p>${setsWeek ? `${setsWeek} hiệp tuần này` : 'Ghi 1 bài để thấy tiến bộ'}</p>
           <svg class="musq-spark" viewBox="0 0 140 42" aria-hidden="true">

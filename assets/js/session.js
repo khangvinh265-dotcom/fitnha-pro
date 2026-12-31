@@ -164,7 +164,7 @@ function render(index){
  $('#wsNote').textContent=other?'Dùng lịch '+displayDate(draft.source)+'. Kết quả ghi ngày '+displayDate(draft.date)+'.':
    'Khởi động 5 phút · Chọn tên bài để xem kỹ thuật.';
  if(draft.items.some(i=>i.side))$('#wsNote').textContent+=' Ghi riêng bên trái (T) và phải (P).';
- $('#wsCount').innerHTML=`<b>${total.done} / ${total.total} hiệp</b><span>Nhật ký tuần ↗</span>`;
+ $('#wsCount').innerHTML=`<b>${total.done} / ${total.total} hiệp</b><span>Tiến độ ↗</span>`;
  $('#wsProgress').max=Math.max(1,total.total);$('#wsProgress').value=total.done;
  box.querySelector('[data-act=finish]').textContent=draft.finished?'Đã xong':'Hoàn tất';
  box.querySelector('[data-act=finish]').disabled=!total.done;
@@ -338,7 +338,7 @@ box.addEventListener('click',e=>{
  }
  switch(action){
  case 'close':leave();return;
- case 'stats':leave();location.hash='dkTrainingLog';$('#dkTrainingLog').scrollIntoView();return;
+ case 'stats':leave();location.hash='tong-quan';setTimeout(()=>$('#musqProgress')?.scrollIntoView({behavior:'smooth',block:'start'}),100);return;
  case 'finish':finish();return;
  case 'detail':case 'model':case 'camera':
   if(!touched())return;

@@ -135,51 +135,56 @@ if(typeof document==='undefined')return;
 const $=s=>document.querySelector(s);
 const store=createStore({getItem:k=>root.localStorage.getItem(k),setItem:(k,v)=>root.localStorage.setItem(k,v)});
 const status=$('#dkWeeklyStatus');
+const setStatus=msg=>{if(status)status.textContent=msg};
 let week=monday(today()),editing=null,active=null,manualEdited=false;
 const fmt=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}).format;
 const localDate=new Intl.DateTimeFormat('vi-VN');
 const vnDate=s=>localDate.format(new Date(s+'T12:00:00'));
-function announce(action,id=null,date=null){
+const main=$('#dkWeeklyForm'),ex=$('#dkLogExercise'),amount=$('#dkLogAmount'),kg=$('#dkLogKg'),date=$('#dkLogDate');
+const hasLogUI=!!(main&&ex&&amount&&kg&&date);
+const historyPanel=hasLogUI?$('#dkTrainingLog details'):null;
+function announce(action,id=null,d=null){
  render();
- document.dispatchEvent(new CustomEvent('dk-training-log',{detail:{action,id,date}}));
+ document.dispatchEvent(new CustomEvent('dk-training-log',{detail:{action,id,date:d}}));
 }
 function save(item){
- if(!store.upsert(item)){status.textContent=store.error();return false}
+ if(!store.upsert(item)){setStatus(store.error());return false}
  week=monday(item.date);
  if(editing===item.id)reset();
- status.textContent='Đã lưu hiệp.';
+ setStatus('Đã lưu hiệp.');
  announce('upsert',item.id,item.date);return true;
 }
 function remove(id){
- const date=store.get(id)?.date;
- if(!store.remove(id)){status.textContent=store.error();return false}
+ const d=store.get(id)?.date;
+ if(!store.remove(id)){setStatus(store.error());return false}
  if(editing===id)reset();
- status.textContent='Đã xóa hiệp.';
- announce('remove',id,date);return true;
+ setStatus('Đã xóa hiệp.');
+ announce('remove',id,d);return true;
 }
-const main=$('#dkWeeklyForm'),ex=$('#dkLogExercise'),amount=$('#dkLogAmount'),kg=$('#dkLogKg'),date=$('#dkLogDate');
-for(const e of Object.values(book)){const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' · '+e.en;ex.append(o)}
-date.value=date.max=today();
 function fields(){
+ if(!hasLogUI)return;
  const k=typeFor(ex.value);
  $('#dkLogAmountLabel').textContent=k==='time'?'Số giây thực tế':'Số rep thực tế';
  amount.max=k==='time'?3600:500;
 }
-fields();ex.onchange=fields;
 function reset(){
- editing=null;main.reset();date.disabled=ex.disabled=false;date.max=today();date.value=today();
+ editing=null;
+ if(!hasLogUI)return;
+ main.reset();date.disabled=ex.disabled=false;date.max=today();date.value=today();
  $('#dkLogSubmit').textContent='Ghi hiệp';$('#dkLogCancel').hidden=true;fields();
 }
 function editRow(x){
+ if(!hasLogUI)return;
  editing=x.id;ex.value=x.exercise;fields();amount.value=x.amount;kg.value=x.kg??'';date.value=x.date;
  date.disabled=ex.disabled=linked(x.id);
- status.textContent=linked(x.id)?'Hiệp thuộc buổi tập. Bạn có thể sửa kết quả hoặc xóa hiệp.':'';
+ setStatus(linked(x.id)?'Hiệp thuộc buổi tập. Bạn có thể sửa kết quả hoặc xóa hiệp.':'');
  $('#dkLogSubmit').textContent='Lưu sửa';$('#dkLogCancel').hidden=false;
  main.scrollIntoView({block:'center',behavior:'smooth'});amount.focus();
 }
 const node=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e};
 const nameFor=id=>root.fitnha?.S?.exLang==='en'?book[id].en:book[id].name;
 function render(){
+ if(!hasLogUI)return;
  const end=shift(week,6),priorStart=shift(week,-7),rows=store.range(priorStart,end);
  const stat=summarize(rows,week),prior=summarize(rows,priorStart);
  $('#dkWeekRange').textContent=vnDate(week)+' – '+vnDate(end);$('#dkWeekNext').disabled=week>=monday(today());
@@ -195,11 +200,10 @@ function render(){
   el.append(node('b',nameFor(x.id)),node('span',x.sets+' hiệp · '+(x.reps?x.reps+' rep':x.seconds+' giây')+' · '+(x.maxKg===null?'không ghi tạ':'tạ cao nhất '+fmt(x.maxKg)+' kg')+' · '+fmt(x.volume)+' kg × rep'));
   table.append(el);
  }
- if(historyPanel.open)renderHistory();
+ if(historyPanel?.open)renderHistory();
 }
-const historyPanel=$('#dkTrainingLog details');
-historyPanel.addEventListener('toggle',()=>{if(historyPanel.open)renderHistory()});
 function renderHistory(){
+ if(!hasLogUI)return;
  const hist=$('#dkLogHistory');hist.replaceChildren();
  const chosen=store.range(week,shift(week,6)).reverse().sort((a,b)=>b.date.localeCompare(a.date));
  if(!chosen.length)hist.append(node('li','Ghi một hiệp để xem và chỉnh sửa ở đây.'));
@@ -212,37 +216,44 @@ function renderHistory(){
   actions.append(edit,drop);li.append(detail,actions);hist.append(li);
  }
 }
-main.onsubmit=e=>{
- e.preventDefault();
- const old=store.get(editing);
- if(editing&&!old){reset();status.textContent='Hiệp đã bị xóa.';return}
- const item={id:editing||uid(),exercise:ex.value,date:date.value,kind:typeFor(ex.value),amount:amount.value,kg:kg.value,side:old?.side??null,confirmed:true};
- if(save(item))reset();
-};
-$('#dkLogCancel').onclick=()=>{reset();status.textContent=''};
-$('#dkWeekPrev').onclick=()=>{week=shift(week,-7);render()};
-$('#dkWeekNext').onclick=()=>{week=shift(week,7);render()};
-$('#dkWeekNow').onclick=()=>{week=monday(today());render()};
-$('#dkLogExport').onclick=()=>{
- const url=URL.createObjectURL(new Blob([JSON.stringify({format:'dk-training-log-v1',sets:store.all()},null,2)],{type:'application/json'}));
- const a=node('a');a.href=url;a.download='DK-Fitness-Training-Log-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-$('#dkLogImport').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- try{
-  if(file.size>5000000)throw Error();
-  const x=JSON.parse(await file.text());if(x.format!=='dk-training-log-v1')throw Error();
-  const count=store.merge(x.sets);
-  if(count===false){status.textContent=store.error();return}
-  status.textContent='Đã nhập '+count+' hiệp mới và giữ nguyên các hiệp hiện có.';
-  announce('import');
- }catch{status.textContent='Tệp nhật ký không hợp lệ.'}
- finally{e.target.value=''}
-};
+if(hasLogUI){
+ for(const e of Object.values(book)){const o=document.createElement('option');o.value=e.id;o.textContent=e.name+' · '+e.en;ex.append(o)}
+ date.value=date.max=today();
+ fields();ex.onchange=fields;
+ historyPanel?.addEventListener('toggle',()=>{if(historyPanel.open)renderHistory()});
+ main.onsubmit=e=>{
+  e.preventDefault();
+  const old=store.get(editing);
+  if(editing&&!old){reset();setStatus('Hiệp đã bị xóa.');return}
+  const item={id:editing||uid(),exercise:ex.value,date:date.value,kind:typeFor(ex.value),amount:amount.value,kg:kg.value,side:old?.side??null,confirmed:true};
+  if(save(item))reset();
+ };
+ $('#dkLogCancel').onclick=()=>{reset();setStatus('')};
+ $('#dkWeekPrev').onclick=()=>{week=shift(week,-7);render()};
+ $('#dkWeekNext').onclick=()=>{week=shift(week,7);render()};
+ $('#dkWeekNow').onclick=()=>{week=monday(today());render()};
+ $('#dkLogExport').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify({format:'dk-training-log-v1',sets:store.all()},null,2)],{type:'application/json'}));
+  const a=node('a');a.href=url;a.download='DK-Fitness-Training-Log-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ $('#dkLogImport').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+   if(file.size>5000000)throw Error();
+   const x=JSON.parse(await file.text());if(x.format!=='dk-training-log-v1')throw Error();
+   const count=store.merge(x.sets);
+   if(count===false){setStatus(store.error());return}
+   setStatus('Đã nhập '+count+' hiệp mới và giữ nguyên các hiệp hiện có.');
+   announce('import');
+  }catch{setStatus('Tệp nhật ký không hợp lệ.')}
+  finally{e.target.value=''}
+ };
+}
 const form=$('#dkSetLog'),a=$('#dkSetAmount'),w=$('#dkSetKg'),logStatus=$('#dkSetStatus');
-a.oninput=()=>{manualEdited=true};
+if(a)a.oninput=()=>{manualEdited=true};
 function begin(st,id,sessionDate=today()){
  active=null;manualEdited=false;
+ if(!form||!a||!w||!logStatus)return;
  const exercise=st?.id==='cat_cow'&&st.secs&&!st.reps?'cat_cow_time':st?.id;
  form.hidden=st?.ph!=='work'||!Object.hasOwn(book,exercise);
  if(form.hidden)return;
@@ -254,19 +265,19 @@ function begin(st,id,sessionDate=today()){
  logStatus.textContent=old?'Hiệp này đã lưu, có thể sửa.':'Chỉ lưu kết quả bạn xác nhận.';
 }
 function cameraCount(value){
- if(active&&!manualEdited&&value>=1&&Number.isFinite(value)){
+ if(active&&!manualEdited&&value>=1&&Number.isFinite(value)&&a&&logStatus){
   a.value=Math.min(Number(a.max),Math.floor(value));logStatus.textContent='Số đếm Camera AI. Kiểm tra trước khi lưu.';
  }
 }
 let onNext=()=>{};
-form.onsubmit=e=>{
+if(form)form.onsubmit=e=>{
  e.preventDefault();if(!active)return;
  if(active.date!==today()){
-  logStatus.textContent='Ngày tập đã đổi. Đóng và bắt đầu buổi hôm nay để ghi thêm.';return;
+  if(logStatus)logStatus.textContent='Ngày tập đã đổi. Đóng và bắt đầu buổi hôm nay để ghi thêm.';return;
  }
  const item={...active,amount:a.value,kg:w.value,confirmed:true};
- if(!save(item)){logStatus.textContent=store.error();return}
- active=null;logStatus.textContent='Đã lưu hiệp.';onNext();
+ if(!save(item)){if(logStatus)logStatus.textContent=store.error();return}
+ active=null;if(logStatus)logStatus.textContent='Đã lưu hiệp.';onNext();
 };
 root.DK_TRAIN_LOG={
  begin,cameraCount,onNext:fn=>{onNext=fn},newId:uid,
@@ -276,14 +287,15 @@ root.DK_TRAIN_LOG={
 root.addEventListener('storage',e=>{
  if(e.key!==key&&e.key!==null)return;
  const before=store.get(editing);
- if(!store.refresh()){status.textContent=store.error();return}
+ if(!store.refresh()){setStatus(store.error());return}
  if(editing&&JSON.stringify(before)!==JSON.stringify(store.get(editing))){
-  reset();status.textContent='Hiệp đã thay đổi ở cửa sổ khác. Kiểm tra lại nhật ký.';
+  reset();setStatus('Hiệp đã thay đổi ở cửa sổ khác. Kiểm tra lại nhật ký.');
  }
  announce('refresh');
 });
 $('#exLang')?.addEventListener('change',()=>queueMicrotask(render));
 function syncDate(){
+ if(!hasLogUI)return;
  const d=today(),prior=date.max;
  if(d===prior)return;
  if(week===monday(prior))week=monday(d);
@@ -296,6 +308,6 @@ document.addEventListener('kkp:view',syncDate);
 document.addEventListener('dk-new-day',syncDate);
 // The saved language is initialized by app.js, after this script.
 document.addEventListener('DOMContentLoaded',()=>{if(root.fitnha?.S?.exLang==='en')render()});
-if(store.error())status.textContent=store.error();
+if(store.error())setStatus(store.error());
 render();
 })(typeof window==='undefined'?globalThis:window);

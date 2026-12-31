@@ -695,7 +695,7 @@
       }).join('');
       return `<div class="dr${td?' today':''}${ok?' done':''}">${dh}<div class="db"><h3>${s.title}${s.location?' · '+s.location:''}</h3><p class="dm">Khoảng ${s.mins} phút · Mức gắng sức ${s.rpe}/10 · ~${nf(s.kcal)} kcal</p><div class="ib"><i style="width:${s.rpe*10}%"></i></div><p class="dm">${head}</p><div class="xs">${cards}</div></div><div class="ac"><button class="go" data-go="${d}">Bắt đầu</button>
       <button class="ok" data-easy="${d}" aria-pressed="${light}">${light?'Về buổi thường':'Giảm tải buổi này'}</button>
-      ${d<=dow?(S.done[WKEY+':'+d]?.fromWorkouts?'<a class="ok" href="#dkTrainingLog">Đã tập · Nhật ký ↗</a>':'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>'):''}</div></div>`;
+      ${d<=dow?(S.done[WKEY+':'+d]?.fromWorkouts?'<a class="ok" href="#musqProgress">Đã tập · Tiến độ ↗</a>':'<button class="ok" data-ok="'+d+'" aria-pressed="'+ok+'">'+(ok?'Đã tập':'Đánh dấu đã tập')+'</button>'):''}</div></div>`;
     }).join('');
     $('#undo').disabled = !UNDO.length; document.dispatchEvent(new Event('dk-plan'));
   }
@@ -1040,7 +1040,7 @@
     ['Khi bạn mệt', 'Ngày bạn tập dù không muốn là ngày tinh thần bạn mạnh lên nhiều nhất.', 'Viết ra một câu về lý do bạn bắt đầu tập.'],
     ['Khi bạn mệt', 'Chậm lại cũng là tiến về phía trước.', 'Tập mọi bài với nhịp hạ chậm 3 giây.'],
     ['Kỷ luật', 'Kỷ luật là lời hứa nhỏ bạn giữ với chính mình mỗi ngày.', 'Chọn sẵn giờ tập của ngày mai và đặt báo thức.'],
-    ['Kỷ luật', 'Thói quen không cần hoàn hảo, chỉ cần không đứt quá hai ngày.', 'Mở Nhật ký sức mạnh để xem các buổi bạn đã hoàn thành.'],
+    ['Kỷ luật', 'Thói quen không cần hoàn hảo, chỉ cần không đứt quá hai ngày.', 'Mở Tiến độ tổng quan để xem các buổi bạn đã hoàn thành.'],
     ['Kỷ luật', 'Lịch tập đã chuẩn bị sẵn. Việc của bạn chỉ là bấm Bắt đầu.', 'Mở lịch tập và làm buổi của hôm nay.'],
     ['Kỷ luật', 'Đừng đợi thứ Hai. Hôm nay cũng có thể là ngày đầu tiên.', 'Tập một bài bất kỳ trong 10 phút.'],
     ['Kỷ luật', 'Một lần lặp đúng form đáng giá hơn mười lần làm vội.', 'Soi form một bài bằng camera AI hôm nay.'],
@@ -1058,7 +1058,7 @@
     ['Tự tin', 'Bạn tập vì quý cơ thể mình, không phải vì ghét nó.', 'Kể ra một việc cơ thể đã giúp bạn làm được hôm nay.'],
     ['Tự tin', 'Mỗi giọt mồ hôi là một lần bạn chọn chính mình.', 'Tự khen bản thân một câu sau buổi tập.'],
     ['Tự tin', 'Sức mạnh thật sự là quay lại sau một tuần bỏ tập.', 'Chọn buổi ngắn nhất trong lịch và làm ngay.'],
-    ['Tự tin', 'Bạn đã đi xa hơn bạn nghĩ.', 'Mở Nhật ký sức mạnh và nhìn lại chặng đường.'],
+    ['Tự tin', 'Bạn đã đi xa hơn bạn nghĩ.', 'Mở Tiến độ tổng quan và nhìn lại chặng đường.'],
     ['Tự tin', 'Lưng thẳng, vai mở: bạn tự tin hơn ngay cả trước khi có sáu múi.', 'Đứng thẳng trước gương 30 giây, thở sâu.'],
     ['Tự tin', 'Hãy là người truyền cảm hứng mà bạn từng mong gặp.', 'Rủ một người bạn cùng tập trong tuần này.'],
     ['Tự tin', 'Không có buổi tập tệ, chỉ có buổi tập chưa diễn ra.', 'Bắt đầu ngay, dù chỉ 10 phút vận động nhẹ.'],

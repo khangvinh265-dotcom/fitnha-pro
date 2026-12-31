@@ -175,7 +175,7 @@
       return { text: `Đã đổi chất liệu mô hình 3D sang **${sk[1]}**!`, actions: [{ label: 'Xem mô hình 3D', type: 'open3d', exId: window.fitnha?.S?.ex || 'squat' }] };
     }
     if (/(mo bam gio|bat dong ho|bam gio|tich diem|xem diem)/.test(q) && q.length < 40) {
-      return { text: 'Chức năng Bấm giờ và Điểm đã được gỡ bỏ cho gọn hơn. Bạn có thể xem lịch tập và nhật ký hiệp tập tại đây:', actions: [{ label: 'Mở Lịch tập', type: 'nav', target: '#lich-trinh' }, { label: 'Xem Nhật ký tập', type: 'nav', target: '#dkTrainingLog' }] };
+      return { text: 'Chức năng Bấm giờ, Điểm và Nhật ký sức mạnh đã được gỡ bỏ cho gọn hơn. Bạn có thể xem lịch tập và tiến độ tại đây:', actions: [{ label: 'Mở Lịch tập', type: 'nav', target: '#lich-trinh' }, { label: 'Xem Tiến độ', type: 'nav', target: '#musqProgress' }] };
     }
     if (/(tap buoi hom nay|bat dau tap|tap ngay)/.test(q) && q.length < 35) {
       return { text: 'Sẵn sàng vào buổi tập hôm nay! Nhớ khởi động kỹ khớp 3–5 phút và giữ form chuẩn nhé.', actions: [{ label: 'Mở Lịch tập hôm nay', type: 'nav', target: '#lich-trinh' }, { label: 'Lọc bài Người mới', type: 'filterBeg' }] };

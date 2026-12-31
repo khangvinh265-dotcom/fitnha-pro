@@ -25,7 +25,7 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="19.2-dk">
+<meta name="dk-release" content="19.3-dk">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
 <link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
 <link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.8">
@@ -573,7 +573,6 @@
       <fieldset><legend>Ngày tập</legend><div class="seg" id="days"><button data-v="0">T2</button><button data-v="1">T3</button><button data-v="2">T4</button><button data-v="3">T5</button><button data-v="4">T6</button><button data-v="5">T7</button><button data-v="6">CN</button></div></fieldset>
       <fieldset><legend>Tối đa mỗi buổi</legend><div class="seg" id="mins"><button data-v="20">20p</button><button data-v="30">30p</button><button data-v="45">45p</button><button data-v="60">60p</button><button data-v="75">75p</button><button data-v="90">90p</button></div></fieldset>
     </div>
-    <p><a href="#dkTrainingLog">Nhật ký hiệp tập và tổng tạ ↗</a></p>
 <div id="splitSuggest">
       <div>
         <span>Lịch tự xếp theo ngày rảnh</span>
@@ -611,22 +610,6 @@
     <div class="ws-resume" hidden></div><div class="rows" id="rows"></div>
     <div class="pa"><button id="undo">Hoàn tác chỉnh sửa</button></div>
   </div>
-</section>
-<section class="band">
-<section class="wrap" id="dkTrainingLog" aria-label="Nhật ký sức mạnh">
-<h2>Nhật ký sức mạnh</h2><div class="ws-resume" hidden></div><p class="sub">Ghi từng hiệp trên trình duyệt này. Bạn có thể xuất nhật ký để chuyển thiết bị.</p>
-<form id="dkWeeklyForm">
-<label class="dk-log-exercise">Bài tập <select id="dkLogExercise" required></select></label>
-<label><span id="dkLogAmountLabel">Số rep thực tế</span><input id="dkLogAmount" type="number" min="1" max="500" step="1" inputmode="numeric" required></label>
-<label>Tổng tạ (kg)<input id="dkLogKg" type="number" min="0" max="1000" step="0.01" inputmode="decimal" placeholder="Tùy chọn"></label>
-<label>Ngày tập<input id="dkLogDate" type="date" required></label><button id="dkLogSubmit" type="submit">Ghi hiệp</button><button id="dkLogCancel" type="button" hidden>Hủy sửa</button>
-</form><small>Dùng hai tạ đơn 10 kg thì nhập 20 kg. Ghi riêng từng bên nếu tập một bên. Không dùng tạ thì để trống.</small>
-<p id="dkWeeklyStatus" role="status"></p>
-<div id="dkWeekControl"><button id="dkWeekPrev" type="button" aria-label="Tuần trước">‹</button><b id="dkWeekRange"></b><button id="dkWeekNext" type="button" aria-label="Tuần sau">›</button><button id="dkWeekNow" type="button">Tuần này</button></div>
-<div id="dkSummary"></div><p id="dkWeekCompare"></p>
-<h3>Tiến độ theo bài</h3><div id="dkExSummary"></div><details><summary>Lịch sử từng hiệp · Sửa/xóa</summary><ol id="dkLogHistory"></ol></details>
-<div id="dkLogTransfer"><button id="dkLogExport" type="button">Xuất nhật ký JSON</button><label for="dkLogImport">Nhập nhật ký JSON</label><input type="file" id="dkLogImport" accept=".json,application/json"></div>
-</section>
 </section>
 </div>
 
@@ -903,14 +886,14 @@
 <script defer src="assets/js/dk-patterns.js?v=17.7"></script>
 <script defer src="assets/js/dk-founders.js?v=2"></script>
 <script defer src="assets/js/planner.js?v=15"></script>
-<script defer src="assets/js/training-log.js?v=14"></script>
-<script defer src="assets/js/app.js?v=19.2"></script>
+<script defer src="assets/js/training-log.js?v=19.3"></script>
+<script defer src="assets/js/app.js?v=19.3"></script>
 <script defer src="assets/js/press-angles.js?v=17.7"></script>
 <script defer src="assets/js/coach-knowledge.js?v=17.4"></script>
-<script defer src="assets/js/chatbot.js?v=17.8"></script>
+<script defer src="assets/js/chatbot.js?v=19.3"></script>
 <script defer src="assets/js/studio.js?v=14"></script>
 <script defer src="assets/js/session-picker.js?v=17.6"></script>
-<script defer src="assets/js/session.js?v=15"></script>
-<script defer src="assets/js/musq-studio.js?v=19.0"></script>
+<script defer src="assets/js/session.js?v=19.3"></script>
+<script defer src="assets/js/musq-studio.js?v=19.3"></script>
 </body>
 </html>

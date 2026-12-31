@@ -331,7 +331,10 @@
       return;
     }
     if(previousList.length!==list.length||list.some((e,i)=>e!==previousList[i])){
-      $('#cardsCount').textContent=list.length===EX.length?EX.length+' bài tập':list.length+' / '+EX.length+' bài tập';
+      const missingCount = list.reduce((n, e) => n + (gear.missing(e).length ? 1 : 0), 0);
+      $('#cardsCount').textContent = missingCount > 0
+        ? (list.length - missingCount) + ' phù hợp · ' + missingCount + ' làm mờ'
+        : list.length === EX.length ? EX.length + ' bài tập' : list.length + ' / ' + EX.length + ' bài tập';
       const fragment=document.createDocumentFragment();
       for(const e of list){
         if(!cardCache.has(e.id)){
@@ -546,7 +549,7 @@
     const ws = +p.waist; if (ws >= 40) { const lim = p.sex === 'm' ? 90 : 80; adv += ws >= lim ? ` Vòng eo ${nf(ws)} cm vượt ngưỡng nguy cơ châu Á (${lim} cm).` : ` Vòng eo ${nf(ws)} cm trong ngưỡng an toàn.`; }
     $('#adv').textContent = adv; $('#useGoal').hidden = !bmiGoal; if (bmiGoal) $('#useGoal').textContent = `Áp dụng mục tiêu “${GOAL[bmiGoal].n}” cho lịch tập`;
   }
-  const onProf = () => { const p = S.prof; p.age = +$('#age').value; p.h = +$('#hgt').value; p.w = +$('#wgt').value; p.waist = $('#waist').value; p.act = +$('#act').value || 1.375; p.own = true; $('#smp').hidden = true; save(); renderBMI(); renderPlan(); };
+  const onProf = () => { const p = S.prof; p.age = +$('#age').value; p.h = +$('#hgt').value; p.w = +$('#wgt').value; p.waist = $('#waist').value; p.act = +$('#act').value || 1.375; p.own = true; $('#smp').hidden = true; save(); renderBMI(); renderPlan(); document.dispatchEvent(new Event('dk-prof')); };
   ['age', 'hgt', 'wgt', 'waist'].forEach(id => $('#' + id).addEventListener('input', onProf));
   $('#act').addEventListener('change', onProf); $('#bmiF').addEventListener('submit', e => e.preventDefault());
   $('#sex').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.prof.sex = b.dataset.v; fillProf(); onProf(); });
@@ -873,6 +876,7 @@
     weekInfo:()=>({dow,WKEY,week:pw(),get:d=>sessFor(d,pw())}),
     startDay(d){if(viewW!==pw()){viewW=pw();renderPlan()}startWorkout(d);},
     playWorkout:plOpen,refreshPlan:renderPlan,
+    fillProf,renderBMI,toast,
     foods:[],save,
     closeSearch() { if (!$('#ltHead').classList.contains('search-open')) return false; setSearchOpen(false); return true; }
   });
@@ -1135,6 +1139,10 @@
     toast('Đã áp dụng đúng lịch vừa xem. Bắt đầu từ tuần 1.');
   };
   FIT.foods=FOODS;
+  FIT.nutri=nutri;
+  FIT.autoGoal=autoGoal;
+  FIT.renderNutri=renderNutri;
+  document.addEventListener('dk-prof', renderNutri);
   renderEnergy(); renderNutri();
   document.addEventListener('dk-new-day',()=>{renderEnergy();renderNutri()});
   document.addEventListener('kkp:view',e=>{

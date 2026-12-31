@@ -55,6 +55,7 @@ function record(change){
  try{localStorage.setItem(key,JSON.stringify(next));logs=next}
  catch{alert('Chưa lưu được. Hãy kiểm tra bộ nhớ và quyền lưu dữ liệu của trình duyệt.')}
  quick();
+ document.dispatchEvent(new Event('dk-daily-change'));
 }
 function quick(){
  const t=totals(),focus=$('#dkLog').contains(document.activeElement);
@@ -68,6 +69,7 @@ let chosen=F.weekInfo().dow,shownWeek,slots=[];
 const label=i=>['Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy','Chủ nhật'][i];
 const images={U:'pullup',L:'chung-chan',A:'cuon-ta',B:'day-vai',R:'chung-chan',P:'hit-dat',Q:'barbell_row',G:'barbell_squat'};
 const section={U:'Thân trên',L:'Thân dưới',P:'Buổi đẩy',Q:'Buổi kéo',G:'Chân và mông'};
+const shortFocus={U:'Trên',L:'Dưới',P:'Đẩy',Q:'Kéo',G:'Chân',A:'Full',B:'Full',R:'Nhẹ'};
 const marked=(d)=>!!S.done[shownWeek+':'+d];
 function preview(){
  const {dow,week}=F.weekInfo(),days=S.plan.days,active=slots[chosen];
@@ -89,7 +91,7 @@ function overview(){
  const dateAt=i=>{const d=new Date(WKEY+'T12:00:00');d.setDate(d.getDate()+i);return d};
  slots=P.dayNames.map((_,d)=>days.includes(d)?get(d):null);
  $('#dkDate').textContent=label(dow)+' · '+dateAt(dow).toLocaleDateString('vi-VN',{day:'numeric',month:'long'});
- $('#dkWeek').innerHTML=P.dayNames.map((v,d)=>`<button data-day="${d}" aria-label="${label(d)}, ${dateAt(d).toLocaleDateString('vi-VN')}, ${marked(d)?'đã tập':slots[d]?.title||'nghỉ'}" aria-pressed="${chosen===d}" ${d===dow?'aria-current="date" class="is-now"':''}><span>${v}</span><b>${dateAt(d).getDate()}</b><i>${marked(d)?'✓':days.includes(d)?'●':''}</i></button>`).join('');
+ $('#dkWeek').innerHTML=P.dayNames.map((v,d)=>`<button data-day="${d}" aria-label="${label(d)}, ${dateAt(d).toLocaleDateString('vi-VN')}, ${marked(d)?'đã tập':slots[d]?.title||'nghỉ'}" aria-pressed="${chosen===d}" ${d===dow?'aria-current="date" class="is-now"':''}><span>${v}</span><b>${dateAt(d).getDate()}</b><i>${marked(d)?'✓':slots[d]?(shortFocus[slots[d].type]||'Tập'):'Nghỉ'}</i></button>`).join('');
  preview();
  $('#dkStats').innerHTML=`<div class="dk-meter" style="--turn:${360*count/days.length}deg"><b>${count}/${days.length}</b></div><div><b>Tiến độ tuần</b><small>${count===days.length?'Hoàn thành':`Còn ${days.length-count} buổi`}</small></div><span aria-hidden="true">↗</span>`;
  const date=today();
@@ -98,6 +100,7 @@ function overview(){
  const mus=[...new Set(s.ids.flatMap(id=>book[id]?.pri||[]))].map(k=>window.FITNHA_DATA.MUS[k]).filter(Boolean);
  return `<p><b>${new Date(s.date+'T12:00:00').toLocaleDateString('vi-VN')}</b>  ${mus.join(' · ')||'Vận động nhẹ'}</p>`
  }).join(''):'';
+ document.dispatchEvent(new CustomEvent('dk-overview',{detail:{chosen,week,WKEY,slots}}));
 }
 overview();quick();
 document.addEventListener('dk-new-day',()=>{chosen=F.weekInfo().dow;overview();quick();if(sheet.open&&$('#dkFood'))journal()});
@@ -166,7 +169,7 @@ document.addEventListener('click',e=>{
    }
  }
  else if('start' in d)F.startDay(+d.start);
- else if('journal' in d)journal();
+ else if('journal' in d){if(window.DKMusq?.openQuickLog)window.DKMusq.openQuickLog('food');else journal();}
  else if('water' in d){record(x=>x.water=Math.max(0,x.water+Number(d.water)));if(sheet.open)journal()}
  else if(!b.closest('#dkSheet'))return;
  else if('add' in d){record(x=>x.food.push(+$('#dkFood').value));journal()}

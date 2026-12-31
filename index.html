@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,10 +25,11 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="17.8-clean">
+<meta name="dk-release" content="18.0-musq">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
 <link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
 <link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.8">
+<link rel="stylesheet" href="assets/css/musq-studio.css?v=18.0">
 </head>
 <body data-view="tong-quan">
 
@@ -58,15 +59,23 @@
   <section class="dk-hub" aria-label="Tổng quan tuần tập">
     <div class="wrap">
       <div class="dk-head"><div><div id="dkDate"></div><h1>Hôm nay</h1></div>
-      <button data-setup><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tạo lịch</button></div>
+      <div class="dk-head-acts"><button type="button" id="musqAskBtn" class="musq-ask-pill" aria-label="Hỏi trợ lý DK Fitness"><span aria-hidden="true">✨</span> Hỏi DK</button><button data-setup><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>Tạo lịch</button></div></div>
       <div id="dkWeek" aria-label="Lịch tuần"></div>
-      <div class="ws-resume" hidden></div><div class="dk-board">
-        <article id="dkBanner">
-          <div class="ring" data-engrave aria-hidden="true"></div>
-          <img id="dkFigure" alt="" src="assets/images/studio/cuon-ta.webp" width="960" height="960" fetchpriority="high">
-          <div id="dkMain" aria-live="polite"></div>
-        </article>
-        <div class="dk-side"><a href="#lich-trinh" id="dkStats"></a><div id="dkLog"></div></div>
+      <div class="ws-resume" hidden></div>
+      <section id="musqRings" class="musq-rings" aria-label="Chỉ số hằng ngày"></section>
+      <div class="musq-today-grid">
+        <div class="musq-today-col" id="musqTimelineWrap">
+          <section id="musqTimeline" class="musq-timeline" aria-label="Lịch trình hôm nay"></section>
+          <section id="musqGoalWeight" class="musq-goal-weight" aria-label="Mục tiêu cân nặng"></section>
+        </div>
+        <div class="dk-board">
+          <article id="dkBanner">
+            <div class="ring" data-engrave aria-hidden="true"></div>
+            <img id="dkFigure" alt="" src="assets/images/studio/cuon-ta.webp" width="960" height="960" fetchpriority="high">
+            <div id="dkMain" aria-live="polite"></div>
+          </article>
+          <div class="dk-side"><a href="#lich-trinh" id="dkStats"></a><div id="dkLog"></div></div>
+        </div>
       </div>
       <div class="dk-quickstart" role="region" aria-label="Bắt đầu nhanh">
         <a class="dk-qs-card" href="#luyen-tap"><span class="dk-qs-num">1</span><div><b>Xem mẫu 3D &amp; kỹ thuật</b><small>160 bài tập 3D xoay 360°, tô đỏ nhóm cơ đang tập.</small></div></a>
@@ -76,6 +85,7 @@
       <div class="dk-head dk-sub"><h2>Tập theo nhóm cơ</h2><a href="#luyen-tap">Thư viện ↗</a></div>
       <div id="dkGroups"></div>
       <div id="dkHistory"></div>
+      <section id="musqProgress" class="musq-progress-sec" aria-label="Tiến độ tổng quan"></section>
     </div>
   </section>
   <section class="hero">
@@ -762,6 +772,10 @@
     <span>Động lực</span>
   </a>
 </nav>
+<button type="button" id="musqFab" class="musq-fab" aria-label="Ghi nhanh ăn uống, nước, đi bộ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v7a3 3 0 0 0 6 0V3M10 3v18M17 3v18M17 3c2 1 3 3.5 3 6.5S19 14 17 14"/></svg><span>Ghi</span></button>
+<div id="musqUndoToast" class="musq-undo-toast" role="status" aria-live="polite" hidden></div>
+<dialog id="musqQuickLog" class="musq-sheet" aria-labelledby="musqQLTitle"></dialog>
+<dialog id="musqMiniSheet" class="musq-sheet musq-mini-sheet" aria-labelledby="musqMiniTitle"></dialog>
 
 <dialog id="dkSession" aria-labelledby="wsTitle">
   <header class="ws-head">
@@ -900,5 +914,6 @@
 <script defer src="assets/js/studio.js?v=14"></script>
 <script defer src="assets/js/session-picker.js?v=17.6"></script>
 <script defer src="assets/js/session.js?v=15"></script>
+<script defer src="assets/js/musq-studio.js?v=18.0"></script>
 </body>
 </html>

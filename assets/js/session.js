@@ -55,7 +55,77 @@ function confirmed(draft,item,row){
  if(!/^\d+$/.test(row.amount))return false;
  return log.upsert({id:row.id,date:draft.date,exercise:logExercise(item),kind:item.kind,kg:kg||null,amount:row.amount,side:row.side,confirmed:true});
 }
-root.DK_SESSION_MODEL={makeItem,addSet,steps,counts,confirmed,keyFor,logExercise,adjustRest};
+function e1rm(kg,reps){
+ const w=Number(kg),r=Number(reps);
+ if(!(w>0)||!(r>0))return 0;
+ if(r===1)return Math.round(w*100)/100;
+ return Math.round(w*(1+r/30)*100)/100;
+}
+function calcPlates(targetKg,barKg=20,avail=[25,20,15,10,5,2.5,1.25]){
+ const bar=Math.max(0,Number(barKg)||0);
+ const target=Math.max(0,Number(targetKg)||0);
+ const barC=Math.round(bar*100),targetC=Math.round(target*100);
+ if(targetC<barC)return {bar,perSide:0,list:[],loadedPerSide:0,total:bar,rem:Math.round((targetC-barC))/100,ok:false};
+ let left=Math.round((targetC-barC)/2);
+ const perSideTarget=left/100;
+ const sorted=[...avail].map(Number).filter(n=>n>0).sort((a,b)=>b-a);
+ const list=[];
+ let loaded=0;
+ for(const w of sorted){
+  const wc=Math.round(w*100);
+  if(wc<=0)continue;
+  const count=Math.floor(left/wc);
+  if(count>0){
+   list.push({kg:w,count});
+   left-=count*wc;
+   loaded+=count*wc;
+  }
+ }
+ const total=(barC+loaded*2)/100;
+ const rem=Math.round(targetC-total*100)/100;
+ return {bar,perSide:perSideTarget,list,loadedPerSide:loaded/100,total,rem,ok:rem===0};
+}
+function lastHistory(exId,beforeDate,allRows=log.all()){
+ const rows=allRows.filter(r=>r.exercise===exId&&r.date<beforeDate);
+ if(!rows.length)return null;
+ let latestDate='';
+ for(const r of rows)if(r.date>latestDate)latestDate=r.date;
+ const dayRows=rows.filter(r=>r.date===latestDate);
+ let minReps=Infinity,maxReps=0,maxKg=null,bestE1rm=0;
+ for(const r of dayRows){
+  if(r.amount<minReps)minReps=r.amount;
+  if(r.amount>maxReps)maxReps=r.amount;
+  if(r.kg!==null){
+   maxKg=maxKg===null?r.kg:Math.max(maxKg,r.kg);
+   if(r.kind==='reps')bestE1rm=Math.max(bestE1rm,e1rm(r.kg,r.amount));
+  }
+ }
+ return {date:latestDate,sets:dayRows.length,minReps:minReps===Infinity?0:minReps,maxReps,maxKg,bestE1rm,rows:dayRows};
+}
+const fmtNum=v=>String(Math.round(Number(v)*100)/100).replace('.',',');
+const shortDt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+function suggestProgression(prev,item){
+ if(!prev||!prev.sets)return null;
+ if(item.kind==='time'){
+  if(prev.minReps>=item.target){
+   return {type:'time',nextKg:prev.maxKg,nextAmount:item.target+5,label:`+5 giây so với ${shortDt(prev.date)}`};
+  }
+  return null;
+ }
+ if(prev.maxKg!==null&&prev.maxKg>0){
+  if(prev.minReps>=item.target){
+   const inc=prev.maxKg>=40?2.5:1.25;
+   const nextKg=Math.round((prev.maxKg+inc)*100)/100;
+   return {type:'weight',nextKg,nextAmount:item.target,label:`+${fmtNum(inc)} kg so với ${shortDt(prev.date)}`};
+  }
+  return {type:'keep',nextKg:prev.maxKg,nextAmount:item.target,label:`Giữ ${fmtNum(prev.maxKg)} kg · cố gắng đủ ${item.target} rep`};
+ }
+ if(prev.minReps>=item.target){
+  return {type:'reps',nextKg:null,nextAmount:item.target+1,label:`+1 rep so với ${shortDt(prev.date)}`};
+ }
+ return null;
+}
+root.DK_SESSION_MODEL={makeItem,addSet,steps,counts,confirmed,keyFor,logExercise,adjustRest,e1rm,calcPlates,lastHistory,suggestProgression};
 if(typeof document==='undefined')return;
 const F=root.fitnha,S=F.S,$=q=>document.querySelector(q);
 const box=$('#dkSession'),list=$('#wsCards'),msg=$('#wsMessage');
@@ -67,11 +137,45 @@ const nameOf=it=>{
  return S.exLang==='en'?e.en:e.name;
 };
 const ns='dk.workouts.v13.';
-let draft,editing=null,busy=false,scroll=0,alertTimer;
-function tell(s){
+let draft,editing=null,busy=false,scroll=0,alertTimer,wakeLock=null,activeRestId=null;
+function tell(s,ms=4200){
  msg.textContent=s;
  clearTimeout(alertTimer);
- alertTimer=setTimeout(()=>{msg.textContent=''},4200);
+ alertTimer=setTimeout(()=>{msg.textContent=''},ms);
+}
+async function keepAwake(on){
+ if(!navigator.wakeLock?.request)return;
+ try{
+  if(on){
+   if(!wakeLock&&!document.hidden){
+    const s=await navigator.wakeLock.request('screen');
+    if(!box.open){await s.release();return}
+    wakeLock=s;
+    s.addEventListener?.('release',()=>{if(wakeLock===s)wakeLock=null});
+   }
+  }else if(wakeLock){
+   const s=wakeLock;wakeLock=null;await s.release();
+  }
+ }catch{}
+}
+let restAudio=null;
+function restEndChime(){
+ try{navigator.vibrate?.([110,60,110])}catch{}
+ if(S.snd===false)return;
+ try{
+  restAudio=restAudio||new (window.AudioContext||window.webkitAudioContext)();
+  if(restAudio.state==='suspended')restAudio.resume();
+  const t=restAudio.currentTime;
+  for(const [freq,off] of [[587.33,0],[880,0.16]]){
+   const o=restAudio.createOscillator(),g=restAudio.createGain();
+   o.type='sine';o.frequency.setValueAtTime(freq,t+off);
+   g.gain.setValueAtTime(0.001,t+off);
+   g.gain.linearRampToValueAtTime(0.14,t+off+0.02);
+   g.gain.exponentialRampToValueAtTime(0.001,t+off+0.26);
+   o.connect(g);g.connect(restAudio.destination);
+   o.start(t+off);o.stop(t+off+0.28);
+  }
+ }catch{}
 }
 // A day may also contain entries from an older or newer version. Keep them intact.
 function rawDrafts(date){
@@ -140,10 +244,12 @@ function show(){
  if(!draft||!$('#pl').hidden)return;
  if(!box.open)box.showModal();
  msg.textContent='';
+ activeRestId=draft.rest?.id||null;
+ keepAwake(true);
  render();$('#wsScroll').scrollTop=scroll;
 }
 function leave(){
- scroll=$('#wsScroll').scrollTop;clearTimeout(restTimer);box.close();summaries();
+ scroll=$('#wsScroll').scrollTop;clearTimeout(restTimer);activeRestId=null;keepAwake(false);box.close();summaries();
 }
 function canWrite(){
  if(draft.date===dates.today())return true;
@@ -183,6 +289,19 @@ function card(it,index){
  const media=e?'<button data-act="model">3D</button>'+(guide?'':'<button data-act="camera">Camera AI</button>'):'';
  const blocked=done?'disabled title="Bỏ dấu hiệp đã ghi trước khi đổi hoặc xóa bài"':'';
  const tail=it.rows.slice(it.side?-2:-1);
+ const prev=it.open?lastHistory(logExercise(it),draft.date):null;
+ const prog=prev?suggestProgression(prev,it):null;
+ const prevRange=prev?(prev.minReps===prev.maxReps?`${prev.minReps}`:`${prev.minReps}–${prev.maxReps}`):'';
+ const prevHtml=prev?`<div class="ws-prev-bar">
+  <div class="ws-prev-info">
+   <span>Lần trước (${shortDt(prev.date)}): <b>${prev.sets} hiệp · ${prev.maxKg!==null?fmtNum(prev.maxKg)+' kg × ':''}${prevRange} ${unit}</b></span>
+   ${prog?`<em class="ws-prog-tip is-${prog.type}">${esc(prog.label)}</em>`:''}
+  </div>
+  <div class="ws-prev-acts">
+   <button type="button" data-act="fill-prev">Dùng mức cũ</button>
+   ${prog&&prog.type!=='keep'?`<button type="button" class="is-prog" data-act="apply-prog">Áp dụng</button>`:''}
+  </div>
+ </div>`:'';
  return `<article class="ws-item" data-item="${index}" data-ex="${it.id}">
  <div class="ws-line">
  <button class="ws-name" data-act="detail" ${e?'':'disabled'}>${thumb}<span><b>${title}</b><small>${alt}</small>
@@ -193,6 +312,7 @@ function card(it,index){
  <div class="ws-actions">${media}${guide?'<button data-act="detail">Xem hướng dẫn</button>':''}
  <button data-act="replace" ${blocked}>Đổi bài</button>
  <button data-act="delete" ${blocked}>Xóa bài</button></div>
+ ${prevHtml}
  <div class="ws-cols ws-label"><span>Hiệp</span><span>Kg</span><span>${unit==='rep'?'Rep':'Giây'}</span><span>Ghi</span></div>
  ${it.rows.map((r,j)=>rowHtml(it,r,j,title)).join('')}
  <div class="ws-edit"><button data-act="minus" aria-label="Bớt hiệp cuối" ${amount<=1||tail.some(r=>log.get(r.id))?'disabled':''}>−</button>
@@ -224,10 +344,14 @@ function tick(){
  const ms=timer&&log.get(timer.id)?timer.end-Date.now():0;
  const seconds=Math.ceil(ms/1000);
  if(!(seconds>0)){
+  const finishedRest=timer&&activeRestId&&timer.id===activeRestId;
   $('#wsRest').hidden=true;
   draft.rest=null;
+  activeRestId=null;
+  if(finishedRest){restEndChime();tell('Hết giờ nghỉ — vào hiệp tiếp theo!',5000)}
   return;
  }
+ activeRestId=timer.id;
  const clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
  const label='Nghỉ · '+timer.name;
  if($('#wsClock').textContent!==clock)$('#wsClock').textContent=clock;
@@ -235,7 +359,7 @@ function tick(){
  if($('#wsRest').hidden)$('#wsRest').hidden=false;
  restTimer=setTimeout(tick,ms-(seconds-1)*1000+5);
 }
-document.addEventListener('visibilitychange',tick);
+document.addEventListener('visibilitychange',()=>{if(box.open&&!document.hidden)keepAwake(true);tick()});
 function locate(target){
  const index=Number(target.closest('[data-item]')?.dataset.item);
  const item=draft.items[index],j=Number(target.closest('[data-row]')?.dataset.row);
@@ -264,6 +388,7 @@ function modify(index,variant){
 }
 function confirmSet(it,row,undo,index){
  const old=log.get(row.id);
+ let prMsg='';
  if(!undo&&!canWrite())return;
  if(!undo){
   const timed=it.kind==='time';
@@ -275,6 +400,24 @@ function confirmSet(it,row,undo,index){
    tell('Nhập từ 0 đến 1.000 kg, tối đa 2 số thập phân. Không dùng tạ thì để trống.');return;
   }
   if(!store())return;
+  const exKey=logExercise(it);
+  const prior=log.all().filter(r=>r.exercise===exKey&&r.id!==row.id&&!r.id.startsWith(draft.uid+':'));
+  if(prior.length){
+   const kgNum=kg?Number(kg):0,repNum=Number(row.amount);
+   let bestKg=0,best1rm=0,bestRep=0;
+   for(const p of prior){
+    if((p.kg||0)>bestKg)bestKg=p.kg||0;
+    if(!timed&&(p.kg||0)>0)best1rm=Math.max(best1rm,e1rm(p.kg,p.amount));
+    if(p.amount>bestRep)bestRep=p.amount;
+   }
+   if(kgNum>0){
+    const cur1rm=timed?0:e1rm(kgNum,repNum);
+    if(kgNum>bestKg)prMsg=`🏆 Kỷ lục mới (PR)! Mức tạ cao nhất: ${fmtNum(kgNum)} kg`;
+    else if(!timed&&cur1rm>best1rm)prMsg=`🏆 Kỷ lục mới (PR)! 1RM ước tính: ${fmtNum(cur1rm)} kg`;
+   }else if(!timed&&bestKg===0&&repNum>bestRep){
+    prMsg=`🏆 Kỷ lục mới (PR)! ${repNum} rep bài ${nameOf(it)}`;
+   }
+  }
  }
  busy=true;
  const ok=undo?log.remove(row.id):confirmed(draft,it,row);
@@ -283,16 +426,18 @@ function confirmSet(it,row,undo,index){
  if(editing&&editing!==row.id)index=undefined;
  editing=null;
  if(undo){
-   if(draft.rest?.id===row.id)draft.rest=null;
+   if(draft.rest?.id===row.id){draft.rest=null;activeRestId=null}
    if(old){row.amount=String(old.amount);row.kg=old.kg??''}
    if(!counts(draft).done)draft.finished=false;
  }else if(!old){
    draft.rest=it.rest?{id:row.id,end:Date.now()+it.rest*1000,name:nameOf(it)}:null;
+   activeRestId=draft.rest?.id||null;
  }
  const stored=touched();updateDay(draft.date);render(index);
  if(!stored)return;
  msg.textContent='';
  if(undo)tell('Đã bỏ ghi hiệp.');
+ else if(prMsg)tell(prMsg,6500);
  else if(old)tell('Đã cập nhật hiệp.');
 }
 function finish(){
@@ -377,7 +522,45 @@ box.addEventListener('click',e=>{
   return;
  }
  case 'confirm':case 'undo':confirmSet(item,row,action==='undo',index);return;
- case 'skip':draft.rest=null;touched();tick();return;
+ case 'fill-prev':case 'apply-prog':{
+  const prev=lastHistory(logExercise(item),draft.date);
+  if(!prev)return;
+  const prog=action==='apply-prog'?suggestProgression(prev,item):null;
+  let filled=0;
+  item.rows.forEach((r,j)=>{
+   if(log.get(r.id))return;
+   const src=prev.rows[Math.min(j,prev.rows.length-1)];
+   if(prog){
+    r.kg=prog.nextKg!==null?String(prog.nextKg):'';
+    r.amount=String(prog.nextAmount);
+   }else{
+    r.kg=src?.kg??(prev.maxKg??'');
+    if(src)r.amount=String(src.amount);
+   }
+   filled++;
+  });
+  if(!filled){tell('Các hiệp của bài này đã được ghi hết.');return}
+  touched();render(index);
+  tell(prog?`Đã áp dụng gợi ý: ${prog.label}.`:`Đã điền mức cũ từ buổi ${shortDt(prev.date)}.`);
+  return;
+ }
+ case 'plates':{
+  const openIdx=draft.items.findIndex(x=>x.open);
+  const target=openIdx>=0?draft.items[openIdx]:draft.items[0];
+  const sampleRow=target?.rows.find(r=>!log.get(r.id))||target?.rows[0];
+  const initial=sampleRow?.kg?Number(String(sampleRow.kg).replace(',','.')):60;
+  root.DKPlates?.open(initial>0?initial:60,target?(totalKg=>{
+   let filled=0;
+   for(const r of target.rows){
+    if(log.get(r.id))continue;
+    r.kg=String(totalKg);filled++;
+   }
+   if(filled){touched();render(openIdx>=0?openIdx:0);tell(`Đã điền ${fmtNum(totalKg)} kg cho ${nameOf(target)}.`)}
+   else tell('Các hiệp của bài đang mở đã được ghi.');
+  }):null,target?nameOf(target):'');
+  return;
+ }
+ case 'skip':draft.rest=null;activeRestId=null;touched();tick();return;
  case 'longer':case 'shorter':
   draft.rest=adjustRest(draft.rest,action==='longer'?15:-15);
   touched();tick();return;
@@ -409,6 +592,137 @@ document.addEventListener('dk-training-log',e=>{
  summaries();
 });
 root.DKSession={start,resume:()=>{editing=null;show()}};
+
+/* ---------- Interactive Barbell Plate Calculator ---------- */
+const plateDlg=$('#dkPlateCalc');
+const PLATE_KEY='dk.plates.v1';
+const PLATE_STD=[25,20,15,10,5,2.5,1.25];
+const PLATE_CLR={25:'#C8102E',20:'#2563EB',15:'#D97706',10:'#16A34A',5:'#16171A',2.5:'#64748B',1.25:'#94A3B8'};
+const PLATE_SZ={25:[16,90],20:[14,82],15:[13,70],10:[11,58],5:[10,46],2.5:[8,38],1.25:[7,32]};
+function loadPlateCfg(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(PLATE_KEY)||'{}');
+  const bar=[10,15,20].includes(Number(raw.bar))?Number(raw.bar):20;
+  const plates=Array.isArray(raw.plates)?PLATE_STD.filter(w=>raw.plates.includes(w)):[...PLATE_STD];
+  return {bar,plates};
+ }catch{return {bar:20,plates:[...PLATE_STD]}}
+}
+function savePlateCfg(cfg){try{localStorage.setItem(PLATE_KEY,JSON.stringify(cfg))}catch{}}
+function buildBarbellSvg(res){
+ const pieces=[];
+ for(const p of res.list)for(let i=0;i<p.count;i++)pieces.push(p.kg);
+ const drawSide=(dir,anchorX)=>{
+  let x=anchorX;
+  return pieces.map(w=>{
+   const [pw,ph]=PLATE_SZ[w]||[9,44];
+   const rx=dir>0?x:x-pw;
+   const fill=PLATE_CLR[w]||'#475569';
+   const stroke=w===5?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.22)';
+   x+=dir*(pw+2);
+   return `<rect x="${rx}" y="${58-ph/2}" width="${pw}" height="${ph}" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`;
+  }).join('');
+ };
+ return `<svg class="dk-plate-svg" viewBox="0 0 360 116" role="img" aria-label="Sơ đồ xếp bánh tạ đối xứng ${fmtNum(res.total)} kg">
+  <rect x="10" y="54" width="340" height="8" rx="4" fill="#9CA3AF"/>
+  <rect x="92" y="48" width="10" height="20" rx="2" fill="#4B5563"/>
+  <rect x="258" y="48" width="10" height="20" rx="2" fill="#4B5563"/>
+  ${drawSide(-1,90)}
+  ${drawSide(1,270)}
+  <text x="180" y="44" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" opacity="0.65">Đòn ${fmtNum(res.bar)} kg</text>
+ </svg>`;
+}
+let plateApplyFn=null,plateTargetKg=60,plateTargetName='';
+function renderPlateCalc(){
+ if(!plateDlg)return;
+ const cfg=loadPlateCfg();
+ const res=calcPlates(plateTargetKg,cfg.bar,cfg.plates);
+ const chips=PLATE_STD.map(w=>{
+  const on=cfg.plates.includes(w);
+  return `<button type="button" class="dk-p-chip ${on?'on':''}" data-p-toggle="${w}" style="--pc:${PLATE_CLR[w]}"><i></i>${fmtNum(w)}</button>`;
+ }).join('');
+ const bars=[20,15,10].map(b=>`<button type="button" class="${cfg.bar===b?'on':''}" data-p-bar="${b}">${b} kg</button>`).join('');
+ const sideTxt=res.list.length?res.list.map(x=>`${x.count}×${fmtNum(x.kg)} kg`).join(' + '):'Không gắn thêm bánh';
+ const warn=res.rem!==0?(res.rem<0?`Nhẹ hơn đòn tạ ${fmtNum(Math.abs(res.rem))} kg.`:`Lệch ${fmtNum(res.rem)} kg (không đủ bánh lẻ phù hợp).`):'';
+ plateDlg.innerHTML=`<div class="musq-sheet-body">
+ <div class="musq-sheet-hd"><h2 id="dkPlateTitle">Tính bánh tạ</h2><button type="button" class="musq-x" data-p-close aria-label="Đóng">×</button></div>
+ <div class="dk-plate-input-row">
+  <button type="button" data-p-step="-5">−5</button>
+  <button type="button" data-p-step="-2.5">−2,5</button>
+  <label class="dk-plate-kg"><input id="dkPlateIn" type="number" min="0" max="500" step="0.5" inputmode="decimal" value="${esc(plateTargetKg)}"><span>kg</span></label>
+  <button type="button" data-p-step="2.5">+2,5</button>
+  <button type="button" data-p-step="5">+5</button>
+ </div>
+ <div class="dk-plate-stage">${buildBarbellSvg(res)}</div>
+ <div class="dk-plate-res">
+  <div><small>Mỗi bên</small><b>${fmtNum(res.loadedPerSide)} kg</b></div>
+  <div><small>Tổng trên đòn</small><b>${fmtNum(res.total)} kg</b></div>
+ </div>
+ <p class="dk-plate-breakdown"><b>Xếp mỗi bên:</b> ${esc(sideTxt)}</p>
+ ${warn?`<p class="dk-plate-warn">${esc(warn)}</p>`:''}
+ <div class="dk-plate-grp"><small>Thanh đòn</small><div class="musq-seg dk-plate-bars">${bars}</div></div>
+ <div class="dk-plate-grp"><small>Bánh tạ có sẵn (bấm bật/tắt)</small><div class="dk-plate-chips">${chips}</div></div>
+ <div class="dk-plate-acts">
+  ${plateApplyFn?`<button type="button" class="musq-btn-pri musq-full" data-p-apply>Áp dụng ${fmtNum(res.total)} kg${plateTargetName?' cho '+esc(plateTargetName):''}</button>`:''}
+  <button type="button" class="musq-btn-sec musq-full" data-p-close>Đóng</button>
+ </div></div>`;
+}
+function openPlateCalc(initialKg=60,onApply=null,targetName=''){
+ if(!plateDlg)return;
+ plateTargetKg=Math.max(0,Math.min(500,Math.round((Number(initialKg)||60)*100)/100));
+ plateApplyFn=typeof onApply==='function'?onApply:null;
+ plateTargetName=targetName||'';
+ renderPlateCalc();
+ if(!plateDlg.open)plateDlg.showModal();
+}
+if(plateDlg){
+ plateDlg.addEventListener('click',e=>{
+  if(e.target===plateDlg||e.target.closest('[data-p-close]')){plateDlg.close();return}
+  const barBtn=e.target.closest('[data-p-bar]');
+  if(barBtn){const cfg=loadPlateCfg();cfg.bar=Number(barBtn.dataset.pBar);savePlateCfg(cfg);renderPlateCalc();return}
+  const tog=e.target.closest('[data-p-toggle]');
+  if(tog){
+   const w=Number(tog.dataset.pToggle),cfg=loadPlateCfg();
+   cfg.plates=cfg.plates.includes(w)?cfg.plates.filter(x=>x!==w):[...cfg.plates,w].sort((a,b)=>b-a);
+   savePlateCfg(cfg);renderPlateCalc();return;
+  }
+  const step=e.target.closest('[data-p-step]');
+  if(step){
+   plateTargetKg=Math.max(0,Math.min(500,Math.round((plateTargetKg+Number(step.dataset.pStep))*100)/100));
+   renderPlateCalc();return;
+  }
+  if(e.target.closest('[data-p-apply]')&&plateApplyFn){
+   const cfg=loadPlateCfg(),res=calcPlates(plateTargetKg,cfg.bar,cfg.plates);
+   const fn=plateApplyFn;plateApplyFn=null;plateDlg.close();fn(res.total);
+  }
+ });
+ plateDlg.addEventListener('input',e=>{
+  if(e.target.id!=='dkPlateIn')return;
+  const v=Number(String(e.target.value).replace(',','.'));
+  if(!Number.isFinite(v)||v<0||v>500)return;
+  plateTargetKg=Math.round(v*100)/100;
+  const cfg=loadPlateCfg(),res=calcPlates(plateTargetKg,cfg.bar,cfg.plates);
+  const st=plateDlg.querySelector('.dk-plate-stage');if(st)st.innerHTML=buildBarbellSvg(res);
+  const bs=plateDlg.querySelectorAll('.dk-plate-res b');
+  if(bs[0])bs[0].textContent=fmtNum(res.loadedPerSide)+' kg';
+  if(bs[1])bs[1].textContent=fmtNum(res.total)+' kg';
+  const sideTxt=res.list.length?res.list.map(x=>`${x.count}×${fmtNum(x.kg)} kg`).join(' + '):'Không gắn thêm bánh';
+  const bd=plateDlg.querySelector('.dk-plate-breakdown');if(bd)bd.innerHTML=`<b>Xếp mỗi bên:</b> ${esc(sideTxt)}`;
+  const warnTxt=res.rem!==0?(res.rem<0?`Nhẹ hơn đòn tạ ${fmtNum(Math.abs(res.rem))} kg.`:`Lệch ${fmtNum(res.rem)} kg (không đủ bánh lẻ phù hợp).`):'';
+  let wn=plateDlg.querySelector('.dk-plate-warn');
+  if(warnTxt){
+   if(!wn){wn=document.createElement('p');wn.className='dk-plate-warn';bd?.insertAdjacentElement('afterend',wn)}
+   wn.textContent=warnTxt;
+  }else if(wn){wn.remove()}
+  const ap=plateDlg.querySelector('[data-p-apply]');
+  if(ap)ap.textContent=`Áp dụng ${fmtNum(res.total)} kg${plateTargetName?' cho '+plateTargetName:''}`;
+ });
+ plateDlg.addEventListener('keydown',e=>e.stopPropagation());
+}
+root.DKPlates={open:openPlateCalc,calc:calcPlates};
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-open-plates]'))openPlateCalc(60,null,'');
+});
+
 document.addEventListener('dk-new-day',()=>{
  summaries();
  if(box.open&&draft?.date!==dates.today())tell('Đã sang ngày mới. Hãy mở buổi hôm nay để ghi thêm hiệp.');

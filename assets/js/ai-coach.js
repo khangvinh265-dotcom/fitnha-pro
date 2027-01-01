@@ -7,10 +7,16 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
   const defaultSurf = () => ({ vid: $('#aiVid'), cv: $('#aiCv'), box: $('#camBox') });
 
   const AI = {
-    exId: 'squat', modeFilter: 'all', running: false, demo: false, voice: true, facing: 'user',
+    exId: 'squat', modeFilter: 'all', strict: 'std', running: false, demo: false, voice: true, facing: 'user',
     landmarker: null, loadingModel: false, stream: null, raf: null, videoCallback: false, lastSpoken: 0, lastCueMsg: '',
     lastSnapTs: 0, sess: null, surf: null, setActive: true, frozen: false, prevLm: null
   };
+  const STRICT_CFG = {
+    easy: { tol: 0.18, minPeak: 0.85, minSpeed: 0.42, holdMin: 0.30, label: 'Dễ' },
+    std: { tol: 0, minPeak: 1.0, minSpeed: 0.55, holdMin: 0.2, label: 'Chuẩn' },
+    strict: { tol: -0.15, minPeak: 1.05, minSpeed: 0.72, holdMin: 0.13, label: 'Chặt' }
+  };
+  const strictCfg = () => STRICT_CFG[AI.strict] || STRICT_CFG.std;
   // Thresholds describe projected landmarks at the indicated viewing angle.
   // start and target are deliberately separated to tolerate jitter at either end.
   const profiles = {};
@@ -117,13 +123,17 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
       exId: AI.exId,
       startTs: performance.now(), lastTs: performance.now(),
       reps: 0, goodReps: 0, holdSec: 0, goodHoldSec: 0, frames: 0, goodFrames: 0,
-      phase: 'ready',
+      phase: 'ready', repLog: [], curProgress: 0, curReading: null, curUnit: '', repFlash: 0, diag: '',
       errHold: {}, repErrors: new Set(), errCounts: {}, proCounts: {}, snaps: [], kind: 'free',
       gate: { state: 'scan', stable: 0, absent: 0, cd: 0, tick: 0, msg: '', n: 0 }
     };
     resetMotion(AI.sess);
     $('#liveCnt').textContent = '0';
     for (const id of ['#m1Val','#m2Val','#m3Val']) $(id).textContent = '—';
+    const romBar = $('#aiRomBar'), romPct = $('#aiRomPct'), romWrap = $('#aiRomWrap');
+    if (romBar?.style) romBar.style.width = '0%';
+    if (romPct) romPct.textContent = '0%';
+    romWrap?.classList?.remove('is-hit');
     AI.lastSnapTs = 0; AI.prevLm = null;
   }
   const addErr = k => { if (AI.sess) AI.sess.errCounts[k] = (AI.sess.errCounts[k] || 0) + 1; };
@@ -180,6 +190,11 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     }
     renderExSelect();
     if ($('#pCamTitle')) $('#pCamTitle').textContent = e.name;
+    const placeEl = $('#aiPlaceBadge');
+    if (placeEl) {
+      const posture = p.floor ? 'Nằm / Sàn' : 'Đứng / Treo';
+      placeEl.innerHTML = `<span>${p.label}</span><span>${posture}</span><span>Cách máy 2–2,5 m</span>`;
+    }
     $('#aiAngleTip').innerHTML = `<b>${e.name} (${e.mode === 'gym' ? 'Gym' : 'Calisthenics'})</b> · ${p.tip}`;
     $('#m1Lbl').textContent = p.m1[0]; $('#m1Hint').textContent = p.m1[1];
     $('#m2Lbl').textContent = p.m2[0]; $('#m2Hint').textContent = p.m2[1];
@@ -387,10 +402,10 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
   };
 
   function checkForm(s, p, dt) {
-    const id = s.exId, errors = [];
+    const id = s.exId, errors = [], holdMin = strictCfg().holdMin;
     const check = (key, condition, segment = 'torso') => {
       s.errHold[key] = condition ? (s.errHold[key] || 0)+dt : 0;
-      if (s.errHold[key] >= 0.2) errors.push({key,segment});
+      if (s.errHold[key] >= holdMin) errors.push({key,segment});
     };
     if (id==='archer_pushup') {
       check('align',p.line<150);
@@ -523,12 +538,18 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     s.stable = 0;
     if (s.peak < 0.52 || s.elapsed < 0.26 || (negative && progress<1)) return;
     if (negative && s.elapsed<1.6) s.repErrors.add('lowerSlowly');
+    const sc = strictCfg();
     s.reps++;
-    if (s.peak < 1) s.repErrors.add('range');
-    if (s.elapsed < 0.55) s.repErrors.add('speed');
+    if (s.peak < sc.minPeak) s.repErrors.add('range');
+    if (s.elapsed < sc.minSpeed) s.repErrors.add('speed');
     for (const key of s.repErrors) addErr(key);
-    if (!s.repErrors.size) {
+    const isOk = !s.repErrors.size;
+    if (Array.isArray(s.repLog)) {
+      s.repLog.push({ n: s.reps, peak: Math.round(clamp(s.peak, 0, 1.5) * 100), secs: Number(s.elapsed.toFixed(2)), errs: [...s.repErrors], ok: isOk });
+    }
+    if (isOk) {
       s.goodReps++;
+      s.repFlash = 0.85;
       addPro('range');
       speak(String(s.reps),true);
     }
@@ -536,12 +557,38 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     s.messageTime = 1.2;
   }
 
+  function diagnoseFraming(lm, cfg) {
+    if (!lm || !cfg) return '';
+    const aspect = (AI.surf?.cv?.width && AI.surf?.cv?.height) ? AI.surf.cv.width / AI.surf.cv.height : 1;
+    let maxLen = 0, edgeClip = false;
+    for (const side of [0, 1]) {
+      for (const name of cfg.keys) {
+        const q = lm[joints[name] + side];
+        if (!q || (q.visibility ?? 1) < 0.45) continue;
+        if (q.x < 0.03 || q.x > 0.97 || q.y < 0.03 || q.y > 0.97) edgeClip = true;
+      }
+      const sh = lm[joints.sh + side], hp = lm[joints.hp + side];
+      if (sh && hp && (sh.visibility ?? 1) >= 0.4 && (hp.visibility ?? 1) >= 0.4) {
+        const len = Math.hypot((sh.x - hp.x) * aspect, sh.y - hp.y);
+        if (len > maxLen) maxLen = len;
+      }
+    }
+    if (edgeClip) return 'Lùi ra xa hơn một chút để lấy trọn khớp.';
+    if (maxLen > 0 && maxLen < 0.08) return 'Lại gần camera hơn một chút để AI thấy rõ.';
+    return '';
+  }
+
   function analyzePose(lm, dt) {
     const s = AI.sess, cfg = getPat(s.exId);
     const inactive = {good:false,badSegs:[],snapErr:null,active:false};
     if (AI.frozen) return inactive;
     const p = measure(lm,s);
-    if (!gateStep(s,!!p,dt)) return inactive;
+    s.diag = p ? '' : diagnoseFraming(lm, cfg);
+    s.repFlash = Math.max(0, (s.repFlash || 0) - dt);
+    if (!gateStep(s,!!p,dt)) {
+      if (s.diag && s.kind !== 'set') setLiveCue('warn', 'CĂN KHUNG', s.diag);
+      return inactive;
+    }
     const errors = checkForm(s,p,dt);
     const good = !errors.length;
     const holding = cfg.mode === 'hold';
@@ -552,30 +599,57 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
       if (good) s.goodHoldSec += dt;
       for (const item of errors) addErr(item.key);
     } else countMotion(s,cfg,p,errors,dt);
+    const reading = cfg.relative && s.base ? (p[cfg.first]-s.base[cfg.first])*(cfg.id==='cat_cow'?-1:1) : p[cfg.first];
+    s.curReading = Number.isFinite(reading) ? Math.round(reading) : null;
+    s.curUnit = metrics[cfg.first]?.[1] || '';
+    if (holding) {
+      s.curProgress = s.frames ? s.goodFrames / s.frames : 0;
+    } else if (cfg.target !== cfg.start) {
+      const val = cfg.relative && s.base ? reading : p[cfg.first];
+      s.curProgress = clamp((val - cfg.start) / (cfg.target - cfg.start), 0, 1.2);
+    } else {
+      s.curProgress = good ? 1 : 0.2;
+    }
     const error = errors[0]?.key;
     const cue = error ? faults[error] : null;
     s.messageTime = Math.max(0,(s.messageTime || 0)-dt);
     const instruction = holding ? 'Giữ nhịp ổn định' : s.phase === 'ready' ? 'Về tư thế bắt đầu' :
-      s.phase === 'armed' ? 'Sẵn sàng' : s.peak >= 1 ? 'Đạt biên độ' : 'Đang theo dõi';
+      s.phase === 'armed' ? 'Sẵn sàng' : s.peak >= strictCfg().minPeak ? 'Đạt biên độ' : 'Đang theo dõi';
     s.feedback = cue ? cue[1] : s.messageTime ? s.message : cfg.cue;
     setLiveStatus(good ? 'ok' : 'warn',AI.demo ? 'Mô phỏng 3D' : 'Đang theo dõi');
     setLiveCue(good ? 'ok' : 'warn',cue ? cue[0] : instruction,s.feedback);
     if (cue) speak(cue[1]);
     if (s.kind !== 'set') {
       updateText('#liveCnt',holding ? Math.floor(s.goodHoldSec)+'s' : String(s.reps));
-      const reading = cfg.relative && s.base ? (p[cfg.first]-s.base[cfg.first])*(cfg.id==='cat_cow'?-1:1) : p[cfg.first];
       updateText('#m1Val',Math.round(reading)+metrics[cfg.first][1]);
       updateText('#m2Val',Math.round(p[cfg.second])+metrics[cfg.second][1]);
       updateText('#m3Val',Math.round(100*s.goodFrames/s.frames)+'%');
+      const romWrap = $('#aiRomWrap'), romBar = $('#aiRomBar'), romPct = $('#aiRomPct');
+      if (romWrap && romBar && romPct) {
+        const pct = Math.round(clamp(s.curProgress, 0, 1.15) * 100);
+        const hit = !holding && pct >= Math.round(strictCfg().minPeak * 100);
+        romWrap.hidden = false;
+        if (romBar.style) romBar.style.width = Math.min(100, pct) + '%';
+        if (romPct.textContent !== pct + '%') romPct.textContent = pct + '%';
+        romWrap.classList?.toggle('is-hit', hit || (holding && good));
+      }
     }
     return {good,badSegs:errors.map(item => item.segment),snapErr:cue && error !== 'still' ? cue[0] : null,active:true};
   }
 
   function sessState() { const s = AI.sess; return s ? { reps: s.reps, goodReps: s.goodReps, holdSec: s.goodHoldSec, feedback: s.feedback, gate: s.gate.absent && s.gate.state === 'active' ? 'occluded' : s.gate.state, gateN: s.gate.n, gateMsg: s.gate.msg } : { reps: 0, goodReps: 0, holdSec: 0, gate: 'scan', gateN: 0, gateMsg: '' }; }
   function smoothLm(raw,dt) {
-    const alpha = 1 - Math.exp(-dt / 0.052);
     const prev = AI.prevLm;
-    const out = raw.map((q, i) => { const p = prev && prev[i]; return p && (p.visibility ?? 1) > 0.5 ? { x: p.x + (q.x - p.x) * alpha, y: p.y + (q.y - p.y) * alpha, z: q.z, visibility: q.visibility } : { x: q.x, y: q.y, z: q.z, visibility: q.visibility }; });
+    const safeDt = clamp(dt || 0.033, 0.004, 0.2);
+    const out = raw.map((q, i) => {
+      const p = prev && prev[i];
+      if (!p || (p.visibility ?? 1) <= 0.4) return { x: q.x, y: q.y, z: q.z, visibility: q.visibility };
+      const sp = Math.hypot(q.x - p.x, q.y - p.y) / safeDt;
+      const tau = clamp(0.11 - sp * 0.24, 0.024, 0.11);
+      const vis = clamp(q.visibility ?? 1, 0.45, 1);
+      const alpha = clamp((1 - Math.exp(-safeDt / tau)) * vis, 0.12, 0.96);
+      return { x: p.x + (q.x - p.x) * alpha, y: p.y + (q.y - p.y) * alpha, z: q.z, visibility: q.visibility };
+    });
     AI.prevLm = out; return out;
   }
 
@@ -652,6 +726,94 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p.x * w, p.y * h, 6, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = res.good ? '#000000' : '#E3203A'; ctx.lineWidth = 2.5; ctx.stroke();
     }
+    const s = AI.sess, mirrored = !AI.demo && AI.facing === 'user';
+    const drawTextForward = (txt, x, y, align = 'center') => {
+      ctx.save();
+      ctx.translate(x, y);
+      if (mirrored) ctx.scale(-1, 1);
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, 0, 0);
+      ctx.restore();
+    };
+    const rrect = (x, y, rw, rh, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + rw - r, y);
+      ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+      ctx.lineTo(x + rw, y + rh - r);
+      ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+      ctx.lineTo(x + r, y + rh);
+      ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
+    // Countdown ring overlay
+    if (s && s.gate.state === 'countdown' && s.gate.n > 0) {
+      const cx = w * 0.5, cy = h * 0.48, rad = Math.min(w, h) * 0.14;
+      ctx.save();
+      ctx.fillStyle = 'rgba(22,23,26,0.72)';
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#C8102E'; ctx.lineWidth = 6;
+      const frac = clamp((s.gate.cd % 1000) / 1000, 0.08, 1);
+      ctx.beginPath(); ctx.arc(cx, cy, rad - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `800 ${Math.round(rad * 0.9)}px "DK Noi Dung", sans-serif`;
+      drawTextForward(String(s.gate.n), cx, cy + 2);
+      ctx.restore();
+    }
+    // Live HUD: vertical ROM gauge, joint angle badge, and clean-rep +1 flash
+    if (s && res.active && s.kind !== 'set') {
+      const cfg = getPat(s.exId), holding = cfg.mode === 'hold';
+      if (!holding) {
+        const gw = Math.max(10, Math.round(w * 0.016)), gh = Math.round(h * 0.48);
+        const gx = mirrored ? 18 : w - 18 - gw, gy = Math.round(h * 0.25);
+        const pct = clamp(s.curProgress || 0, 0, 1.15), target = strictCfg().minPeak;
+        const fillH = Math.round((pct / 1.15) * gh);
+        const hit = pct >= target;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15,17,20,0.62)';
+        rrect(gx - 3, gy - 3, gw + 6, gh + 6, gw); ctx.fill();
+        ctx.fillStyle = hit ? '#16A34A' : '#E3203A';
+        if (fillH > 0) { rrect(gx, gy + gh - fillH, gw, fillH, gw * 0.5); ctx.fill(); }
+        // Target marker line
+        const ty = gy + gh - Math.round((target / 1.15) * gh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(gx - 5, ty); ctx.lineTo(gx + gw + 5, ty); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 12px "DK Noi Dung", sans-serif';
+        drawTextForward(Math.round(pct * 100) + '%', gx + gw / 2, gy - 14);
+        ctx.restore();
+      }
+      if (s.curReading != null) {
+        const jName = cfg.first === 'knee' ? 'kn' : cfg.first === 'elbow' ? 'el' : cfg.first === 'hip' ? 'hp' : 'sh';
+        const q = lm[(joints[jName] ?? 25) + (s.side || 0)];
+        if (q && (q.visibility ?? 1) >= 0.35) {
+          const txt = s.curReading + s.curUnit;
+          const bx = clamp(q.x * w + (mirrored ? -46 : 16), 12, w - 74);
+          const by = clamp(q.y * h - 14, 16, h - 42);
+          ctx.save();
+          ctx.fillStyle = res.good ? 'rgba(22,23,26,0.82)' : 'rgba(200,16,46,0.9)';
+          rrect(bx, by, 58, 26, 13); ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 13px "DK Noi Dung", sans-serif';
+          drawTextForward(txt, bx + 29, by + 13);
+          ctx.restore();
+        }
+      }
+      if (s.repFlash > 0) {
+        ctx.save();
+        ctx.globalAlpha = clamp(s.repFlash / 0.85, 0, 1);
+        const fy = Math.round(h * 0.045 - (1 - s.repFlash) * 10);
+        ctx.fillStyle = '#16A34A';
+        rrect(w * 0.5 - 38, fy, 76, 34, 17); ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '800 17px "DK Noi Dung", sans-serif';
+        drawTextForward('+1 ✓', w * 0.5, fy + 17);
+        ctx.restore();
+      }
+    }
   }
 
   const PRO_TXT = {range:'Đã hoàn thành chuyển động đi và về theo biên độ mẫu.'};
@@ -678,6 +840,38 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     $('#repSummary').textContent = p.mode === 'hold' ? `${e.name}: giữ tổng ${Math.round(s.holdSec)} giây (${Math.round(s.goodHoldSec)} giây chuẩn kỹ thuật).` : `${e.name} (${e.mode === 'gym' ? 'Gym' : 'Calisthenics'}): ${s.reps} lần (${s.goodReps} lần chuẩn form, ổn định ${Math.round(ratio * 100)}%).`;
     $('#repPros').innerHTML = pros.map(x => `<li>${x}</li>`).join('');
     $('#repCons').innerHTML = cons.map(x => `<li>${x}</li>`).join('');
+    const metBox = $('#repMetrics'), stripWrap = $('#repStripWrap'), stripEl = $('#repStrip'), fatEl = $('#repFatigue');
+    if (p.mode === 'reps' && Array.isArray(s.repLog) && s.repLog.length) {
+      const avgPeak = Math.round(s.repLog.reduce((a, r) => a + r.peak, 0) / s.repLog.length);
+      const avgSec = (s.repLog.reduce((a, r) => a + r.secs, 0) / s.repLog.length).toFixed(1).replace('.', ',');
+      if (metBox) {
+        metBox.hidden = false;
+        metBox.innerHTML = `<div><span>Biên độ TB</span><b>${avgPeak}%</b></div><div><span>Nhịp TB</span><b>${avgSec}s/rep</b></div><div><span>Hợp lệ</span><b>${s.goodReps}/${s.reps}</b></div>`;
+      }
+      if (stripWrap && stripEl) {
+        stripWrap.hidden = false;
+        stripEl.innerHTML = s.repLog.map(r => {
+          const tip = r.errs.length ? r.errs.map(k => faults[k]?.[0] || k).join(', ') : 'Chuẩn form';
+          return `<span class="rep-chip ${r.ok ? 'is-ok' : 'is-bad'}" title="${tip}">#${r.n} · ${r.peak}% · ${String(r.secs.toFixed(1)).replace('.', ',')}s</span>`;
+        }).join('');
+      }
+      if (fatEl) {
+        if (s.repLog.length >= 4) {
+          const firstAvg = (s.repLog[0].peak + s.repLog[1].peak) / 2;
+          const n = s.repLog.length;
+          const lastAvg = (s.repLog[n - 2].peak + s.repLog[n - 1].peak) / 2;
+          const drop = Math.round(firstAvg - lastAvg);
+          if (drop >= 15) {
+            fatEl.hidden = false;
+            fatEl.textContent = `Cảnh báo mỏi cơ: biên độ 2 rep cuối giảm ${drop}% so với 2 rep đầu — nên dừng hiệp hoặc giảm nhẹ tạ.`;
+          } else fatEl.hidden = true;
+        } else fatEl.hidden = true;
+      }
+    } else {
+      if (metBox) metBox.hidden = true;
+      if (stripWrap) stripWrap.hidden = true;
+      if (fatEl) fatEl.hidden = true;
+    }
     const snapBox = $('#repSnaps');
     if (snapBox) {
       if (s.snaps.length) { snapBox.hidden = false; snapBox.innerHTML = `<h4>Ảnh chụp khoảnh khắc cần chỉnh</h4><div class="snap-grid">${s.snaps.map(sn => `<figure><img src="${sn.dataUrl}" alt="${sn.label}"><figcaption>${sn.label}</figcaption></figure>`).join('')}</div>`; }
@@ -856,8 +1050,8 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
         firstEmpty=null;
         const lm=smoothLm(raw,dt),res=analyzePose(lm,dt);
         if(AI.sess.gate.state==='scan'){
-          const msg=AI.sess.gate.stable?'Đã thấy người. Giữ yên để bắt đầu.':'Đã thấy người. Cần thấy rõ các khớp.';
-          AI.sess.gate.msg=msg+' '+getPat(AI.exId).tip;
+          const msg=AI.sess.diag||(AI.sess.gate.stable?'Đã thấy người. Giữ yên để bắt đầu.':'Đã thấy người. Cần thấy rõ các khớp.');
+          AI.sess.gate.msg=AI.sess.diag?msg:msg+' '+getPat(AI.exId).tip;
           setLiveStatus('warn',msg);
         }
         drawSkeleton(ctx,cv.width,cv.height,lm,res);
@@ -975,6 +1169,7 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
     E.suspend && E.suspend(!$('#stage').getClientRects().length);
     $('#camEmpty').hidden = false; $('#camHudTop').hidden = true; $('#camHudBot').hidden = true;
+    const romWrap = $('#aiRomWrap'); if (romWrap) romWrap.hidden = true;
     $('#aiStartBtn').textContent = 'Bật Camera & Bắt đầu'; $('#aiStartBtn').className = 'pri'; $('#aiDemoBtn').disabled = false;
     if (showRep && AI.sess && !AI.sess.reps && AI.sess.holdSec < 2) {
       $('#aiReportBody').hidden = true;
@@ -985,6 +1180,7 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
   }
 
   $('#aiModeSeg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; AI.modeFilter = b.dataset.m; $$('#aiModeSeg [data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); const list = AI.modeFilter === 'all' ? EX : EX.filter(x => x.mode === AI.modeFilter); if (!list.some(x => x.id === AI.exId) && list[0]) setEx(list[0].id); else renderExSelect(); });
+  $('#aiStrictSeg')?.addEventListener('click', e => { const b = e.target.closest('[data-strict]'); if (!b || !STRICT_CFG[b.dataset.strict]) return; AI.strict = b.dataset.strict; $$('#aiStrictSeg [data-strict]').forEach(x => x.setAttribute('aria-pressed', x === b)); toast(`Độ chặt chấm form: ${STRICT_CFG[AI.strict].label}`); });
   $('#aiExList').addEventListener('click', e => { const b = e.target.closest('[data-ai]'); if (b) setEx(b.dataset.ai); });
   $('#aiExSelect').addEventListener('change', e => setEx(e.target.value));
   $('#aiVoiceBtn').onclick = () => { AI.voice = !AI.voice; $('#aiVoiceBtn').setAttribute('aria-pressed', AI.voice); $('#aiVoiceBtn').textContent = AI.voice ? 'Giọng nói: Bật' : 'Giọng nói: Tắt'; };

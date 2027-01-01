@@ -31,7 +31,7 @@
  requireGear('land bb','single_arm_landmine_press landmine_chest_press landmine_squat');requireGear('land bb rack','landmine_hack_squat');requireGear('land bb v','t_bar_row');
  requireGear('smith','smith_reverse_lunge');requireGear('smith step','smith_bulgarian_split_squat');
  for(const [key,ids] of Object.entries({flat:'smith_bench_press',inc:'smith_incline_press',dec:'smith_decline_press'}))requireGear('smith '+key,ids);
- requireGear('cable','tricep_pushdown cable_overhead_triceps single_arm_cable_chest_press single_arm_cable_fly cable_internal_rotation');requireGear('cable seat','iliac_lat_pulldown');
+ requireGear('cable','tricep_pushdown cable_overhead_triceps single_arm_cable_fly cable_internal_rotation');requireGear('cable seat','iliac_lat_pulldown');
  requireGear('dual','cable_crossover cable_fly low_to_high_cable_fly cable_crossover_horizontal');
  requireGear('dual inc','incline_cable_press incline_cable_fly');requireGear('dual dec','decline_cable_press decline_cable_fly');
  for(const [key,ids] of Object.entries({lat:'lat_pulldown',row:'seated_cable_row',tbar:'chest_supported_tbar_row',chest:'chest_press_machine',up:'incline_chest_press_machine',down:'decline_chest_press_machine',ohp:'shoulder_press_machine',pec:'pec_deck',reverse:'reverse_pec_deck',pullover:'machine_pullover',assist:'machine_assisted_dip',press:'leg_press calf_press',curl:'leg_curl',ext:'leg_extension',hack:'vertical_hack_squat',squat:'belt_squat'}))requireGear(key,ids);

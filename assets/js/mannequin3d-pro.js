@@ -1951,7 +1951,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   register15('incline_chest_press_machine shoulder_press_machine decline_chest_press_machine machine_pullover reverse_pec_deck','machine',seated15,seated15);
   register15('close_grip_lat_pulldown','pull',ANIM.lat_pulldown.kf[0][1],ANIM.lat_pulldown.kf[2][1],'lat_pulldown',135);
   register15('chest_supported_tbar_row incline_db_y_raise','prone',hips(.76,0,53),hips(.76,0,53),'dk15',65);
-  register15('cable_overhead_triceps single_arm_cable_chest_press cable_fly low_to_high_cable_fly single_arm_cable_fly cable_crossover_horizontal cable_internal_rotation single_arm_landmine_press landmine_chest_press medicine_ball_chest_pass','stand',stand15,stand15,'dk15',32);
+  register15('cable_overhead_triceps cable_fly low_to_high_cable_fly single_arm_cable_fly cable_crossover_horizontal cable_internal_rotation single_arm_landmine_press landmine_chest_press medicine_ball_chest_pass','stand',stand15,stand15,'dk15',32);
   register15('weighted_chest_dip machine_assisted_dip','dip',hips(1.15,-.1,12),hips(.94,-.16,22),'dipbars',66);
   register15('wide_grip_pushup medicine_ball_pushup plyometric_pushup','push',hips(.39,0,74),hips(.183,0,86),'mat',48,60);
   register15('burpee','burpee',stand15,stand15,'mat',70);
@@ -2076,7 +2076,6 @@ window.createMannequin3D = function({ MUS, EXM }) {
           const y=1.339+.364*d;
           hand(v15(single?.187:s*.058,y,2.214-Math.sqrt(1.949**2+1.289**2-(y-.05)**2)),.25,-1,.28);
         }else if(id==='medicine_ball_chest_pass')hand(v15(.152*s,1.267+.069*d,.209+.286*d),.65,-1,-1);
-        else if(id==='single_arm_cable_chest_press')relative(.117-.162*d,-.08+.072*d,.14+.369*d,1,-1,-.1);
         else {
           const low=id.startsWith('low'),t=(id.endsWith('horizontal')?2.116:1.809)*d;
           const angle=low?-.91+1.172*d:-.122,r=.517*Math.cos(angle);

@@ -215,10 +215,6 @@
     'Nằm ngửa, hai tay cầm song song, áp hai mặt phẳng của tạ vào nhau phía trên ngực.',
     'Duy trì lực ép nhẹ giữa hai tạ khi hạ về giữa ngực và đẩy trở lên.',
     'Hai quả tạ trượt chồng lên nhau','Đổi sang tạ nhẹ có mặt tiếp xúc phẳng hoặc đẩy tay trung tính.',{aliases:['Hex Press','Dumbbell Crush Press']});
-  guide('single_arm_cable_chest_press','Đẩy ngực cáp một tay','Single-Arm Cable Chest Press','stand','Máy cáp và một tay cầm',2,'chest_mid','triceps shoulders obliques',
-    'Đứng quay lưng về ròng rọc ngang ngực, chân so le. Đặt tay cầm cạnh ngực.',
-    'Đẩy tay thẳng ra trước rồi thu về, không để dây kéo vai xoay theo. Lặp lại bên kia.',
-    'Vặn cả thân theo tay','Nhẹ tải, giữ hai hông hướng ra trước.',{side:true,aliases:['One Arm Cable Press']});
   guide('incline_cable_press','Đẩy ngực trên với cáp trên ghế dốc','Incline Cable Press','press','Ghế dốc lên và máy cáp đôi',2,'chest_upper',chest,
     'Đặt ghế dốc lên giữa hai ròng rọc thấp. Tựa lưng, đưa hai tay cầm sát ngực trên.',
     'Duỗi khuỷu đẩy hai tay lên phía trên ngực, rồi gập khuỷu để thu cáp chậm.',
@@ -463,7 +459,7 @@
       const e=book15.get(id);e.aliases=[...(e.aliases||[]),...family.title];
     }
   }
-  group('Đẩy ngực phẳng/Flat Chest Press','db_bench_press/Tạ đơn/Dumbbell|bench_press/Tạ đòn/Barbell|smith_bench_press/Smith/Smith Machine|chest_press_machine/Máy đẩy ngực/Chest Press Machine|single_arm_cable_chest_press/Cáp một tay/Single cable|pause_bench_press/Dừng đáy/Paused|larsen_press/Larsen|single_arm_db_bench_press/Tạ đơn một tay/Single arm|alternating_db_bench_press/Luân phiên/Alternating|neutral_grip_db_press/Tay trung tính/Neutral grip|dumbbell_squeeze_press/Ép sát tạ/Squeeze');
+  group('Đẩy ngực phẳng/Flat Chest Press','db_bench_press/Tạ đơn/Dumbbell|bench_press/Tạ đòn/Barbell|smith_bench_press/Smith/Smith Machine|chest_press_machine/Máy đẩy ngực/Chest Press Machine|pause_bench_press/Dừng đáy/Paused|larsen_press/Larsen|single_arm_db_bench_press/Tạ đơn một tay/Single arm|alternating_db_bench_press/Luân phiên/Alternating|neutral_grip_db_press/Tay trung tính/Neutral grip|dumbbell_squeeze_press/Ép sát tạ/Squeeze');
   group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|incline_barbell_press/Tạ đòn/Barbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|incline_cable_press/Cáp/Cable|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
   group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|decline_db_press/Tạ đơn/Dumbbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine|decline_cable_press/Cáp/Cable');
   group('Đẩy trên sàn/Floor Press','barbell_floor_press/Tạ đòn/Barbell|db_floor_press/Tạ đơn/Dumbbell');

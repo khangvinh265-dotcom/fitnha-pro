@@ -1024,8 +1024,12 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const ccTopBeam = cp(cableCrossover, steelDarkMat); ccTopBeam.scale.set(2.38, 0.075, 0.09); ccTopBeam.position.set(0, 2.08, -0.18);
   const ccLineL = cc(cableCrossover, cableWireMat);
   const ccLineR = cc(cableCrossover, cableWireMat);
-  const ccHandL = cc(cableCrossover, chromeMat, 0, 0, Math.PI / 2); ccHandL.scale.set(0.014, 0.12, 0.014);
-  const ccHandR = cc(cableCrossover, chromeMat, 0, 0, Math.PI / 2); ccHandR.scale.set(0.014, 0.12, 0.014);
+  const ccHandL = cc(cableCrossover, rubberMat); ccHandL.scale.set(0.015, 0.135, 0.015); ccHandL.name = 'lCableHandle';
+  const ccHandR = cc(cableCrossover, rubberMat); ccHandR.scale.set(0.015, 0.135, 0.015); ccHandR.name = 'rCableHandle';
+  const ccStrapL1 = cc(cableCrossover, rubberMat);
+  const ccStrapL2 = cc(cableCrossover, rubberMat);
+  const ccStrapR1 = cc(cableCrossover, rubberMat);
+  const ccStrapR2 = cc(cableCrossover, rubberMat);
   cableCrossover.visible = false;
 
   // 11. Máy đạp đùi nghiêng 45° (45° Leg Press & Calf Press)
@@ -1234,8 +1238,8 @@ window.createMannequin3D = function({ MUS, EXM }) {
     /* 8 bài Gym chuẩn bổ sung */
     decline_press: { dur: 3.2, ground: 'none', prop: 'bench_decline', view: { th: 58, ph: 72 },
       kf: [[0, { ...BENCH_TOP, rx: -104 }, 'Nằm ghế dốc xuống 15°–30°, ép bả vai xuống đệm'], [0.14, { ...BENCH_TOP, rx: -104 }, 'Hít vào · hạ tạ chậm về vùng ngực dưới'], [0.48, { ...BENCH_BOT, rx: -104 }, 'Khuỷu khép 45°, chạm nhẹ phần chân ngực'], [0.6, { ...BENCH_BOT, rx: -104 }, 'Thở ra · đẩy thẳng lên siết ngực dưới']] },
-    cable_crossover: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'cable_crossover', view: { th: 24, ph: 80 },
-      kf: [[0, { rx: 14, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -28, rSx: -28, lSz: 76, rSz: -76, lE: -24, rE: -24 }, 'Thân hơi nghiêng 15°, mở rộng tay ngang ngực'], [0.14, { rx: 14, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -28, rSx: -28, lSz: 76, rSz: -76, lE: -24, rE: -24 }, 'Thở ra · ép hai tay vòng cung về trước bụng'], [0.48, { rx: 16, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -58, rSx: -58, lSz: -8, rSz: 8, lE: -28, rE: -28 }, 'Siết chặt hai bên ngực 1 giây ở điểm hội tụ'], [0.62, { rx: 16, lHx: -12, rHx: 14, lK: 16, rK: 12, lSx: -58, rSx: -58, lSz: -8, rSz: 8, lE: -28, rE: -28 }, 'Hít vào · mở tay chậm có kiểm soát']] },
+    cable_crossover: { dur: 3.0, ground: 'none', flat: { lf: F, rf: F }, prop: 'cable_crossover', view: { th: 26, ph: 78 },
+      kf: [[0, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thân hơi nghiêng ~20°, mở tay cao rộng hướng ròng rọc, khuỷu cong mềm ~28°'], [0.14, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thở ra · giữ góc khuỷu cố định, ép vòng cung từ cao xuống trước bụng dưới'], [0.48, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Siết chặt ngực dưới 1 giây · khuỷu mở nhẹ ra ngoài, không co gập'], [0.62, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Hít vào · mở tay chậm theo vòng cung lên cao có kiểm soát']] },
     pec_deck: { dur: 3.0, ground: 'none', prop: 'pec_deck', view: { th: 24, ph: 78 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Tựa phẳng lưng vào đệm, tay cầm ngang giữa ngực'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Thở ra · ép hai cánh tay khép trước ngực'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Siết ngực 1 giây, không nhún vai lên tai'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Hít vào · mở chậm về vị trí căng ngực']] },
     barbell_curl: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'barbell_hand', view: { th: 44, ph: 80 },
@@ -1374,6 +1378,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   }
 
   const machineNormal=new T.Vector3(), overheadCenter=new T.Vector3();
+  const ccU0=new T.Vector3(0.90,0.30,0.31).normalize(), ccU1=new T.Vector3(-0.21,-0.75,0.63).normalize(), ccDir=new T.Vector3();
    function overheadExtension(depth){
      // Both wrists cup a single plate. Solve the forearm arc from fixed elbows.
      const angle=(11+102*depth)*R;
@@ -1491,6 +1496,25 @@ window.createMannequin3D = function({ MUS, EXM }) {
         } else if (sign<0) {
           ik(LIMB.ra,target.set(-.145,.649,.212),1,.27,-.65,-1);
         }
+      }
+      return;
+    }
+    if (id === 'cable_crossover') {
+      ik(LIMB.ll, target.set(0.16, 0.076, 0.25), 1, 0.08, 0, 1);
+      ik(LIMB.rl, target.set(-0.16, 0.076, -0.17), 1, 0.08, 0, 1);
+      const omega = Math.acos(clamp(ccU0.dot(ccU1), -1, 1));
+      const sinO = Math.sin(omega);
+      const s0 = Math.sin((1 - depth) * omega) / sinO;
+      const s1 = Math.sin(depth * omega) / sinO;
+      const flare = 0.50 + 0.50 * depth;
+      const poleY = -0.10 + 0.10 * depth;
+      const poleZ = -1.00 + 0.65 * depth;
+      for (const [side, sign] of SIDES) {
+        M[side + 'Sh'].getWorldPosition(target);
+        ccDir.set(sign * (s0 * ccU0.x + s1 * ccU1.x), s0 * ccU0.y + s1 * ccU1.y, s0 * ccU0.z + s1 * ccU1.z).normalize();
+        target.addScaledVector(ccDir, 0.520);
+        ik(LIMB[side + 'a'], target, 1, flare, poleY, poleZ);
+        M[side + 'Wr'].rotation.set(0, 0, 0);
       }
       return;
     }
@@ -1704,14 +1728,27 @@ window.createMannequin3D = function({ MUS, EXM }) {
         syncCableSeg(cLine, 0, 2.02, 0.08, lx, ly, lz);
       }
     } else if (pr === 'cable_crossover') {
-      mk.lWrP.getWorldPosition(tv);
-      mk.rWrP.getWorldPosition(tv2);
-      const lx = tv.x - cableCrossover.position.x, ly = tv.y - cableCrossover.position.y, lz = tv.z - cableCrossover.position.z;
-      const rx = tv2.x - cableCrossover.position.x, ry = tv2.y - cableCrossover.position.y, rz = tv2.z - cableCrossover.position.z;
-      ccHandL.position.set(lx, ly, lz);
-      ccHandR.position.set(rx, ry, rz);
-      syncCableSeg(ccLineL, 0.92, 1.88, -0.18, lx, ly, lz);
-      syncCableSeg(ccLineR, -0.92, 1.88, -0.18, rx, ry, rz);
+      const px = cableCrossover.position.x, py = cableCrossover.position.y, pz = cableCrossover.position.z;
+      for (const [side, sign] of SIDES) {
+        tv.set(0, -0.054, 0).applyMatrix4(M[side + 'Wr'].matrixWorld);
+        const lx = tv.x - px, ly = tv.y - py, lz = tv.z - pz;
+        tv2.set(1, 0, 0).transformDirection(M[side + 'Wr'].matrixWorld).normalize();
+        const gx = tv2.x, gy = tv2.y, gz = tv2.z;
+        const handMesh = sign === 1 ? ccHandL : ccHandR;
+        handMesh.position.set(lx, ly, lz);
+        handMesh.quaternion.setFromUnitVectors(UP_VEC, tv2);
+        const pulX = sign * 0.92, pulY = 1.88, pulZ = -0.18;
+        let dx = pulX - lx, dy = pulY - ly, dz = pulZ - lz;
+        const dl = Math.hypot(dx, dy, dz) || 1;
+        dx /= dl; dy /= dl; dz /= dl;
+        const hx = lx + 0.068 * dx, hy = ly + 0.068 * dy, hz = lz + 0.068 * dz;
+        const s1 = sign === 1 ? ccStrapL1 : ccStrapR1;
+        const s2 = sign === 1 ? ccStrapL2 : ccStrapR2;
+        const line = sign === 1 ? ccLineL : ccLineR;
+        syncCableSeg(s1, lx - 0.062 * gx, ly - 0.062 * gy, lz - 0.062 * gz, hx, hy, hz, 0.004);
+        syncCableSeg(s2, lx + 0.062 * gx, ly + 0.062 * gy, lz + 0.062 * gz, hx, hy, hz, 0.004);
+        syncCableSeg(line, pulX, pulY, pulZ, hx, hy, hz, 0.0045);
+      }
     } else if (A.chestUnit || A.legUnit) {
        let angle=0;
        if(A.legUnit){
@@ -2375,7 +2412,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       };
     }
     A.bench = ['bench_barbell','bench_decline','bench_db_flat','bench_db_incline'].includes(A.prop);
-    A.contact = A.hand || A.foot || A.bench || A.prop === 'pullupbar' || ['goblet_squat','barbell_squat','dips','hip_thrust','reverse_lunge','deadlift','rdl','chest_press_machine'].includes(id);
+    A.contact = A.hand || A.foot || A.bench || A.prop === 'pullupbar' || ['goblet_squat','barbell_squat','dips','hip_thrust','reverse_lunge','deadlift','rdl','chest_press_machine','cable_crossover'].includes(id);
     if (A.bench || id === 'ohp' || A.bar) A.handAxis = 180;
     A.chestUnit=A.prop==='chest_press' || A.prop==='pec_deck';
      A.legUnit=A.prop==='leg_ext' || A.prop==='leg_curl';
@@ -2571,6 +2608,9 @@ window.createMannequin3D = function({ MUS, EXM }) {
     if (A.prop === 'leg_press') { y0=0; y1=1.54; z0=-.83; z1=1.12; x0=-.7; x1=.7; }
     if (A.prop === 'lat_pulldown' || A.prop === 'iliac_cable') {
       y0=0; y1=2.14; z0=-.38; z1=1; x0=-.56; x1=.56;
+    }
+    if (A.prop === 'cable_crossover') {
+      x0=Math.min(x0,-1.16); x1=Math.max(x1,1.16); y0=0; y1=Math.max(y1,2.12); z0=Math.min(z0,-.26);
     }
     if(A.rig15){
       const steel=/smith|barbell|pause_|larsen|reverse_grip|front_squat|box_squat|overhead_squat|safety_bar|zercher/.test(A.id);
@@ -2927,7 +2967,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       barGrip.visible=!!A.bar || A.prop==='lowBar';
       if (barGrip.visible)
         barGrip.rotation.y=A.id==='chinup' ? 0 : A.neutral ? s*Math.PI/2 : Math.PI;
-      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.id.endsWith('_chest_press_machine') || A.id==='machine_pullover');
+      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.prop==='cable_crossover' || A.id.endsWith('_chest_press_machine') || A.id==='machine_pullover');
       cradle.visible=A.id==='dumbbell_pullover';
        machineGrip.rotation.y=A.prop==='chest_press' ? Math.PI : 0;
       const free=!pressGrip.visible && !cradle.visible && !supporting && !barGrip.visible && !machineGrip.visible && !cup.visible && !(fist.visible && fist.parent.visible);
@@ -3238,7 +3278,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     }
 
     cableCrossover.visible = pr === 'cable_crossover';
-    if (cableCrossover.visible) cableCrossover.position.set(b.cx, 0, b.cz);
+    if (cableCrossover.visible) cableCrossover.position.set(0, 0, 0.02);
 
 
     floorGrp.position.set(b.cx, 0, b.cz);

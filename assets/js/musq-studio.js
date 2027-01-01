@@ -622,7 +622,7 @@
     }
     for (const btn of $$('#dkRail button[data-group]')) {
       const g = btn.dataset.group;
-      const count = g === 'all' ? (D.EX?.length || 159) : L.list('all', g, '').length;
+      const count = g === 'all' ? (D.EX?.length || 155) : L.list('all', g, '').length;
       let badge = btn.querySelector('.musq-rail-cnt');
       if (!badge) {
         badge = document.createElement('i');

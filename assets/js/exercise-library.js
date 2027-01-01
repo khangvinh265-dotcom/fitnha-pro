@@ -215,14 +215,6 @@
     'Nằm ngửa, hai tay cầm song song, áp hai mặt phẳng của tạ vào nhau phía trên ngực.',
     'Duy trì lực ép nhẹ giữa hai tạ khi hạ về giữa ngực và đẩy trở lên.',
     'Hai quả tạ trượt chồng lên nhau','Đổi sang tạ nhẹ có mặt tiếp xúc phẳng hoặc đẩy tay trung tính.',{aliases:['Hex Press','Dumbbell Crush Press']});
-  guide('incline_cable_press','Đẩy ngực trên với cáp trên ghế dốc','Incline Cable Press','press','Ghế dốc lên và máy cáp đôi',2,'chest_upper',chest,
-    'Đặt ghế dốc lên giữa hai ròng rọc thấp. Tựa lưng, đưa hai tay cầm sát ngực trên.',
-    'Duỗi khuỷu đẩy hai tay lên phía trên ngực, rồi gập khuỷu để thu cáp chậm.',
-    'Khép tay theo vòng cung thay vì đẩy','Giữ tay cầm thẳng hàng với khuỷu khi hạ.',{aliases:['Incline Cable Chest Press','Cable Incline Bench Press']});
-  guide('decline_cable_press','Đẩy ngực dưới với cáp trên ghế dốc xuống','Decline Cable Press','press','Máy cáp đôi và ghế dốc xuống có đệm giữ chân',3,'chest_lower',chest,
-    'Đặt ghế giữa hai cáp thấp. Cố định chân, nhờ người trao tay cầm và giữ hai tay ngang ngực dưới.',
-    'Đẩy hai tay cầm lên trên phần ngực dưới. Gập khuỷu để đưa tay về hai bên ngực từ từ.',
-    'Trượt trên ghế khi kéo cáp','Trả tay cầm với hỗ trợ và chỉnh lại đệm giữ chân.',{aliases:['Decline Cable Chest Press','Cable Decline Bench Press']});
   guide('single_arm_cable_fly','Ép ngực cáp ngang một tay','Single-Arm Cable Fly','fly','Máy cáp và một tay cầm',2,'chest_mid','shoulders obliques',
     'Đặt tay cầm ngang ngực. Đứng chếch trước ròng rọc, chân so le và khuỷu hơi cong.',
     'Đưa tay theo vòng cung ngang về giữa ngực. Giữ lồng ngực hướng trước khi mở lại rồi đổi bên.',
@@ -231,10 +223,6 @@
     'Đặt ghế dốc lên giữa hai cáp thấp. Tựa lưng, cầm hai tay nắm với khuỷu hơi gập.',
     'Khép hai tay thành hình vòng cung phía trên ngực trên. Mở chậm đến tầm vai dễ chịu.',
     'Dùng đà nhấc lưng khỏi ghế','Giảm tải và giữ lưng tựa đệm.',{aliases:['Cable Incline Fly','Incline Cable Flyes']});
-  guide('decline_cable_fly','Ép ngực cáp trên ghế dốc xuống','Decline Cable Fly','fly','Máy cáp đôi và ghế dốc xuống có đệm giữ chân',3,'chest_lower','shoulders biceps',
-    'Nằm giữa hai cáp thấp, giữ chân trong đệm và nhờ người trao hai tay cầm.',
-    'Giữ góc khuỷu, khép tay trên ngực dưới rồi mở lại từ từ. Nhờ hỗ trợ trả cáp cuối hiệp.',
-    'Kéo khuỷu sâu quá mặt ghế','Giảm biên độ, dừng trước khi vai căng khó chịu.',{aliases:['Cable Decline Fly','Decline Cable Flyes']});
   guide('cable_crossover_horizontal','Ép ngực cáp ngang bắt chéo','Cable Crossover','fly',dual,2,'chest_mid','shoulders abs',
     'Chỉnh ròng rọc ngang ngực, tiến lên một bước, hai khuỷu mềm và hai chân so le.',
     'Ép ngang trước ngực, cho hai bàn tay đi qua nhau một chút. Mở tay chậm, đổi tay ở trên mỗi lần.',
@@ -251,18 +239,10 @@
     'Chống tay rộng hơn vai một chút. Chọn khoảng cách mà vai và cổ tay thấy thoải mái.',
     'Giữ thân thẳng, hạ ngực giữa hai tay với khuỷu chếch về sau rồi đẩy sàn.',
     'Dang ngang khuỷu và mở tay quá rộng','Thu tay vào gần hơn để vai dễ chịu.',{mode:'calisthenics',easy:'Hít đất chống gối hoặc kê cao tay.',hard:'Dừng một nhịp ở vị trí thấp.',aliases:['Wide Push-Up','Wide Hand Push Up']});
-  guide('medicine_ball_pushup','Hít đất một tay kê bóng tạ','Medicine Ball Push-Up','pushup','Bóng tạ chắc, ít lăn trên mặt sàn chống trượt',3,'chest_mid','triceps shoulders obliques',
-    'Đặt một tay lên bóng tạ thấp và tay kia lên sàn, mở chân để giữ thăng bằng.',
-    'Gập hai khuỷu để hạ ngực với hông cân bằng. Đẩy lên, dừng hẳn trước khi đổi tay kê bóng.',
-    'Bóng lăn khỏi tay','Dừng lại và đổi sang bục thấp cố định.',{side:true,mode:'calisthenics',easy:'Chống hai tay trên sàn.',hard:'Hạ chậm hơn mà vẫn giữ bóng đứng yên.',aliases:['Med Ball Push Up','Hít đất với bóng tạ']});
   guide('plyometric_pushup','Hít đất bật tay','Plyometric Push-Up','pushup','Sàn chắc, chống trượt',3,'chest_mid','triceps shoulders abs',
     'Bắt đầu ở tư thế hít đất vững, tay hơi rộng hơn vai. Bảo đảm khoảng tập trống.',
     'Hạ có kiểm soát rồi đẩy nhanh để hai tay vừa rời sàn. Tiếp đất với khuỷu mềm, ổn định lại trước lần sau.',
     'Tiếp đất với khuỷu khóa cứng','Chuyển sang đẩy nhanh nhưng không rời tay khỏi sàn.',{mode:'calisthenics',easy:'Hít đất thông thường.',hard:'Tăng nhẹ độ bật khi đã kiểm soát tốt phần tiếp đất.',tempo:'Hạ chậm, đẩy nhanh',base:[2,3,5],aliases:['Plyo Push-Up','Explosive Push Up']});
-  guide('medicine_ball_chest_pass','Ném bóng tạ từ ngực','Medicine Ball Chest Pass','stand','Bóng tạ nhẹ và bạn tập sẵn sàng đón bóng',2,'chest_mid','triceps shoulders abs',
-    'Đứng vững, cầm bóng trước ngực bằng hai tay. Xác nhận bạn tập đã sẵn sàng và đường ném không có người khác.',
-    'Đẩy nhanh bóng về phía ngực bạn tập, duỗi tay theo hướng chuyền. Đón bóng trả lại với khuỷu mềm.',
-    'Ném lên vùng mặt hoặc ném quá mạnh','Giảm lực, dùng bóng nhẹ hơn và hướng về giữa ngực.',{tempo:'Chuyền nhanh, đón mềm',base:[3,5,6],aliases:['Med Ball Chest Pass','Chuyền bóng tạ ngang ngực']});
   guide('weighted_chest_dip','Nhún xà kép đeo tạ thiên ngực','Weighted Chest Dip','dip','Xà kép và đai treo tạ có khóa chắc',3,'chest_lower','triceps shoulders abs',
     'Chỉ thêm tạ khi kiểm soát được nhún xà kép không tạ. Kiểm tra đai và lên xà từ bục vững.',
     'Nghiêng thân nhẹ về trước, hạ trong tầm vai thoải mái. Đẩy lên mà không để tạ đu đưa.',
@@ -279,6 +259,10 @@
     'Nằm dọc trên ghế, chân chắc trên sàn. Hai tay ôm chắc một đầu tạ nhẹ phía trên ngực.',
     'Đưa tạ theo cung về phía sau đầu đến trước khi lưng ưỡn. Kéo tạ về trên ngực, giữ khuỷu hơi cong.',
     'Đưa tạ quá sâu làm sườn bật lên','Rút ngắn cung tay và giữ lưng ổn định.',{aliases:['DB Pullover','Dumbbell Pull Over','Dumbbell Pullover Row']});
+  guide('machine_low_row','Kéo lưng thấp bằng máy có đệm ngực','Machine Low Row','pull','Máy kéo lưng thấp có đệm ngực',2,'lats traps','biceps shoulders',
+    'Chỉnh ghế để ngực trên tựa chắc vào đệm, chân đặt vững lên bàn đạp và nắm hai tay cầm trung tính.',
+    'Kéo khuỷu tay thấp về phía hông sát sườn, giữ ngực áp đệm rồi duỗi tay trở lại có kiểm soát.',
+    'Nhấc ngực khỏi đệm hoặc nhún vai lên cao','Giảm mức tạ, hạ vai xa tai và kéo khuỷu đi sát thân.',{aliases:['Low Row','Seated Low Row','Plate-Loaded Low Row','Hammer Strength Low Row','Kéo lưng thấp máy','Máy kéo lưng thấp','Low Row máy']});
   guide('cable_internal_rotation','Xoay vai vào trong với cáp','Cable Internal Rotation','rotate','Máy cáp nhẹ và tay cầm đơn',2,'shoulders','chest_mid lats',
     'Đứng nghiêng, bên tập gần máy. Chỉnh cáp ngang khuỷu, gập khuỷu vuông góc và giữ sát sườn.',
     'Dùng nhóm chóp xoay vai đưa cẳng tay về phía bụng, rồi trở ra chậm. Đổi bên sau một lượt.',
@@ -460,14 +444,13 @@
     }
   }
   group('Đẩy ngực phẳng/Flat Chest Press','db_bench_press/Tạ đơn/Dumbbell|bench_press/Tạ đòn/Barbell|smith_bench_press/Smith/Smith Machine|chest_press_machine/Máy đẩy ngực/Chest Press Machine|pause_bench_press/Dừng đáy/Paused|larsen_press/Larsen|single_arm_db_bench_press/Tạ đơn một tay/Single arm|alternating_db_bench_press/Luân phiên/Alternating|neutral_grip_db_press/Tay trung tính/Neutral grip|dumbbell_squeeze_press/Ép sát tạ/Squeeze');
-  group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|incline_barbell_press/Tạ đòn/Barbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|incline_cable_press/Cáp/Cable|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
-  group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|decline_db_press/Tạ đơn/Dumbbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine|decline_cable_press/Cáp/Cable');
+  group('Đẩy ngực trên/Upper Chest Press','incline_db_press/Tạ đơn/Dumbbell|incline_barbell_press/Tạ đòn/Barbell|smith_incline_press/Smith|incline_chest_press_machine/Máy/Machine|reverse_grip_bench_press/Ghế phẳng tay ngửa/Flat reverse grip|landmine_chest_press/Đòn neo/Landmine');
+  group('Đẩy ngực dưới/Decline Press','decline_press/Tạ đòn/Barbell|decline_db_press/Tạ đơn/Dumbbell|smith_decline_press/Smith|decline_chest_press_machine/Máy/Machine');
   group('Đẩy trên sàn/Floor Press','barbell_floor_press/Tạ đòn/Barbell|db_floor_press/Tạ đơn/Dumbbell');
   group('Ép ngực ngang/Chest Fly','dumbbell_fly/Tạ đơn/Dumbbell|cable_fly/Cáp/Cable|pec_deck/Máy/Pec deck|single_arm_cable_fly/Cáp một tay/Single cable|cable_crossover_horizontal/Cáp chéo/Crossover');
   group('Ép ngực trên/Upper Chest Fly','incline_dumbbell_fly/Tạ đơn/Dumbbell|incline_cable_fly/Cáp trên ghế/Incline cable|low_to_high_cable_fly/Cáp từ thấp/Low to high');
-  group('Ép ngực dưới/Lower Chest Fly','decline_cable_fly/Cáp trên ghế/Decline cable|cable_crossover/Cáp từ cao/High to low');
   group('Đẩy vai/Shoulder Press','ohp/Tạ đơn/Dumbbell|shoulder_press_machine/Máy/Machine|single_arm_landmine_press/Đòn neo một tay/Single landmine|pike_pushup/Chữ V/Pike|incline_pike_pushup/Chữ V kê tay/Incline pike');
-  group('Chèo lưng/Row','barbell_row/Tạ đòn/Barbell|db_bent_row/Hai tạ đơn/Two dumbbells|seated_cable_row/Cáp ngồi/Seated cable|t_bar_row/T-bar|chest_supported_tbar_row/T-bar tựa ngực/Supported T-bar|inverted_row/Xà thấp/Inverted|high_inverted_row/Xà khuỷu mở/High row');
+  group('Chèo lưng/Row','barbell_row/Tạ đòn/Barbell|db_bent_row/Hai tạ đơn/Two dumbbells|seated_cable_row/Cáp ngồi/Seated cable|t_bar_row/T-bar|chest_supported_tbar_row/T-bar tựa ngực/Supported T-bar|inverted_row/Xà thấp/Inverted|high_inverted_row/Xà khuỷu mở/High row|machine_low_row/Máy kéo lưng thấp/Low row machine');
   group('Kéo xô/Lat Pulldown','lat_pulldown/Tay rộng/Wide|close_grip_lat_pulldown/Tay hẹp/Close grip|iliac_lat_pulldown/Một tay về hông/Iliac');
   group('Kéo qua đầu/Pullover','machine_pullover/Máy/Machine|dumbbell_pullover/Tạ đơn/Dumbbell');
   group('Bay vai sau/Rear Delt Fly','rear_delt_fly/Tạ đơn/Dumbbell|reverse_pec_deck/Máy/Machine');
@@ -485,7 +468,7 @@
   group('Gập gối/Leg Curl','leg_curl/Máy/Machine|sliding_leg_curl/Trượt gót/Sliding');
   group('Duỗi hông/Hip Extension','bridge/Cầu mông/Bridge|single_leg_bridge/Một chân/Single leg|hip_thrust/Tạ đòn/Barbell');
   group('Nhón gót/Calf Raise','calf/Hai chân/Bilateral|single_leg_calf_raise/Một chân/Single leg|calf_press/Máy/Machine');
-  group('Hít đất/Push-Up','pushup/Chuẩn/Standard|incline_pushup/Kê tay/Incline|wall_pushup/Tường/Wall|knee_pushup/Chống gối/Knees|wide_grip_pushup/Tay rộng/Wide|staggered_pushup/Lệch tay/Staggered|archer_pushup/Cung thủ/Archer|medicine_ball_pushup/Bóng tạ/Medicine ball|plyometric_pushup/Bật tay/Plyometric');
+  group('Hít đất/Push-Up','pushup/Chuẩn/Standard|incline_pushup/Kê tay/Incline|wall_pushup/Tường/Wall|knee_pushup/Chống gối/Knees|wide_grip_pushup/Tay rộng/Wide|staggered_pushup/Lệch tay/Staggered|archer_pushup/Cung thủ/Archer|plyometric_pushup/Bật tay/Plyometric');
   group('Nhún xà thiên ngực/Chest Dip','dips/Xà kép/Parallel bars|chest_dip_assisted/Dây trợ lực/Band|weighted_chest_dip/Đeo tạ/Weighted');
   group('Kéo xà/Pull-Up','pullup/Tay sấp/Overhand|neutral_grip_pullup/Trung tính/Neutral|negative_pullup/Pha hạ/Negative|band_assisted_pullup/Dây trợ lực/Band');
   group('Nâng chân treo xà/Hanging Raise','hanging_leg_raise/Thẳng chân/Straight|hanging_knee_raise/Co gối/Knees');

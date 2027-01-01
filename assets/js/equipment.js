@@ -2,9 +2,9 @@
 (()=>{
  const {EX}=window.FITNHA_DATA;
  const inventory={
-  'Ở nhà & ngoài trời':{wall:'Tường',seat:'Ghế / điểm tựa chắc',step:'Bục thấp',slide:'Đĩa trượt',band:'Dây kháng lực',ball:'Bóng tạ',partner:'Bạn tập',bar:'Xà đơn',neutral:'Xà tay song song',low:'Xà thấp',dip:'Xà kép',mini:'Thanh chống thấp',belt:'Đai treo tạ'},
+  'Ở nhà & ngoài trời':{wall:'Tường',seat:'Ghế / điểm tựa chắc',step:'Bục thấp',slide:'Đĩa trượt',band:'Dây kháng lực',bar:'Xà đơn',neutral:'Xà tay song song',low:'Xà thấp',dip:'Xà kép',mini:'Thanh chống thấp',belt:'Đai treo tạ'},
   'Tạ & ghế':{db:'Tạ đơn',kb:'Tạ ấm',bb:'Tạ đòn & bánh tạ',rack:'Giá có chốt an toàn',flat:'Ghế phẳng',inc:'Ghế dốc lên',dec:'Ghế dốc xuống',box:'Hộp squat',ssb:'Đòn SSB',land:'Đế landmine',v:'Tay cầm chữ V'},
-  'Cáp & máy thân trên':{cable:'Máy cáp đơn',dual:'Máy cáp đôi',smith:'Máy Smith',lat:'Máy kéo xô',row:'Máy kéo cáp ngồi',tbar:'Máy T-bar tựa ngực',chest:'Máy đẩy ngực',up:'Máy đẩy ngực trên',down:'Máy đẩy ngực dưới',ohp:'Máy đẩy vai',pec:'Máy ép ngực',reverse:'Máy ép vai sau',pullover:'Máy Pullover',assist:'Máy nhún trợ lực'},
+  'Cáp & máy thân trên':{cable:'Máy cáp đơn',dual:'Máy cáp đôi',smith:'Máy Smith',lat:'Máy kéo xô',row:'Máy kéo cáp ngồi',lowrow:'Máy kéo lưng thấp',tbar:'Máy T-bar tựa ngực',chest:'Máy đẩy ngực',up:'Máy đẩy ngực trên',down:'Máy đẩy ngực dưới',ohp:'Máy đẩy vai',pec:'Máy ép ngực',reverse:'Máy ép vai sau',pullover:'Máy Pullover',assist:'Máy nhún trợ lực'},
   'Máy thân dưới':{press:'Máy đạp đùi',curl:'Máy gập gối',ext:'Máy duỗi gối',hack:'Máy hack đứng',squat:'Máy belt squat'}
  };
  const labels=Object.assign({},...Object.values(inventory)),all=Object.keys(labels);
@@ -17,7 +17,7 @@
  requireGear('dip','dips');requireGear('dip band','chest_dip_assisted');requireGear('dip belt bb','weighted_chest_dip');
  requireGear('seat','bulgarian_split dip incline_pushup assisted_pistol');requireGear('wall','wall_pushup wall_sit single_leg_calf_raise');
  requireGear('step','feet_elevated_pushup incline_pike_pushup bodyweight_stepup front_foot_elevated_split_squat');
- requireGear('slide','sliding_leg_curl');requireGear('ball','medicine_ball_pushup');requireGear('ball partner','medicine_ball_chest_pass');
+ requireGear('slide','sliding_leg_curl');
  requireGear('db','rear_delt_fly ohp lateral_raise bicep_curl hammer_curl goblet_squat overhead_tricep_ext db_floor_press dumbbell_sumo_squat db_bent_row db_front_raise alternating_hammer_curl db_rdl farmer_march');
  requireGear('db flat','db_bench_press db_row dumbbell_fly single_arm_db_bench_press alternating_db_bench_press neutral_grip_db_press dumbbell_squeeze_press dumbbell_pullover');
  requireGear('db inc','incline_db_press incline_bicep_curl incline_db_y_raise incline_dumbbell_fly');
@@ -33,8 +33,8 @@
  for(const [key,ids] of Object.entries({flat:'smith_bench_press',inc:'smith_incline_press',dec:'smith_decline_press'}))requireGear('smith '+key,ids);
  requireGear('cable','tricep_pushdown cable_overhead_triceps single_arm_cable_fly cable_internal_rotation');requireGear('cable seat','iliac_lat_pulldown');
  requireGear('dual','cable_crossover cable_fly low_to_high_cable_fly cable_crossover_horizontal');
- requireGear('dual inc','incline_cable_press incline_cable_fly');requireGear('dual dec','decline_cable_press decline_cable_fly');
- for(const [key,ids] of Object.entries({lat:'lat_pulldown',row:'seated_cable_row',tbar:'chest_supported_tbar_row',chest:'chest_press_machine',up:'incline_chest_press_machine',down:'decline_chest_press_machine',ohp:'shoulder_press_machine',pec:'pec_deck',reverse:'reverse_pec_deck',pullover:'machine_pullover',assist:'machine_assisted_dip',press:'leg_press calf_press',curl:'leg_curl',ext:'leg_extension',hack:'vertical_hack_squat',squat:'belt_squat'}))requireGear(key,ids);
+ requireGear('dual inc','incline_cable_fly');
+ for(const [key,ids] of Object.entries({lat:'lat_pulldown',row:'seated_cable_row',lowrow:'machine_low_row',tbar:'chest_supported_tbar_row',chest:'chest_press_machine',up:'incline_chest_press_machine',down:'decline_chest_press_machine',ohp:'shoulder_press_machine',pec:'pec_deck',reverse:'reverse_pec_deck',pullover:'machine_pullover',assist:'machine_assisted_dip',press:'leg_press calf_press',curl:'leg_curl',ext:'leg_extension',hack:'vertical_hack_squat',squat:'belt_squat'}))requireGear(key,ids);
  requireGear('lat v','close_grip_lat_pulldown');
  const presets={'Đầy đủ':all,'Gym nhỏ':'wall seat step band bar dip db kb bb rack flat inc cable lat row press'.split(' '),'Ở nhà':'wall seat step db band'.split(' '),'Không dụng cụ':[]};
  const key='dk.equipment.v1';

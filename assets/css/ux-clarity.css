@@ -242,6 +242,8 @@
   grid-template-columns: 28px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
+  width: 100%;
+  box-sizing: border-box;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -250,6 +252,10 @@
 }
 #iSteps li::before {
   content: counter(dk-step);
+  position: static;
+  left: auto;
+  top: auto;
+  margin: 0;
   display: grid;
   place-items: center;
   width: 28px;
@@ -258,6 +264,38 @@
   background: var(--ink);
   color: var(--bg);
   font: 700 13px/1 var(--sans);
+}
+#iSteps li .step-txt {
+  min-width: 0;
+  display: block;
+  overflow-wrap: break-word;
+}
+#panelCam {
+  scroll-margin-top: 84px;
+}
+#ltHead #cards .card {
+  position: relative;
+}
+#ltHead #cards .card b {
+  padding-right: 34px;
+}
+.card .ai-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--red) 14%, transparent);
+  color: var(--rt);
+  font: 700 10.5px/1.2 var(--sans);
+  letter-spacing: .03em;
+  pointer-events: none;
+}
+.card[aria-pressed=true] .ai-tag {
+  background: rgba(255, 255, 255, .2);
+  color: #fff;
 }
 
 #iErr {

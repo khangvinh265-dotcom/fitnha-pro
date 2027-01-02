@@ -184,7 +184,7 @@
     }
     if (isCamOpen) {
       AI.setEx(S.ex);
-      panel && panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      panel && panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } else if (AI.isRunning()) {
       AI.stop(false);
     }
@@ -208,7 +208,7 @@
   Object.assign(window.fitnha, {
     openExercise(id) {
       if (!EXM[id]) return;
-      recent=false;gearLabel();
+      recent=false;aiOnly=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = 'all'; S.filt = 'all'; S.search = '';
       $('#exSearch').value = '';
@@ -225,13 +225,13 @@
       setCamOpen(true);
     },
     filterMode(m) {
-      recent=false;gearLabel();
+      recent=false;aiOnly=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = m; S.filt = 'all'; S.search = ''; $('#exSearch').value = '';
       save(); renderLibMode(); renderFilters(); setSearchOpen(true); syncResults();
     },
     filterMuscle(mk) {
-      recent=false;gearLabel();
+      recent=false;aiOnly=false;gearLabel();
       location.hash = 'luyen-tap';
       S.libMode = 'all'; S.search = ''; $('#exSearch').value = '';
       renderLibMode(); setMuscleFilter(mk);
@@ -257,19 +257,22 @@
   $('#cntAll').textContent = EX.length;
   for (const c of $$('[data-ex-count]')) c.textContent = EX.length;
   if ($('#cntBeg')) $('#cntBeg').textContent = EX.filter(e => e.lvl === 1).length;
+  if ($('#cntAi')) $('#cntAi').textContent = EX.filter(e => !e.manualOnly).length;
   $('#cntCali').textContent = EX.filter(e => e.mode === 'calisthenics').length;
   $('#cntGym').textContent = EX.filter(e => e.mode === 'gym').length;
 
   const gear=window.DKGear;
-  let recent=false;
-  const exList=()=>gear.apply(Library.list(S.libMode,S.filt,S.search).filter(e=>!recent||e.studio175||e.id==="incline_barbell_press"||e.id==="decline_db_press"));
+  let recent=false,aiOnly=false;
+  const exList=()=>gear.apply(Library.list(S.libMode,S.filt,S.search).filter(e=>(!recent||e.studio175||e.id==="incline_barbell_press"||e.id==="decline_db_press")&&(!aiOnly||!e.manualOnly)));
   function gearLabel(){
     $('#gearBtn').textContent='Dụng cụ · '+gear.summary();
     $('#gearNew').setAttribute('aria-pressed',String(recent));
+    if($('#gearAi'))$('#gearAi').setAttribute('aria-pressed',String(aiOnly));
   }
   gearLabel();
   $('#gearBtn').onclick=gear.open;
   $('#gearNew').onclick=()=>{recent=!recent;gearLabel();syncResults()};
+  if($('#gearAi'))$('#gearAi').onclick=()=>{aiOnly=!aiOnly;gearLabel();syncResults()};
   window.addEventListener('dk-gear',()=>{
     gearLabel();cardCache.clear();previousList=[];renderInfo();
     if(!document.querySelector('#dkPicker')&&document.body.dataset.view==='luyen-tap')syncResults();
@@ -300,6 +303,7 @@
       if (S.libMode !== 'all') activeTags.push(modeLbl[S.libMode] || S.libMode);
       if (S.filt !== 'all') activeTags.push(S.filt === 'cardio' ? 'Cardio' : Library.label(S.filt));
       if (recent) activeTags.push('10 bài mới');
+      if (aiOnly) activeTags.push('Camera AI');
       if (gear.summary() !== 'Đầy đủ') activeTags.push('Dụng cụ: ' + gear.summary());
       if (S.search.trim()) activeTags.push('Từ khóa: “' + S.search.trim() + '”');
       activeBar.hidden = !activeTags.length;
@@ -341,7 +345,7 @@
         if(!cardCache.has(e.id)){
           const tpl=document.createElement('template');
           const missing=gear.missing(e);
-          tpl.innerHTML=`<button type="button" class="card${missing.length?' gearMissing':''}" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${missing.length?'Thiếu '+missing.join(' · '):Library.primary(e).map(Library.label).join(', ')}</i></button>`;
+          tpl.innerHTML=`<button type="button" class="card${missing.length?' gearMissing':''}" data-id="${e.id}" aria-pressed="${e.id === S.ex}">${e.guideOnly?'<span class="dk-mini">Hướng dẫn</span>':'<img loading="lazy" class="dk-mini" alt="" src="assets/images/thumb/'+e.id+'.webp">'}${!e.manualOnly ? '<span class="ai-tag" title="Hỗ trợ Camera AI">AI</span>' : ''}<div class="tag-row"><span class="m-pill ${e.mode}">${e.mode === 'gym' ? 'Gym' : 'Cali'}</span>${e.lvl === 1 ? '<span class="m-pill beg">Dễ</span>' : ''}</div><b lang="${S.exLang}">${esc(exName(e))}</b><span>${esc(Library.category(e))} · ${DIFF[e.lvl]}</span><i>${missing.length?'Thiếu '+missing.join(' · '):Library.primary(e).map(Library.label).join(', ')}</i></button>`;
           cardCache.set(e.id,tpl.content.firstElementChild);
         }
         fragment.appendChild(cardCache.get(e.id));
@@ -416,7 +420,7 @@
     $('#exMediaNote').hidden = !e.manualOnly;
     $('#iMus').innerHTML = Library.primary(e).map(k => `<button type="button" class="mc p" data-mk="${k}">${Library.label(k)}<small>chính</small></button>`).join('') + Library.secondary(e).map(k => `<span class="mc">${Library.label(k)}<small>phụ</small></span>`).join('');
     $('#iChecks').innerHTML = [['Đầu & Cổ', e.checks.head], ['Vai & Lưng', e.checks.torso], ['Hông & Core', e.checks.hip], ['Tay / Chân trụ', e.checks.base]].map(([t, v]) => `<div class="check-item"><b>${t}</b><span>${v}</span></div>`).join('');
-    $('#iSteps').innerHTML = e.steps.map(s => `<li>${s}</li>`).join('');
+    $('#iSteps').innerHTML = e.steps.map(s => `<li><span class="step-txt">${s}</span></li>`).join('');
     $('#iErr').innerHTML = e.err.map(o => `<div class="err-card"><div class="err-bad"><em>Lỗi hay gặp</em><b>${esc(o.e)}</b></div><div class="err-fix"><em>Cách sửa</em><span>${esc(o.f)}</span></div></div>`).join('');
     $('#iBr').textContent = e.breath;
     $('#iDose').innerHTML = LV.map((l, i) => `<div><span>${l}</span><b>${e.dose[i]}</b></div>`).join('');
@@ -470,7 +474,7 @@
   if ($('#activeFilterBar')) {
     $('#activeFilterBar').addEventListener('click', e => {
       if (!e.target.closest('[data-reset-all]')) return;
-      recent = false; S.libMode = 'all'; S.filt = 'all'; S.search = '';
+      recent = false; aiOnly = false; S.libMode = 'all'; S.filt = 'all'; S.search = '';
       $('#exSearch').value = ''; save();
       gear.reset();
       gearLabel(); renderLibMode(); renderFilters(); syncResults();
@@ -487,7 +491,7 @@
   });
   $('#cards').addEventListener('click', e => {
     if(e.target.closest('[data-clear-filter]')){
-      recent=false;window.fitnha.filterMode('all');$('#exSearch').focus();return;
+      recent=false;aiOnly=false;window.fitnha.filterMode('all');$('#exSearch').focus();return;
     }
     const b = e.target.closest('[data-id]');
     if (!b) return;
@@ -534,20 +538,26 @@
   function renderBMI() {
     const p = S.prof, ok = p.h >= 120 && p.h <= 230 && p.w >= 30 && p.w <= 250 && p.age >= 13 && p.age <= 90;
     if (!ok) { $('#bVal').textContent = '—'; $('#bCat').textContent = 'Kiểm tra lại số đo'; $('#kf').innerHTML = ''; $('#adv').textContent = 'Tuổi 13–90, chiều cao 120–230 cm, cân nặng 30–250 kg.'; $('#gm').hidden = true; $('#useGoal').hidden = true; return; }
-    const h = p.h / 100, bmi = p.w / (h * h), C = CUT[p.std] || CUT.asia, ix = C.findIndex(c => bmi < c[0]), c = C[ix];
-    $('#bVal').textContent = nf(bmi, 1); $('#bCat').textContent = c[1]; $('#bCat').style.setProperty('--cc', c[2]);
+    const h = p.h / 100, bmi = p.w / (h * h), C = CUT[p.std] || CUT.asia, ix = C.findIndex(c => bmi < c[0]), c = C[ix], isTeen = p.age < 18;
+    $('#bVal').textContent = nf(bmi, 1); $('#bCat').textContent = isTeen ? 'Cần chuẩn theo tuổi (WHO 5–19)' : c[1]; $('#bCat').style.setProperty('--cc', isTeen ? 'var(--mut)' : c[2]);
     const lo = 14, hi = 36, pct = v => (clamp(v, lo, hi) - lo) / (hi - lo) * 100; let prev = lo;
     $('#gb').innerHTML = C.map(x => { const w = pct(Math.min(x[0], hi)) - pct(prev); prev = x[0]; return `<i style="width:${w}%;background:${x[2]}" title="${x[1]}"></i>`; }).join('');
     $('#gt').innerHTML = C.slice(0, 4).map(x => `<span style="left:${pct(x[0])}%">${nf(x[0], x[0] % 1 ? 1 : 0)}</span>`).join('');
     $('#gm').hidden = false; $('#gm').style.left = pct(bmi) + '%';
     const up = p.std === 'asia' ? 22.9 : 24.9, wl = 18.5 * h * h, wh = up * h * h, bmr = 10 * p.w + 6.25 * p.h - 5 * p.age + (p.sex === 'm' ? 5 : -161), tdee = bmr * p.act;
     const r10 = v => Math.round(v / 10) * 10, cut = Math.max(r10(tdee * 0.85), r10(bmr)), gain = r10(tdee * 1.1);
-    $('#kf').innerHTML = [[`${nf(wl, 1)}–${nf(wh, 1)}`, 'kg', 'Cân nặng hợp lý'], [nf(r10(bmr)), 'kcal', 'BMR (calo tự đốt khi nghỉ)'], [nf(r10(tdee)), 'kcal', 'TDEE (tổng calo mỗi ngày)'], [nf(cut), 'kcal', 'Ăn để giảm mỡ'], [nf(gain), 'kcal', 'Ăn để tăng cơ'], [`${nf(p.w * 1.4)}–${nf(p.w * 1.8)}`, 'g', 'Đạm (Protein) mỗi ngày'], [`${nf(p.w * 0.035, 1)}`, 'lít', 'Nước mỗi ngày']].map(x => `<div><b>${x[0]}<small>${x[1]}</small></b><span>${x[2]}</span></div>`).join('');
+    const kfRows = isTeen
+      ? [[nf(r10(bmr)), 'kcal', 'BMR ước tính (tham khảo)'], [nf(r10(tdee)), 'kcal', 'TDEE ước tính (tham khảo)'], [nf(gain), 'kcal', 'Ăn để tăng cơ / phát triển'], [`${nf(p.w * 1.4)}–${nf(p.w * 1.8)}`, 'g', 'Đạm (Protein) mỗi ngày'], [`${nf(p.w * 0.035, 1)}`, 'lít', 'Nước mỗi ngày']]
+      : [[`${nf(wl, 1)}–${nf(wh, 1)}`, 'kg', 'Cân nặng hợp lý'], [nf(r10(bmr)), 'kcal', 'BMR (calo tự đốt khi nghỉ)'], [nf(r10(tdee)), 'kcal', 'TDEE (tổng calo mỗi ngày)'], [nf(cut), 'kcal', 'Ăn để giảm mỡ'], [nf(gain), 'kcal', 'Ăn để tăng cơ'], [`${nf(p.w * 1.4)}–${nf(p.w * 1.8)}`, 'g', 'Đạm (Protein) mỗi ngày'], [`${nf(p.w * 0.035, 1)}`, 'lít', 'Nước mỗi ngày']];
+    $('#kf').innerHTML = kfRows.map(x => `<div><b>${x[0]}<small>${x[1]}</small></b><span>${x[2]}</span></div>`).join('');
     let adv;
-    if (ix === 0) { adv = 'Ưu tiên tăng cơ: chọn mục tiêu “Tăng cơ, săn chắc”, ăn dư khoảng 10% năng lượng và đủ đạm.'; bmiGoal = 'mus'; }
+    if (isTeen) {
+      adv = 'Bạn đang dưới 18 tuổi: hãy đối chiếu BMI theo tuổi và giới của WHO (5–19 tuổi) thay vì ngưỡng BMI người lớn. Công thức năng lượng Mifflin–St Jeor được xây dựng cho người từ 19 tuổi trở lên nên các số kcal chỉ mang tính tham khảo. Hệ thống không gợi ý ăn thâm hụt năng lượng tự phát ở lứa tuổi đang lớn; hãy ăn đủ chất, ngủ đủ giấc, ưu tiên tập đúng kỹ thuật và trao đổi với gia đình hoặc bác sĩ nếu cần điều chỉnh cân nặng.';
+      bmiGoal = null;
+    } else if (ix === 0) { adv = 'Ưu tiên tăng cơ: chọn mục tiêu “Tăng cơ, săn chắc”, ăn dư khoảng 10% năng lượng và đủ đạm.'; bmiGoal = 'mus'; }
     else if (ix === 1) { adv = 'Cân nặng đang trong khoảng hợp lý. Duy trì 3–5 buổi tập chuẩn form mỗi tuần.'; bmiGoal = null; }
     else { adv = 'Giảm mỡ bền vững 0,25–0,5 kg/tuần: ăn thấp hơn TDEE 15% và ưu tiên tập giữ cơ chuẩn kỹ thuật.'; bmiGoal = 'fat'; }
-    const ws = +p.waist; if (ws >= 40) { const lim = p.sex === 'm' ? 90 : 80; adv += ws >= lim ? ` Vòng eo ${nf(ws)} cm vượt ngưỡng nguy cơ châu Á (${lim} cm).` : ` Vòng eo ${nf(ws)} cm trong ngưỡng an toàn.`; }
+    if (!isTeen) { const ws = +p.waist; if (ws >= 40) { const lim = p.sex === 'm' ? 90 : 80; adv += ws >= lim ? ` Vòng eo ${nf(ws)} cm vượt ngưỡng nguy cơ châu Á (${lim} cm).` : ` Vòng eo ${nf(ws)} cm trong ngưỡng an toàn.`; } }
     $('#adv').textContent = adv; $('#useGoal').hidden = !bmiGoal; if (bmiGoal) $('#useGoal').textContent = `Áp dụng mục tiêu “${GOAL[bmiGoal].n}” cho lịch tập`;
   }
   const onProf = () => { const p = S.prof; p.age = +$('#age').value; p.h = +$('#hgt').value; p.w = +$('#wgt').value; p.waist = $('#waist').value; p.act = +$('#act').value || 1.375; p.own = true; $('#smp').hidden = true; save(); renderBMI(); renderPlan(); document.dispatchEvent(new Event('dk-prof')); };
@@ -863,7 +873,7 @@
     $('#pl').hidden = false; $('#ps').hidden = false; $('#plDn').hidden = true; document.body.style.overflow = 'hidden';
     $('#plSnd').setAttribute('aria-pressed', S.snd);
     mountPlayer();
-    PL.cam = camPref; updateCamBtn(); go(0); $('#plNext').focus(); openCam();
+    PL.cam = camPref; updateCamBtn(); go(0); $('#ps').scrollTop = 0; $('#plNext').focus({ preventScroll: true }); openCam();
   }
   function go(i) {
     PL.i = i; PL.uiStamp=''; $('#ps').scrollTop=0; const st = PL.st[i]; if (!st) { finish(); return; }
@@ -1140,12 +1150,21 @@
     const pro = Math.round(w * (goal === 'lose' ? 1.8 : 1.65)), fat = Math.round(kcal * 0.26 / 9), carb = Math.max(0, Math.round((kcal - pro * 4 - fat * 9) / 4));
     return { w, h, bmr, tdee, kcal, pro, fat, carb, fiber: Math.round(kcal / 1000 * 14), water: w * 0.035, bmi: w / ((h / 100) ** 2), std: p.std };
   }
-  function autoGoal() { const r = nutri('keep'); return r.bmi < 18.5 ? 'gain' : r.bmi >= (r.std === 'who' ? 25 : 23) ? 'lose' : 'keep'; }
+  function autoGoal() { if ((+prof().age || 22) < 18) return 'keep'; const r = nutri('keep'); return r.bmi < 18.5 ? 'gain' : r.bmi >= (r.std === 'who' ? 25 : 23) ? 'lose' : 'keep'; }
   function arc(cx, cy, r, a0, a1) { const p0 = [cx + r * Math.cos(a0), cy + r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)]; return `M${p0[0].toFixed(2)},${p0[1].toFixed(2)} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p1[0].toFixed(2)},${p1[1].toFixed(2)}`; }
   function renderNutri() {
-    const g = nuGoal || autoGoal(), r = nutri(g);
-    $$('#nuGoal [data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === g));
-    $('#nuKcal').textContent = nf(r.kcal); $('#nuRate').textContent = `Mục tiêu ${NG[g]} — TDEE ước tính ${nf(Math.round(r.tdee / 10) * 10)} kcal/ngày.`;
+    const isTeen = (+prof().age || 22) < 18;
+    const rawGoal = nuGoal || autoGoal();
+    const g = isTeen && rawGoal === 'lose' ? 'keep' : rawGoal;
+    const r = nutri(g);
+    $$('#nuGoal [data-g]').forEach(b => {
+      const hideLose = isTeen && b.dataset.g === 'lose';
+      b.hidden = hideLose;
+      b.setAttribute('aria-pressed', b.dataset.g === g);
+    });
+    $('#nuKcal').textContent = nf(r.kcal); $('#nuRate').textContent = isTeen
+      ? `Người dưới 18 tuổi: không gợi ý ăn thâm hụt năng lượng tự phát. Mức TDEE ước tính ${nf(Math.round(r.tdee / 10) * 10)} kcal/ngày chỉ mang tính tham khảo (theo WHO 5–19 tuổi, nên trao đổi với gia đình hoặc bác sĩ).`
+      : `Mục tiêu ${NG[g]} — TDEE ước tính ${nf(Math.round(r.tdee / 10) * 10)} kcal/ngày.`;
     const M = [['Đạm', r.pro, 4, '#C8102E'], ['Tinh bột', r.carb, 4, '#FFFFFF'], ['Chất béo', r.fat, 9, '#7A7A7A']], tot = M.reduce((s, m) => s + m[1] * m[2], 0) || 1;
     let a = -Math.PI / 2, svg = ''; M.forEach(m => { const da = m[1] * m[2] / tot * Math.PI * 2; svg += `<path d="${arc(60, 60, 46, a + .03, a + da - .03)}" fill="none" stroke="${m[3]}" stroke-width="10"/>`; a += da; });
     $('#nuDonut').innerHTML = svg; $('#nuMacro').innerHTML = M.map(m => `<li><i style="background:${m[3]}"></i><span>${m[0]}</span><b>${nf(m[1])} g</b></li>`).join('');

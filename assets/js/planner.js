@@ -37,7 +37,7 @@
     squat:['squat','wall_sit'],hip:['bridge','single_leg_bridge'],leg:['reverse_lunge','wall_sit','squat'],
     push:['wall_pushup','knee_pushup','pushup'],pull:['prone_t_raise','prone_y_raise'],
     upperBack:['prone_y_raise','prone_t_raise'],shoulder:['scapular_pushup','wall_pushup'],
-    flatChest:['pushup','incline_pushup','knee_pushup','wall_pushup'],
+    flatChest:['pushup','knee_pushup','wall_pushup'],
     upperChest:[],chestFly:[],lowerChest:[],
     shoulderPress:['pike_pushup','scapular_pushup'],lateral:[],
     triceps:['diamond_pushup','knee_pushup'],overheadTriceps:[],

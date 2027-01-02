@@ -29,7 +29,7 @@
 #dkPicker [data-reveal]{width:100%;margin-bottom:10px}
 #app #ltHead .gearBar #pressMapBtn{margin-left:auto;border-color:var(--rt)}
 @media(max-width:500px){
- #app #ltHead .gearBar{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.95fr) minmax(0,1.1fr);gap:5px}
+ #app #ltHead .gearBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
  #app #ltHead .gearBar button{padding:6px 3px;font-size:12px;height:100%}
  #app #ltHead .gearBar #pressMapBtn{margin:0}
  #pressSheet :is(header,section,footer){padding:12px}

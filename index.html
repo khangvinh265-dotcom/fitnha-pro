@@ -6,10 +6,9 @@
 <title>DK Fitness: tập đúng form, ăn đúng lượng, lịch tập rõ ràng</title>
 <link rel="icon" type="image/webp" href="assets/images/logo-dk-den.webp">
 <link rel="apple-touch-icon" href="assets/images/logo-dk-den.webp">
-<meta name="claude:search" content="Ứng dụng web luyện tập DK Fitness: thư viện 155 bài Calisthenics và Gym, 155 mô hình 3D, bản đồ cơ tương tác, soi form bằng camera AI, tính BMI/TDEE và lịch tập theo tuần. Giao diện sáng/tối, tiếng Việt. Giống một app hướng dẫn tập gym và workout form checker.">
 <meta name="description" content="Ứng dụng chuẩn hóa kỹ thuật tập luyện toàn diện cho cả Calisthenics và Gym: mô hình AI 3D giải phẫu có dụng cụ tập, bấm chọn từng nhóm cơ gợi ý bài tập, Camera AI nhận diện lỗi sai &amp; ưu điểm theo thời gian thực, tính BMI/TDEE và lịch tập theo tuần.">
-<link rel="preload" href="assets/css/style.css" as="style">
-<link rel="stylesheet" href="assets/css/dk-noir.css?v=2">
+<link rel="preload" href="assets/css/style.css?v=20.5" as="style">
+<link rel="stylesheet" href="assets/css/dk-noir.css?v=20.5">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noi-dung-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/noi-dung-vietnamese.woff2" crossorigin>
 <style>
@@ -25,11 +24,11 @@
 <link rel="stylesheet" href="assets/css/session-picker.css?v=14">
 <link rel="stylesheet" href="assets/css/studio14.css?v=18">
 <link rel="stylesheet" href="assets/css/finish.css?v=15">
-<meta name="dk-release" content="20.4-opengym-ai">
+<meta name="dk-release" content="20.5-opengym-ai">
 <link rel="stylesheet" href="assets/css/equipment.css?v=17.6">
-<link rel="stylesheet" href="assets/css/press-angles.css?v=17.6">
-<link rel="stylesheet" href="assets/css/ux-clarity.css?v=17.8">
-<link rel="stylesheet" href="assets/css/musq-studio.css?v=20.0">
+<link rel="stylesheet" href="assets/css/press-angles.css?v=20.5">
+<link rel="stylesheet" href="assets/css/ux-clarity.css?v=20.5">
+<link rel="stylesheet" href="assets/css/musq-studio.css?v=20.5">
 </head>
 <body data-view="tong-quan">
 
@@ -249,7 +248,7 @@
           </div>
           <button type="button" class="lt-close-drawer" id="ltCloseDrawer">Đóng</button>
         </div>
-        <div class="gearBar"><button type="button" id="gearBtn" aria-haspopup="dialog">Dụng cụ · Đầy đủ</button><button type="button" id="gearNew" aria-pressed="false">10 bài mới</button><button id="pressMapBtn" type="button" aria-haspopup="dialog">So sánh góc ngực</button></div><div id="filterMatch" hidden></div>
+        <div class="gearBar"><button type="button" id="gearBtn" aria-haspopup="dialog">Dụng cụ · Đầy đủ</button><button type="button" id="gearNew" aria-pressed="false">10 bài mới</button><button type="button" id="gearAi" aria-pressed="false">Camera AI (<span id="cntAi">86</span>)</button><button id="pressMapBtn" type="button" aria-haspopup="dialog">So sánh góc ngực</button></div><div id="filterMatch" hidden></div>
         <div id="dkRail"></div><details id="dkMore"><summary>Lọc chi tiết</summary><div class="fl" id="fl" role="group" aria-label="Lọc theo vùng cơ chính"></div>
         <p id="exActiveFilter" hidden></p></details>
         <div class="active-filter-bar" id="activeFilterBar" hidden></div>
@@ -733,7 +732,7 @@
     </div>
     <div>
       <h3>Nhà đồng sáng lập</h3>
-      <a href="#sang-lap">Phạm Trần Quốc Khánh</a><a href="#sang-lap">Trương Ngọc Vĩnh Khang</a>
+      <a href="#sang-lap">Trương Ngọc Vĩnh Khang</a><a href="#sang-lap">Phạm Trần Quốc Khánh</a>
     </div>
     <div class="ft-safe">
       <h3>Tập an toàn</h3>
@@ -903,12 +902,12 @@
 <script defer src="assets/js/exercise-aliases.js?v=13"></script>
 <script defer src="assets/js/exercise-library.js?v=20.2"></script>
 <script defer src="assets/js/equipment.js?v=20.2"></script>
-<script defer src="assets/js/ai-coach.js?v=20.0"></script>
+<script defer src="assets/js/ai-coach.js?v=20.5"></script>
 <script defer src="assets/js/dk-patterns.js?v=17.7"></script>
-<script defer src="assets/js/dk-founders.js?v=2"></script>
-<script defer src="assets/js/planner.js?v=15"></script>
+<script defer src="assets/js/dk-founders.js?v=20.5"></script>
+<script defer src="assets/js/planner.js?v=20.5"></script>
 <script defer src="assets/js/training-log.js?v=19.3"></script>
-<script defer src="assets/js/app.js?v=20.2"></script>
+<script defer src="assets/js/app.js?v=20.5"></script>
 <script defer src="assets/js/press-angles.js?v=17.7"></script>
 <script defer src="assets/js/coach-knowledge.js?v=17.4"></script>
 <script defer src="assets/js/chatbot.js?v=19.3"></script>

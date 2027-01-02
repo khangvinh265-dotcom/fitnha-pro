@@ -368,11 +368,11 @@ footer .bn { font: 800 34px/1 var(--hd); color: #fff; }
 /* Player Modal */
 .pl { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 .pl[hidden] { display: none; }
-#plSt { position: relative; min-height: 0; }
+#plSt { position: relative; min-height: 0; overflow: hidden; }
 #plSt .stage { height: 100%; }
 .pl .ct { display: none; }
 .pl .cue { bottom: 16px; }
-.ps, .pdn { padding: clamp(16px, 3vw, 32px) max(4vw, 16px); display: flex; flex-direction: column; gap: 10px; overflow: auto; grid-column: 2; grid-row: 1; }
+.ps, .pdn { position: relative; z-index: 1; background: var(--bg); padding: clamp(16px, 3vw, 32px) max(4vw, 16px); display: flex; flex-direction: column; gap: 10px; overflow: auto; grid-column: 2; grid-row: 1; }
 .ps[hidden], .pdn[hidden] { display: none; }
 .pt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .pph { font-weight: 700; color: var(--redt); margin-right: auto; }

@@ -273,7 +273,7 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
     s.feedback = '';
     s.phase = 'ready';
     s.side = null;
-    s.elapsed = s.stable = s.peak = s.moving = 0;
+    s.elapsed = s.stable = s.peak = s.moving = s.retHold = 0;
     s.base = null;
     s.neck = null;
     s.lastSide = null;
@@ -526,16 +526,26 @@ window.createAICoach = function({ EX, EXM, S, save, E, toast }) {
         if (raw < s.base.elbow+8) return;
       } else if (progress < 0.32) return;
       s.phase = 'moving';
-      s.peak = s.elapsed = 0;
+      s.peak = s.elapsed = s.retHold = 0;
       s.repErrors.clear();
     }
     s.elapsed += dt;
     s.peak = Math.max(s.peak,progress);
     for (const error of errors) s.repErrors.add(error.key);
     const negative = cfg.id==='negative_pullup';
-    if (negative ? progress<1 && raw>s.base.elbow+4 : progress>.03) return;
+    if (negative) {
+      if (progress<1 && raw>s.base.elbow+4) return;
+    } else if (progress>.03) {
+      s.retHold = 0;
+      return;
+    } else {
+      s.retHold = (s.retHold || 0) + dt;
+      const needHold = s.peak >= 0.52 ? 0.06 : 0.14;
+      if (s.retHold < needHold) return;
+    }
     s.phase = 'ready';
     s.stable = 0;
+    s.retHold = 0;
     if (s.peak < 0.52 || s.elapsed < 0.26 || (negative && progress<1)) return;
     if (negative && s.elapsed<1.6) s.repErrors.add('lowerSlowly');
     const sc = strictCfg();

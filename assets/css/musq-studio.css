@@ -656,7 +656,9 @@ html[data-theme="light"] .view > .vh .vh-pic { opacity: .18; filter: invert(0); 
 #musqFab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
 #musqFab:hover { background: var(--red-d); color: #fff; transform: translateY(-2px); }
 @media (min-width: 821px) {
-  body #kkpChatFab { bottom: 86px; right: 24px; }
+  #musqFab { bottom: 64px; right: 24px; }
+  body #kkpChatFab { bottom: 126px; right: 24px; }
+  body #kkpChatWin { bottom: 64px; right: 24px; max-height: calc(100dvh - 148px); }
 }
 body:has(dialog[open]) #musqFab,
 body:has(#pl:not([hidden])) #musqFab { display: none !important; }
@@ -682,7 +684,8 @@ body:has(#pl:not([hidden])) #musqFab { display: none !important; }
   #dkGroups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 820px) {
-  main#app { padding-bottom: 84px; }
+  main#app { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  #panel3d, #panelCam, #stageHome { scroll-margin-bottom: 96px; }
   body nav.mob-tabbar, :root[data-device=mobile] nav.mob-tabbar {
     position: fixed; left: 10px; right: 74px; width: auto;
     transform: none !important;

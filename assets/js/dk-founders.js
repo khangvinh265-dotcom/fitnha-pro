@@ -9,19 +9,19 @@
    ============================================================ */
 window.DK_FOUNDERS = [
   {
+    ten: 'Trương Ngọc Vĩnh Khang',
+    goi: 'Khang',
+    vaiTro: 'Trưởng nhóm · Đồng sáng lập',
+    anh: '',
+    gioiThieu: 'Phụ trách Mô hình 3D, Camera AI, Chatbot và nền tảng website DK Fitness (THPT Nguyễn Đình Chiểu, TP Huế).',
+    lienHe: []
+  },
+  {
     ten: 'Phạm Trần Quốc Khánh',
     goi: 'Khánh',
     vaiTro: 'Đồng sáng lập',
     anh: '',
-    gioiThieu: 'Cùng Trương Ngọc Vĩnh Khang xây dựng DK Fitness.',
-    lienHe: []
-  },
-  {
-    ten: 'Trương Ngọc Vĩnh Khang',
-    goi: 'Khang',
-    vaiTro: 'Đồng sáng lập',
-    anh: '',
-    gioiThieu: 'Cùng Phạm Trần Quốc Khánh xây dựng DK Fitness.',
+    gioiThieu: 'Phụ trách Lịch tập, Dinh dưỡng, nội dung bài tập và giao diện DK Fitness (THPT Nguyễn Đình Chiểu, TP Huế).',
     lienHe: []
   }
 ];

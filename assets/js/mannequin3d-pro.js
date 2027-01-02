@@ -1239,7 +1239,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
     decline_press: { dur: 3.2, ground: 'none', prop: 'bench_decline', view: { th: 58, ph: 72 },
       kf: [[0, { ...BENCH_TOP, rx: -104 }, 'Nằm ghế dốc xuống 15°–30°, ép bả vai xuống đệm'], [0.14, { ...BENCH_TOP, rx: -104 }, 'Hít vào · hạ tạ chậm về vùng ngực dưới'], [0.48, { ...BENCH_BOT, rx: -104 }, 'Khuỷu khép 45°, chạm nhẹ phần chân ngực'], [0.6, { ...BENCH_BOT, rx: -104 }, 'Thở ra · đẩy thẳng lên siết ngực dưới']] },
     cable_crossover: { dur: 3.0, ground: 'none', flat: { lf: F, rf: F }, prop: 'cable_crossover', view: { th: 26, ph: 78 },
-      kf: [[0, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thân hơi nghiêng ~20°, mở tay cao rộng hướng ròng rọc, khuỷu cong mềm ~28°'], [0.14, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thở ra · giữ góc khuỷu cố định, ép vòng cung từ cao xuống trước bụng dưới'], [0.48, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Siết chặt ngực dưới 1 giây · khuỷu mở nhẹ ra ngoài, không co gập'], [0.62, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Hít vào · mở tay chậm theo vòng cung lên cao có kiểm soát']] },
+      kf: [[0, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thân nghiêng ~20°, mở tay ngang ngực (khuỷu dưới tầm vai), tránh nâng cao vào vai'], [0.14, { py: 0.855 - H0, pz: 0.08, rx: 19, sp: -4, nk: -10, lHz: 4, rHz: -4 }, 'Thở ra · giữ vai hạ thấp và khuỷu cong mềm ~30°, ép vòng cung xuống trước bụng dưới'], [0.48, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Siết chặt ngực dưới 1 giây · khuỷu mở nhẹ ra ngoài, không co gập'], [0.62, { py: 0.855 - H0, pz: 0.08, rx: 21, sp: -2, nk: -11, lHz: 4, rHz: -4 }, 'Hít vào · mở tay chậm về ngang ngực có kiểm soát, không nhún vai']] },
     pec_deck: { dur: 3.0, ground: 'none', prop: 'pec_deck', view: { th: 24, ph: 78 },
       kf: [[0, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Tựa phẳng lưng vào đệm, tay cầm ngang giữa ngực'], [0.14, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -14, rSx: -14, lSz: 84, rSz: -84, lE: -26, rE: -26 }, 'Thở ra · ép hai cánh tay khép trước ngực'], [0.48, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Siết ngực 1 giây, không nhún vai lên tai'], [0.62, { py: -0.32, lHx: -86, rHx: -86, lK: 90, rK: 90, lSx: -84, rSx: -84, lSz: -6, rSz: 6, lE: -24, rE: -24 }, 'Hít vào · mở chậm về vị trí căng ngực']] },
     barbell_curl: { dur: 3.0, ground: 'frame', sup: ['lHeel', 'lToe', 'rHeel', 'rToe'], flat: { lf: F, rf: F }, prop: 'barbell_hand', view: { th: 44, ph: 80 },
@@ -1378,7 +1378,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
   }
 
   const machineNormal=new T.Vector3(), overheadCenter=new T.Vector3();
-  const ccU0=new T.Vector3(0.90,0.30,0.31).normalize(), ccU1=new T.Vector3(-0.21,-0.75,0.63).normalize(), ccDir=new T.Vector3();
+  const ccU0=new T.Vector3(0.90,-0.18,0.40).normalize(), ccU1=new T.Vector3(-0.21,-0.79,0.58).normalize(), ccDir=new T.Vector3();
    function overheadExtension(depth){
      // Both wrists cup a single plate. Solve the forearm arc from fixed elbows.
      const angle=(11+102*depth)*R;
@@ -1506,13 +1506,13 @@ window.createMannequin3D = function({ MUS, EXM }) {
       const sinO = Math.sin(omega);
       const s0 = Math.sin((1 - depth) * omega) / sinO;
       const s1 = Math.sin(depth * omega) / sinO;
-      const flare = 0.50 + 0.50 * depth;
-      const poleY = -0.10 + 0.10 * depth;
-      const poleZ = -1.00 + 0.65 * depth;
+      const flare = 0.60 + 0.40 * depth;
+      const poleY = -0.35 + 0.05 * depth;
+      const poleZ = -0.95 + 0.50 * depth;
       for (const [side, sign] of SIDES) {
         M[side + 'Sh'].getWorldPosition(target);
         ccDir.set(sign * (s0 * ccU0.x + s1 * ccU1.x), s0 * ccU0.y + s1 * ccU1.y, s0 * ccU0.z + s1 * ccU1.z).normalize();
-        target.addScaledVector(ccDir, 0.520);
+        target.addScaledVector(ccDir, 0.518);
         ik(LIMB[side + 'a'], target, 1, flare, poleY, poleZ);
         M[side + 'Wr'].rotation.set(0, 0, 0);
       }
@@ -1927,11 +1927,12 @@ window.createMannequin3D = function({ MUS, EXM }) {
   const palm15=k=>v15(0,-.054,0).applyMatrix4(M[k+'Wr'].matrixWorld);
   function bell15(center,axis,r=.087){
     const end=t=>center.clone().addScaledVector(axis,t);
-    rod15(end(-.157),end(.157),.016);
+    const shaft=rod15(end(-.157),end(.157),.016);
     for(const s of [-1,1]){
       rod15(end(s*.078),end(s*.147),r,3);
       rod15(end(s*.12),end(s*.132),r+.002,2);
     }
+    return shaft;
   }
   function bar15(c,smith=false){
     const at=x=>c.clone().add(v15(x,0,0));
@@ -2085,7 +2086,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
         foot(.145*s,.076,-.466);
         if(id==='incline_db_y_raise'){
           const t=2.09*d;
-          relative(.24*d,-(.525-.057*d)*Math.cos(t),(.525-.057*d)*Math.sin(t),.33,-1,-.6);
+          relative(.24*d,-(.525-.057*d)*Math.cos(t),(.525-.057*d)*Math.sin(t),1,-.2,-.15);
         }else hand(v15(.20*s,.58+.278*d,.415-.24*d),.32,1,-1);
       }else if(kind==='machine'){
         foot(.16*s,.076,.49,.14,1);
@@ -2290,7 +2291,11 @@ window.createMannequin3D = function({ MUS, EXM }) {
       pad15(0,.037,.03,.581,.074,1.21);
       if(id.includes('tbar')){
         mine(mid,v15(0,.056,-.867));rod15(l,r,.021,0);
-      }else{bell15(l,xAxis,.06);bell15(r,xAxis,.06)}
+      }else{
+        for(const [k,p] of [['l',l],['r',r]]){
+          bell15(p,v15(1,0,0).transformDirection(M[k+'Wr'].matrixWorld).normalize(),.06).name=k+'YRaiseBell';
+        }
+      }
     }
     if(id==='machine_pullover')pulloverUnit(d,l,r);
     else if(id.endsWith('_chest_press_machine')){
@@ -2967,7 +2972,7 @@ window.createMannequin3D = function({ MUS, EXM }) {
       barGrip.visible=!!A.bar || A.prop==='lowBar';
       if (barGrip.visible)
         barGrip.rotation.y=A.id==='chinup' ? 0 : A.neutral ? s*Math.PI/2 : Math.PI;
-      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.prop==='cable_crossover' || A.id.endsWith('_chest_press_machine') || A.id==='machine_pullover');
+      machineGrip.visible=!!(A.chestUnit || A.legUnit || A.prop==='cable_crossover' || A.id==='incline_db_y_raise' || A.id.endsWith('_chest_press_machine') || A.id==='machine_pullover');
       cradle.visible=A.id==='dumbbell_pullover';
        machineGrip.rotation.y=A.prop==='chest_press' ? Math.PI : 0;
       const free=!pressGrip.visible && !cradle.visible && !supporting && !barGrip.visible && !machineGrip.visible && !cup.visible && !(fist.visible && fist.parent.visible);
